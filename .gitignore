@@ -1,0 +1,40 @@
+# ========================
+# Node & Dependencies
+# ========================
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# ========================
+# Environment Variables
+# ========================
+# NEVER commit your .env files!
+.env
+.env.local
+.env.development
+.env.test
+.env.production
+
+# ========================
+# Build Outputs
+# ========================
+# Backend build
+backend/dist/
+backend/build/
+
+# Frontend (Vite) build
+client/dist/
+client/dist-ssr/
+
+# ========================
+# IDEs & OS Files
+# ========================
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ========================
+# Drizzle ORM
+# ========================
+.drizzle/
