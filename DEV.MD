@@ -21,7 +21,7 @@ Because we do not commit our `node_modules` to GitHub, you need to install the d
         npm install
    
 
-## 🚀 How to Run the App Locally
+##  How to Run the App Locally
 You will need to open **two** terminal windows.
 
 **Terminal 1 (Backend):**
@@ -35,6 +35,46 @@ You will need to open **two** terminal windows.
     cd client
     npm run dev
 
+## Developer Setup.
+
+1.Clone the repo using:
+
+        git clone repoUrl
+
+        cd repoName
+        <!-- navigate to the project folder -->
+
+2.Fetch from the origin using:
+
+        git fetch origin
+
+3.Navigate to own branch
+
+        git checkout branchName
+
+**Once you have started coding:**
+
+1.Ensure to always pull from the main branch using:
+
+        git pull origin main
+
+2.The commit to GitHub as usual using:
+
+        git add .
+        git commit -m "brief explanation of what was changed"
+
+        git push origin branchName
+
+**Always ensure you are working on oyur own branch while writing the commands above.**
+
+**After pushing to own branch:**
+
+1.Open a PR on GitHub, again **THOU SHALT NOT TOUCH THE MAIN BRANCH**, so, the base should be selected as the 'dev' branch and compare is 'branchName'
+
+
+-If you ever feel lost and do not know which branch you are on, simply run
+
+        git status
 
 ##  Branching & Merging Rules
 As a team, we protect the `main` branch. You cannot push directly to `main`.
