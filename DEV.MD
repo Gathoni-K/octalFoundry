@@ -21,7 +21,7 @@ Because we do not commit our `node_modules` to GitHub, you need to install the d
         npm install
    
 
-## 🚀 How to Run the App Locally
+##  How to Run the App Locally
 You will need to open **two** terminal windows.
 
 **Terminal 1 (Backend):**
@@ -75,11 +75,14 @@ You will need to open **two** terminal windows.
 -If you ever feel lost and do not know which branch you are on, simply run
 
         git status
+<<<<<<< HEAD
 
 -Then switch to own branch using:
 
         git switch branchName
 
+=======
+>>>>>>> e4ef18b (added dev instructions)
 
 ##  Branching & Merging Rules
 As a team, we protect the `main` branch. You cannot push directly to `main`.
