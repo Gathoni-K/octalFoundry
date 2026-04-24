@@ -1,13 +1,41 @@
-import './App.css'
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import Navbar from "./components/Navbar";
+import Sidebar from "./components/Sidebar";
 
-function App() {
-  
+import Dashboard from "./pages/Dashboard";
+import Timetable from "./pages/Timetable";
+import FocusSessions from "./pages/FocusSessions";
+import Analytics from "./pages/Analytics";
 
+import "./App.css";
+
+function Layout() {
   return (
-    <>
-      
-    </>
-  )
+    <div className="app">
+      {/* Navbar always shows brand + links */}
+      <Navbar />
+
+      {/* BELOW NAVBAR */}
+      <div className="main">
+        <Sidebar />
+
+        <div className="content">
+          <Routes>
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/timetable" element={<Timetable />} />
+            <Route path="/focus" element={<FocusSessions />} />
+            <Route path="/analytics" element={<Analytics />} />
+          </Routes>
+        </div>
+      </div>
+    </div>
+  );
 }
 
-export default App
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Layout />
+    </BrowserRouter>
+  );
+}
