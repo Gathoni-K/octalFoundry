@@ -1,11 +1,11 @@
 import './App.css'
 import PrimaryButton from './components/PrimaryButton'
 import StatusBadge from './components/StatusBadge'
-import ModuleCard from './components/ModuleCard'
+import LearningPath from './components/LearningPath'
 
 function App() {
   return (
-    <div className="min-h-screen bg-gray-100 flex flex-col items-center justify-center gap-10">
+    <div className="min-h-screen bg-gray-100 flex flex-col items-center gap-8 py-10">
 
       <div className="flex flex-col items-center gap-3">
         <p className="text-gray-500 text-sm font-medium uppercase tracking-wide">Primary Button</p>
@@ -21,10 +21,11 @@ function App() {
       </div>
 
       <div className="flex flex-col items-center gap-3">
-        <p className="text-gray-500 text-sm font-medium uppercase tracking-wide">Module Card</p>
-        <ModuleCard lessonName="Introduction to React" locked={true} />
-        <ModuleCard lessonName="Advanced Tailwind" locked={false} />
+        <p className="text-gray-500 text-sm font-medium uppercase tracking-wide">Learning Path</p>
+        <LearningPath />
       </div>
+
+      
 
     </div>
   )
