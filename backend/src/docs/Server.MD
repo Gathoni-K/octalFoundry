@@ -47,3 +47,13 @@
 
 -Then proceed to run the migrations.
 
+## Defining our Validations.
+
+**users.validate.ts**
+
+    .refine(
+        (data) => Object.keys(data).length > 0,
+        { message: "At least one field must be provided for update" }
+        );
+
+-This ensures that an empty body is not sent that may trigger a pointless database call.
