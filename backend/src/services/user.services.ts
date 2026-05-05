@@ -44,7 +44,7 @@ export const deleteUser = async (id: string) => {
     return result[0];
 }
 
-export const getUsrByEmail = async (email: string) => {
+export const getUserByEmail = async (email: string) => {
     const result = await db.select().from(users)
     .where(eq(users.email, email));
 
