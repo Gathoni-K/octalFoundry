@@ -35,6 +35,7 @@ You will need to open **two** terminal windows.
     cd client
     npm run dev
 
+<<<<<<< HEAD
 ## Developer Setup.
 
 1.Clone the repo using:
@@ -83,6 +84,8 @@ You will need to open **two** terminal windows.
 
 =======
 >>>>>>> e4ef18b (added dev instructions)
+=======
+>>>>>>> 703e2e722ea052611376a7d876da2d0752c2f03b
 
 ##  Branching & Merging Rules
 As a team, we protect the `main` branch. You cannot push directly to `main`.
