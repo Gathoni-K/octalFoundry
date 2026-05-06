@@ -1,7 +1,7 @@
 import './App.css'
 import PrimaryButton from './components/PrimaryButton'
 import StatusBadge from './components/StatusBadge'
-import LearningPath from './components/LearningPath'
+import LearningPath from './pages/LearningPath'
 
 function App() {
   return (
@@ -25,7 +25,7 @@ function App() {
         <LearningPath />
       </div>
 
-      
+
 
     </div>
   )

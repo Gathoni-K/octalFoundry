@@ -1,5 +1,5 @@
 import { modules } from '../data/modules'
-import ModuleCard from './ModuleCard'
+import ModuleCard from '../components/ModuleCard'
 
 function LearningPath() {
   return (
