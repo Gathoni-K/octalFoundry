@@ -33,6 +33,7 @@ client/dist-ssr/
 .idea/
 .DS_Store
 Thumbs.db
+docs
 
 # ========================
 # Drizzle ORM
