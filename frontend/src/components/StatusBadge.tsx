@@ -6,10 +6,10 @@ function StatusBadge() {
   return (
     <button
       onClick={() => setMode(mode === "semester" ? "holiday" : "semester")}
-      className={`px-4 py-1 rounded-full text-sm font-medium cursor-pointer transition-colors ${
+      className={`px-4 py-1 rounded-full text-sm font-semibold cursor-pointer transition-all border ${
         mode === "semester"
-          ? "bg-blue-100 text-blue-700"
-          : "bg-green-100 text-green-700"
+          ? "bg-tertiary/10 text-tertiary border-tertiary/30"
+          : "bg-secondary text-neutral border-neutral/10"
       }`}
     >
       {mode === "semester" ? "Semester" : "Holiday"}
