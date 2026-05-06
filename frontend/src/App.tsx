@@ -1,38 +1,44 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Sidebar from "./components/Sidebar";
+import PrimaryButton from "./components/PrimaryButton";
+import StatusBadge from "./components/StatusBadge";
+import LearningPath from "./pages/LearningPath";
 
 import Dashboard from "./pages/Dashboard";
 import Timetable from "./pages/Timetable";
 import FocusSessions from "./pages/FocusSessions";
 import Analytics from "./pages/Analytics";
-
-import "./App.css";
+import './App.css'
 
 function Layout() {
+  
+
   return (
     <div className="app">
-      {/* Navbar always shows brand + links */}
       <Navbar />
-
-      {/* BELOW NAVBAR */}
       <div className="main">
         <Sidebar />
-
         <div className="content">
           <Routes>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/timetable" element={<Timetable />} />
             <Route path="/focus" element={<FocusSessions />} />
             <Route path="/analytics" element={<Analytics />} />
+            <Route path="/learning" element={<LearningPath />} />
           </Routes>
+          <PrimaryButton label="Click me" />
+          <StatusBadge />
         </div>
       </div>
     </div>
-  );
+      
+    
+  )
 }
 
-export default function App() {
+
+export default function App(){
   return (
     <BrowserRouter>
       <Layout />
