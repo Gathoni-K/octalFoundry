@@ -1,9 +1,52 @@
 @import "tailwindcss";
 
 @theme {
-  --color-primary: #f97316;
-  --color-secondary: #1e293b;
-  --color-tertiary: #14b8a6;
-  --color-neutral: #f8fafc;
-  --color-dark-bg: #0f172a;
+  --color-primary: #E67E22;
+  --color-secondary: #1A252F;
+  --color-tertiary: #16A085;
+  --color-neutral: #ECF0F1;
+}
+
+:root {
+  --bg-app: #FFFFFF;
+  --text-app: #1A252F;
+  --nav-bg: rgba(255, 255, 255, 0.85);
+  --nav-border: rgba(0, 0, 0, 0.05);
+  --card-bg: #FFFFFF;
+  --card-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+}
+
+[data-theme='dark'] {
+  --bg-app: #0F172A; /* Deeper dark for background */
+  --text-app: #ECF0F1;
+  --nav-bg: rgba(26, 37, 47, 0.85);
+  --nav-border: rgba(255, 255, 255, 0.05);
+  --card-bg: #1A252F;
+  --card-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.3);
+}
+
+body {
+  background-color: var(--bg-app);
+  color: var(--text-app);
+  transition: background-color 0.3s ease, color 0.3s ease;
+  min-height: 100vh;
+  margin: 0;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.main {
+  display: flex;
+  flex: 1;
+}
+
+.content {
+  flex: 1;
+  padding: 2rem;
+  background-color: var(--bg-app);
 }
