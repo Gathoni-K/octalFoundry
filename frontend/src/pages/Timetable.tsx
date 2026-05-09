@@ -6,31 +6,25 @@ import {
   FileText,
   HelpCircle,
 } from "lucide-react";
-import { useModuleStore } from "../components/StoreGlobleState";
-import { handleUpload } from "../components/HandleUpload";
 
 const Timetable = () => {
   const [file, setFile] = useState<File | null>(null);
   const [synced, setSynced] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
 
-  // Handle file selection
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0] || null;
     setFile(selectedFile);
   };
 
-  // Placeholder upload action
   const handleUpload = () => {
     if (file) {
       console.log("Uploading:", file.name);
-      // Later: send to backend or cloud storage
     } else {
       alert("No file selected!");
     }
   };
 
-  // Sync with external provider
   const handleSync = (provider: string) => {
     setSynced(provider);
     setConfirmed(false);
@@ -48,9 +42,7 @@ const Timetable = () => {
       </h1>
       <p className="subtitle">Upload and manage your timetable</p>
 
-      {/* Two-column layout */}
       <div className="timetable-layout">
-        {/* LEFT: Upload + Sync */}
         <div className="timetable-left">
           <div className="upload-section">
             <Upload size={20} />
@@ -84,7 +76,6 @@ const Timetable = () => {
           {synced && <p className="sync-status">Synced with {synced}</p>}
         </div>
 
-        {/* RIGHT: Preview + Confirm */}
         <div className="timetable-right">
           <div className="preview">
             <h2>
@@ -113,7 +104,6 @@ const Timetable = () => {
         </div>
       </div>
 
-      {/* FULL-WIDTH Help Section */}
       <div className="help-section">
         <h3>
           <HelpCircle size={18} style={{ marginRight: "6px" }} />
