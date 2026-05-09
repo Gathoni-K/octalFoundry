@@ -1,0 +1,107 @@
+import React, { useState } from "react";
+
+const Signup = () => {
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    console.log("Signing up:", { fullName, email, password });
+    //  connect to backend
+  };
+
+  return (
+    <div className="min-h-screen flex bg-gray-100">
+      {/* LEFT SIDE */}
+      <div className="w-1/2 bg-white flex flex-col justify-center px-12 py-16">
+        <h1 className="text-4xl font-bold text-gray-900 mb-6">
+          Forging Your Academic Success.
+        </h1>
+        <p className="text-lg text-gray-700 mb-8">
+          A digital environment forged for the modern student. Reclaim your focus
+          with high-end tools built for professional-grade productivity and
+          industrial-strength results.
+        </p>
+        <div className="flex space-x-8 text-gray-600">
+          <div>
+            <p className="text-2xl font-bold">25k+</p>
+            <p>Active Scholars</p>
+          </div>
+          <div>
+            <p className="text-2xl font-bold">98%</p>
+            <p>Focus Increase</p>
+          </div>
+        </div>
+      </div>
+
+      {/* RIGHT SIDE */}
+      <div className="w-1/2 flex items-center justify-center bg-gray-50">
+        <form
+          onSubmit={handleSubmit}
+          className="bg-white shadow-lg rounded-lg p-10 w-96"
+        >
+          <h2 className="text-2xl font-semibold mb-6">Create your account</h2>
+
+          <input
+            type="text"
+            placeholder="Full Name"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            className="w-full mb-4 px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-orange-500"
+            required
+          />
+
+          <input
+            type="email"
+            placeholder="Academic Email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="w-full mb-4 px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-orange-500"
+            required
+          />
+
+          <input
+            type="password"
+            placeholder="Password (min 12 chars, 1 symbol)"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="w-full mb-6 px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-orange-500"
+            required
+          />
+
+          <button
+            type="submit"
+            className="w-full bg-orange-500 text-white py-2 rounded hover:bg-orange-600 transition"
+          >
+            Forge My Account
+          </button>
+
+          <p className="mt-4 text-sm text-gray-600">
+            Already have an account?{" "}
+            <a href="/login" className="text-orange-500 hover:underline">
+              Log in
+            </a>
+          </p>
+
+          <div className="mt-6">
+            <button
+              type="button"
+              className="w-full mb-3 border py-2 rounded hover:bg-gray-100"
+            >
+              Continue with Google
+            </button>
+            <button
+              type="button"
+              className="w-full border py-2 rounded hover:bg-gray-100"
+            >
+              Continue with Edu ID
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+export default Signup;
