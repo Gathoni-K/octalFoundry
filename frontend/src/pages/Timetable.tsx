@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import "./Timetable.css";
 import {
   Upload,
   CalendarDays,
@@ -7,13 +6,16 @@ import {
   FileText,
   HelpCircle,
 } from "lucide-react";
+import { useModuleStore } from "../components/StoreGlobleState";
+import { handleUpload } from "../components/HandleUpload";
 
 const Timetable = () => {
   const [file, setFile] = useState<File | null>(null);
   const [synced, setSynced] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
 
-  // Handle file selection
+  const modules = useModuleStore((state) => state.modules);
+
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0] || null;
     setFile(selectedFile);
@@ -22,106 +24,121 @@ const Timetable = () => {
     }
   };
 
-  // Placeholder upload action
-  const handleUpload = () => {
-    if (file) {
-      console.log("Uploading:", file.name);
-      // Later: send to backend or cloud storage
-    } else {
-      alert("No file selected!");
-    }
-  };
-
-  // Sync with external provider
   const handleSync = (provider: string) => {
     setSynced(provider);
     setConfirmed(false);
     console.log(`Syncing with ${provider}...`);
   };
 
-  // Confirm timetable
   const handleConfirm = () => {
     setConfirmed(true);
     console.log("Timetable confirmed!");
   };
 
   return (
-    <div className="page timetable">
-      <h1>
-        <CalendarDays size={24} style={{ marginRight: "8px" }} />
+    <div className="flex-1 p-5">
+      <h1 className="flex items-center text-2xl font-bold mb-2">
+        <CalendarDays size={24} className="mr-2" />
         Timetable
       </h1>
-      <p className="subtitle">Upload and manage your timetable</p>
+      <p className="text-gray-500 mb-5">Upload and manage your timetable</p>
 
-      {/* Two-column layout */}
-      <div className="timetable-layout">
+      <div className="flex gap-5 mb-5">
         {/* LEFT: Upload + Sync */}
-        <div className="timetable-left">
-          <div className="upload-section">
-            <Upload size={20} />
+        <div className="flex-1">
+          <div className="border-2 border-dashed border-gray-300 p-8 text-center rounded-lg mb-5 bg-gray-50 text-gray-700">
+            <Upload size={20} className="mx-auto mb-2" />
             <p>Drop your timetable here</p>
 
             <input
               type="file"
               accept=".pdf,.png,.jpeg,.jpg"
               onChange={handleFileChange}
-              className="file-input"
+              className="mt-3"
             />
 
-            <button className="upload-btn" onClick={handleUpload}>
+            <button
+              className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-md mt-3"
+              onClick={() => handleUpload(file)}
+            >
               Upload
             </button>
 
-            {file && <p className="file-info">Selected: {file.name}</p>}
-            <p className="file-info">Supports PDF, PNG, JPEG (max 10MB)</p>
+            {file && (
+              <p className="text-sm text-gray-500 mt-2">Selected: {file.name}</p>
+            )}
+            <p className="text-sm text-gray-500 mt-2">
+              Supports PDF, PNG, JPEG (max 10MB)
+            </p>
           </div>
 
-          <div className="sync-buttons">
-            <button className="sync-btn" onClick={() => handleSync("Google")}>
+          <div className="flex gap-3 mb-5">
+            <button
+              className="bg-orange-500 hover:bg-orange-600 text-white px-3 py-2 rounded-md flex items-center gap-2"
+              onClick={() => handleSync("Google")}
+            >
               <CalendarCheck size={16} />
               Sync with Google
             </button>
-            <button className="sync-btn" onClick={() => handleSync("Outlook")}>
+            <button
+              className="bg-orange-500 hover:bg-orange-600 text-white px-3 py-2 rounded-md flex items-center gap-2"
+              onClick={() => handleSync("Outlook")}
+            >
               <CalendarCheck size={16} />
               Sync with Outlook
             </button>
           </div>
-          {synced && <p className="sync-status">Synced with {synced}</p>}
+          {synced && (
+            <p className="text-green-600 font-medium">Synced with {synced}</p>
+          )}
         </div>
 
         {/* RIGHT: Preview + Confirm */}
-        <div className="timetable-right">
-          <div className="preview">
-            <h2>
-              <FileText size={20} style={{ marginRight: "8px" }} />
+        <div className="flex-1">
+          <div className="bg-gradient-to-b from-white to-gray-100 text-gray-900 p-5 rounded-lg">
+            <h2 className="flex items-center mb-4 text-lg font-semibold">
+              <FileText size={20} className="mr-2" />
               Preview
             </h2>
-            <ul>
-              <li>
-                <strong>Advanced Metallics 101</strong> — 09:00 AM (Hall C, Prof.
-                Sterling)
-              </li>
-              <li>
-                <strong>Workshop Lab: Casting</strong> — 11:30 AM (Basement
-                Forge, Instructor Thorne)
-              </li>
-              <li>
-                <strong>Structural Integrity Seminar</strong> — 02:00 PM
-                (Virtual Session, Zoom)
-              </li>
+            <ul className="mb-4">
+              {modules.length > 0 ? (
+                modules.map((mod) => (
+                  <li
+                    key={mod.id}
+                    className={`mb-2 p-3 rounded-md flex flex-col border-l-4 ${
+                      mod.type === "lecture"
+                        ? "border-orange-500"
+                        : mod.type === "lab"
+                        ? "border-blue-500"
+                        : "border-green-500"
+                    } ${mod.id % 2 === 0 ? "bg-gray-50" : "bg-white"}`}
+                  >
+                    <strong>{mod.name}</strong> — {mod.time} ({mod.location},{" "}
+                    {mod.instructor})
+                  </li>
+                ))
+              ) : (
+                <p>No modules uploaded yet.</p>
+              )}
             </ul>
-            <button className="confirm-btn" onClick={handleConfirm}>
+            <button
+              className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-md"
+              onClick={handleConfirm}
+            >
               Confirm Timetable
             </button>
-            {confirmed && <p className="confirm-status">Timetable confirmed!</p>}
+            {confirmed && (
+              <p className="mt-3 text-green-600 font-medium">
+                Timetable confirmed!
+              </p>
+            )}
           </div>
         </div>
       </div>
 
-      {/* FULL-WIDTH Help Section */}
-      <div className="help-section">
-        <h3>
-          <HelpCircle size={18} style={{ marginRight: "6px" }} />
+      <div className="bg-gray-50 p-4 rounded-lg text-gray-700">
+        <h3 className="flex items-center mb-2 font-semibold">
+          <HelpCircle size={18} className="mr-2" />
           Need a Hand?
         </h3>
         <p>
