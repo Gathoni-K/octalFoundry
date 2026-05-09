@@ -45,15 +45,15 @@ const Sidebar = () => {
         Start Focus Session
       </button>
 
-      <div className="mt-auto text-sm text-gray-400 flex flex-col gap-3">
-        <p className="flex items-center gap-2 cursor-pointer hover:text-white">
+      <div className="mt-auto pt-6 flex flex-col gap-4 text-sm opacity-60">
+        <div className="flex items-center gap-3 cursor-pointer hover:opacity-100 transition-opacity">
           <Settings size={16} />
-          Settings
-        </p>
-        <p className="flex items-center gap-2 cursor-pointer hover:text-white">
+          <span>Settings</span>
+        </div>
+        <div className="flex items-center gap-3 cursor-pointer hover:opacity-100 transition-opacity">
           <CalendarCheck size={16} />
-          Holiday Mode
-        </p>
+          <span>Holiday Mode</span>
+        </div>
       </div>
     </div>
   );

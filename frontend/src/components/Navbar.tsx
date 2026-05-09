@@ -1,3 +1,4 @@
+
 import { Bell, User, Search } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import useModeStore from "./useModeStore";
@@ -50,6 +51,8 @@ const Navbar = () => {
         </div>
       </div>
     </div>
+
+
   );
 };
 
