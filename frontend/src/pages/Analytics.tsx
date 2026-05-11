@@ -1,3 +1,12 @@
+<<<<<<< HEAD
+import React from "react";
+
+const Analytics = () => {
+  return (
+    <div className="page">
+      <h1>Analytics</h1>
+      <p>Insights and performance</p>
+=======
 import React from 'react';
 import { BarChart3, TrendingUp, Clock, Award } from 'lucide-react';
 
@@ -33,8 +42,13 @@ const Analytics: React.FC = () => {
         <BarChart3 size={48} className="text-[var(--text-app)]/20" />
         <p className="text-[var(--text-app)]/40 font-medium text-center">Activity chart will appear here as you complete sessions.</p>
       </div>
+>>>>>>> 90c5593e36acbb864c2b078b1fa6f213a8557055
     </div>
   );
 };
 
+<<<<<<< HEAD
 export default Analytics;
+=======
+export default Analytics;
+>>>>>>> 90c5593e36acbb864c2b078b1fa6f213a8557055
