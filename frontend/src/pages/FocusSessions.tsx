@@ -1,5 +1,5 @@
 import React from 'react';
-import { Timer, Coffee, Zap } from 'lucide-react';
+import { Coffee, Zap } from 'lucide-react';
 
 const FocusSessions: React.FC = () => {
   return (
