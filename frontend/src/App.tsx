@@ -4,11 +4,11 @@ import Sidebar from "./components/Sidebar";
 import PrimaryButton from "./components/PrimaryButton";
 import StatusBadge from "./components/StatusBadge";
 import LearningPath from "./pages/LearningPath";
-
 import Dashboard from "./pages/Dashboard";
 import Timetable from "./pages/Timetable";
 import FocusSessions from "./pages/FocusSessions";
 import Analytics from "./pages/Analytics";
+import "./App.css";
 
 function Layout() {
   return (
