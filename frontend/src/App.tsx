@@ -1,34 +1,48 @@
-import './App.css'
-import PrimaryButton from './components/PrimaryButton'
-import StatusBadge from './components/StatusBadge'
-import LearningPath from './pages/LearningPath'
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import Navbar from "./components/Navbar";
+import Sidebar from "./components/Sidebar";
+import PrimaryButton from "./components/PrimaryButton";
+import StatusBadge from "./components/StatusBadge";
+import LearningPath from "./pages/LearningPath";
+import Dashboard from "./pages/Dashboard";
+import Timetable from "./pages/Timetable";
+import FocusSessions from "./pages/FocusSessions";
+import Analytics from "./pages/Analytics";
+import "./App.css";
 
-function App() {
+function Layout() {
   return (
-    <div className="min-h-screen bg-dark-bg text-neutral flex flex-col items-center gap-8 py-6 sm:py-10 px-4">
+    <div className="flex flex-col h-screen">
+      {/* Navbar fixed at the top */}
+      <Navbar />
 
-      <div className="flex flex-col items-center gap-3">
-        <p className="text-neutral/40 text-sm font-semibold uppercase tracking-widest">Primary Button</p>
-        <div className="flex flex-wrap justify-center gap-4">
+      {/* Main area: Sidebar + Content side by side */}
+      <div className="flex flex-1 pt-16"> 
+        {/* pt-16 pushes content below the fixed Navbar (height ~64px) */}
+        <Sidebar />
+
+        <div className="flex-1 bg-gray-100 p-6 overflow-y-auto">
+          <Routes>
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/timetable" element={<Timetable />} />
+            <Route path="/focus" element={<FocusSessions />} />
+            <Route path="/analytics" element={<Analytics />} />
+            <Route path="/learning" element={<LearningPath />} />
+          </Routes>
+
+          {/* Example components always visible */}
           <PrimaryButton label="Click me" />
-          <PrimaryButton label="Disabled" disabled={true} />
+          <StatusBadge />
         </div>
       </div>
-
-      <div className="flex flex-col items-center gap-3">
-        <p className="text-neutral/40 text-sm font-semibold uppercase tracking-widest">Status Badge</p>
-        <StatusBadge />
-      </div>
-
-      <div className="flex flex-col items-center gap-6 w-full max-w-7xl">
-        <p className="text-neutral/40 text-sm font-semibold uppercase tracking-widest">Learning Path</p>
-        <LearningPath />
-      </div>
-
-
-
     </div>
-  )
+  );
 }
 
-export default App
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Layout />
+    </BrowserRouter>
+  );
+}
