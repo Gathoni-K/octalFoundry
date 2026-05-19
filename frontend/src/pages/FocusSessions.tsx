@@ -37,8 +37,4 @@ const FocusSessions: React.FC = () => {
   );
 };
 
-<<<<<<< HEAD
 export default FocusSessions;
-=======
-export default FocusSessions;
->>>>>>> 90c5593e36acbb864c2b078b1fa6f213a8557055

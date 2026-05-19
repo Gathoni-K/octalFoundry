@@ -37,8 +37,4 @@ const Analytics: React.FC = () => {
   );
 };
 
-<<<<<<< HEAD
 export default Analytics;
-=======
-export default Analytics;
->>>>>>> 90c5593e36acbb864c2b078b1fa6f213a8557055
