@@ -16,7 +16,7 @@ router.post('/', requireSupabaseAuth, requireRole('admin'), validate(createUserS
 router.get('/:id', requireSupabaseAuth, requireOwnerOrRole('admin'), controller.getUserById);
 router.patch('/:id', requireSupabaseAuth, requireOwnerOrRole('admin'), validate(updateUserSchema), controller.updateUser);
 
-// admin only — hard delete
+// admin only
 router.delete('/:id', requireSupabaseAuth, requireRole('admin'), controller.deleteUser);
 
 export default router;
