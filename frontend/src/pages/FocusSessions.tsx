@@ -1,12 +1,3 @@
-<<<<<<< HEAD
-import React from "react";
-
-const FocusSessions = () => {
-  return (
-    <div className="page">
-      <h1>Focus Sessions</h1>
-      <p>Track your study sessions</p>
-=======
 import React from 'react';
 import { Timer, Coffee, Zap } from 'lucide-react';
 
@@ -42,7 +33,6 @@ const FocusSessions: React.FC = () => {
       <button className="bg-primary text-white px-10 py-4 rounded-2xl font-bold text-lg shadow-xl shadow-primary/20 hover:scale-105 active:scale-95 transition-all">
         Start Session
       </button>
->>>>>>> 90c5593e36acbb864c2b078b1fa6f213a8557055
     </div>
   );
 };
