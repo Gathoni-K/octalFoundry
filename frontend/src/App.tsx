@@ -1,8 +1,8 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Sidebar from "./components/Sidebar";
-import PrimaryButton from "./components/PrimaryButton";
-import StatusBadge from "./components/StatusBadge";
+// import PrimaryButton from "./components/PrimaryButton";
+// import StatusBadge from "./components/StatusBadge";
 import LearningPath from "./pages/LearningPath";
 import Dashboard from "./pages/Dashboard";
 import Timetable from "./pages/Timetable";
@@ -30,9 +30,9 @@ function Layout() {
             <Route path="/learning" element={<LearningPath />} />
           </Routes>
 
-          {/* Example components always visible */}
+          {/* Example components always visible
           <PrimaryButton label="Click me" />
-          <StatusBadge />
+          <StatusBadge /> */}
         </div>
       </div>
     </div>
