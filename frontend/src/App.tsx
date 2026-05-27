@@ -4,21 +4,14 @@ import Sidebar from "./components/Sidebar";
 import PrimaryButton from "./components/PrimaryButton";
 import StatusBadge from "./components/StatusBadge";
 import LearningPath from "./pages/LearningPath";
-
 import Dashboard from "./pages/Dashboard";
 import Timetable from "./pages/Timetable";
 import FocusSessions from "./pages/FocusSessions";
 import Analytics from "./pages/Analytics";
-<<<<<<< HEAD
 import "./App.css";
 import ChatWindow from "./components/ChatWindow";
-=======
-import './App.css'
->>>>>>> dev
 
 function Layout() {
-  
-
   return (
     <div className="app">
       <Navbar />
@@ -36,17 +29,12 @@ function Layout() {
           <StatusBadge />
         </div>
       </div>
-
-       <ChatWindow />
-       
+      <ChatWindow />
     </div>
-      
-    
-  )
+  );
 }
 
-
-export default function App(){
+export default function App() {
   return (
     <BrowserRouter>
       <Layout />
