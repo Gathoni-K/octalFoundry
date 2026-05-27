@@ -9,6 +9,7 @@ import Timetable from "./pages/Timetable";
 import FocusSessions from "./pages/FocusSessions";
 import Analytics from "./pages/Analytics";
 import "./App.css";
+import ChatWindow from "./components/ChatWindow";
 
 function Layout() {
   return (
@@ -35,6 +36,9 @@ function Layout() {
           <StatusBadge /> */}
         </div>
       </div>
+
+       <ChatWindow />
+       
     </div>
   );
 }

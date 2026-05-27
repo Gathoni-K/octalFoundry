@@ -1,4 +1,5 @@
 {
+<<<<<<< HEAD
   "name": "frontend",
   "private": true,
   "version": "0.0.0",
@@ -34,5 +35,9 @@
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.58.0",
     "vite": "^8.0.4"
+=======
+  "devDependencies": {
+    "prettier": "^3.8.3"
+>>>>>>> 54f0a43d8a1bd4d0e8e55a11016e4ed95efd9faa
   }
 }
