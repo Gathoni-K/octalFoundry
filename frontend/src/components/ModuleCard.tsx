@@ -1,14 +1,17 @@
 import ProgressBar from './ProgressBar'
+import LoadingSpinner from './LoadingSpinner'
 
 interface Props {
   lessonName: string
   locked?: boolean
   progress: number
+  loading?: boolean
 }
 
-function ModuleCard({ lessonName, locked = false, progress }: Props) {
+function ModuleCard({ lessonName, locked = false, progress, loading = false }: Props) {
   return (
-    <div className="flex flex-col bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl px-6 py-5 w-full max-w-sm shadow-[var(--card-shadow)] gap-4 hover:shadow-primary/20 hover:-translate-y-1 transition-all duration-300">
+    <div className="relative flex flex-col bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl px-6 py-5 w-full max-w-sm shadow-[var(--card-shadow)] gap-4 hover:shadow-primary/20 hover:-translate-y-1 transition-all duration-300">
+      {loading && <LoadingSpinner />}
       <div className="flex items-center justify-between gap-2">
         <span className="text-[var(--text-app)] font-bold text-lg truncate" title={lessonName}>{lessonName}</span>
         {locked && (
@@ -20,7 +23,6 @@ function ModuleCard({ lessonName, locked = false, progress }: Props) {
         )}
       </div>
       <ProgressBar progress={progress} />
-      
       <div className="flex items-center justify-between mt-2">
         <span className="text-xs font-medium text-[var(--text-app)]/40">Next Step: Logic Gates</span>
         <button className="text-xs font-bold text-primary hover:underline transition-all">Resume</button>
