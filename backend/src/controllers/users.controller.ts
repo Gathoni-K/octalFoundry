@@ -49,8 +49,12 @@ export const createUser = async (req: Request, res: Response, next: NextFunction
         throw new ValidationError(parsed.error.issues[0].message);
         }
         const result = await service.createUser(parsed.data);
-        const { password_hash, ...safeResult } = result;  // strip password_hash from response
-        res.status(201).json(safeResult);
+        if (!result) {
+            return res.status(404).json({ error: "User not found" });
+        }
+        
+        const { password_hash, ...safeResult } = result;
+        return res.status(200).json(safeResult);
     } catch (error) {
         next(error);
     }
