@@ -1,11 +1,25 @@
 import React from 'react';
 import ModuleCard from '../components/ModuleCard';
+import WeekendSprintCard from '../components/WeekendSprintCard';
+import ConceptMasteryWidget from '../components/ConceptMasteryWidget';
+import MidWeekSyncWidget from '../components/MidWeekSyncWidget';
 import { BookOpen, Plus } from 'lucide-react';
 
 const modules = [
   { id: 1, lessonName: "Computer Architecture", progress: 65, locked: false },
   { id: 2, lessonName: "Data Structures", progress: 42, locked: false },
   { id: 3, lessonName: "Operating Systems", progress: 12, locked: true },
+]
+
+const concepts = [
+  { id: 1, name: "Fluid Dynamics", mastery: 88 },
+  { id: 2, name: "Material Science", mastery: 64 },
+  { id: 3, name: "Control Systems", mastery: 42 },
+]
+
+const syncItems = [
+  { id: 1, label: "Review Bernoulli's Equation", duration: "5m", done: true },
+  { id: 2, label: "Stress-Strain Curve Anomaly", duration: "5m", done: false },
 ]
 
 const Dashboard: React.FC = () => {
@@ -15,6 +29,27 @@ const Dashboard: React.FC = () => {
         <h1 className="text-3xl font-bold text-gray-800">Welcome back, Alex!</h1>
         <p className="text-gray-500 mt-2">Here's what's happening with your studies today.</p>
       </header>
+
+      <section>
+        <h2 className="text-xl font-semibold mb-6 flex items-center gap-2 text-gray-800">
+          <span className="w-2 h-6 bg-orange-500 rounded-full"></span>
+          Sync & Sprint
+        </h2>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2">
+            <WeekendSprintCard
+              tag="Weekend Sprints"
+              title="Deep Dive: Advanced Thermodynamics"
+              description="Structured 4-hour high-intensity module synthesized from OCR lecture notes. No distractions."
+              ctaLabel="Prepare Setup"
+            />
+          </div>
+          <ConceptMasteryWidget concepts={concepts} />
+          <div className="lg:col-span-2">
+            <MidWeekSyncWidget items={syncItems} />
+          </div>
+        </div>
+      </section>
 
       <section>
         {modules.length > 0 ? (
