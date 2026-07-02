@@ -14,15 +14,21 @@
   --nav-border: rgba(0, 0, 0, 0.05);
   --card-bg: #FFFFFF;
   --card-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --sprint-overlay: rgba(255, 255, 255, 0.08);
+  --sprint-border: rgba(0, 0, 0, 0.1);
+  --sprint-grad: linear-gradient(135deg, #2b2d42 0%, #3d3d5c 40%, #6b4226 75%, #2b2d42 100%);
 }
 
 [data-theme='dark'] {
-  --bg-app: #0F172A; /* Deeper dark for background */
+  --bg-app: #0F172A;
   --text-app: #ECF0F1;
   --nav-bg: rgba(26, 37, 47, 0.85);
   --nav-border: rgba(255, 255, 255, 0.05);
   --card-bg: #1A252F;
   --card-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.3);
+  --sprint-overlay: rgba(255, 255, 255, 0.03);
+  --sprint-border: rgba(255, 255, 255, 0.1);
+  --sprint-grad: linear-gradient(135deg, #1a1a2e 0%, #16213e 40%, #2d1b14 75%, #1a1a2e 100%);
 }
 
 body {

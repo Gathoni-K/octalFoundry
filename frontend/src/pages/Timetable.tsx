@@ -5,24 +5,29 @@ import {
   CalendarCheck,
   FileText,
   HelpCircle,
+  CheckCircle,
 } from "lucide-react";
 
 const Timetable = () => {
   const [file, setFile] = useState<File | null>(null);
   const [synced, setSynced] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
+  const [uploaded, setUploaded] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0] || null;
     setFile(selectedFile);
+    setUploaded(false);
   };
 
   const handleUpload = () => {
-    if (file) {
-      console.log("Uploading:", file.name);
-    } else {
-      alert("No file selected!");
-    }
+    if (!file) return alert("No file selected!");
+    setUploading(true)
+    setTimeout(() => {
+      setUploading(false)
+      setUploaded(true)
+    }, 2000)
   };
 
   const handleSync = (provider: string) => {
@@ -45,45 +50,68 @@ const Timetable = () => {
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* LEFT: Upload + Sync */}
         <div className="space-y-6">
-          <div className="bg-[var(--card-bg)] border-2 border-dashed border-[var(--nav-border)] p-10 rounded-2xl text-center shadow-[var(--card-shadow)] group hover:border-primary/50 transition-colors">
-            <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
-              <Upload size={28} className="text-primary" />
-            </div>
-            <p className="text-lg font-semibold mb-2">Drop your timetable here</p>
-            <p className="text-sm text-[var(--text-app)]/40 mb-6">Supports PDF, PNG, JPEG (max 10MB)</p>
 
-            <label className="cursor-pointer">
-              <span className="bg-primary text-white px-8 py-3 rounded-xl font-bold hover:brightness-110 transition-all inline-block shadow-lg shadow-primary/20 active:scale-95">
-                {file ? "Change File" : "Select File"}
-              </span>
-              <input
-                type="file"
-                accept=".pdf,.png,.jpeg,.jpg"
-                onChange={handleFileChange}
-                className="hidden"
-              />
-            </label>
-
-            {file && (
-              <div className="mt-6 p-4 bg-primary/5 rounded-lg flex items-center justify-center gap-3 animate-in slide-in-from-top-2">
-                <FileText size={16} className="text-primary" />
-                <span className="text-sm font-medium">{file.name}</span>
-                <button onClick={handleUpload} className="text-xs font-bold text-primary underline ml-4 uppercase">Upload Now</button>
+          {/* SUCCESS STATE */}
+          {uploaded ? (
+            <div className="bg-green-50 border-2 border-green-400 p-10 rounded-2xl text-center space-y-4 animate-in fade-in duration-500">
+              <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto">
+                <CheckCircle size={36} className="text-green-500" />
               </div>
-            )}
-          </div>
+              <h2 className="text-xl font-bold text-green-700">Timetable Uploaded!</h2>
+              <p className="text-green-600 text-sm">{file?.name} was uploaded successfully.</p>
+              <button
+                onClick={() => { setFile(null); setUploaded(false); }}
+                className="mt-2 text-sm font-bold text-green-600 underline cursor-pointer"
+              >
+                Upload a different file
+              </button>
+            </div>
+          ) : (
+            <div className="bg-[var(--card-bg)] border-2 border-dashed border-[var(--nav-border)] p-10 rounded-2xl text-center shadow-[var(--card-shadow)] group hover:border-primary/50 transition-colors">
+              <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                <Upload size={28} className="text-primary" />
+              </div>
+              <p className="text-lg font-semibold mb-2">Drop your timetable here</p>
+              <p className="text-sm text-[var(--text-app)]/40 mb-6">Supports PDF, PNG, JPEG (max 10MB)</p>
+
+              <label className="cursor-pointer">
+                <span className="bg-primary text-white px-8 py-3 rounded-xl font-bold hover:brightness-110 transition-all inline-block shadow-lg shadow-primary/20 active:scale-95">
+                  {file ? "Change File" : "Select File"}
+                </span>
+                <input
+                  type="file"
+                  accept=".pdf,.png,.jpeg,.jpg"
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+              </label>
+
+              {file && (
+                <div className="mt-6 p-4 bg-primary/5 rounded-lg flex items-center justify-center gap-3 animate-in slide-in-from-top-2">
+                  <FileText size={16} className="text-primary" />
+                  <span className="text-sm font-medium">{file.name}</span>
+                  <button
+                    onClick={handleUpload}
+                    disabled={uploading}
+                    className="text-xs font-bold text-primary underline ml-4 uppercase disabled:opacity-50"
+                  >
+                    {uploading ? "Uploading..." : "Upload Now"}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="flex flex-wrap gap-4">
-            <button 
+            <button
               className={`flex-1 flex items-center justify-center gap-3 px-6 py-4 rounded-2xl font-bold transition-all border ${synced === 'Google' ? 'bg-primary text-white border-primary shadow-lg shadow-primary/20' : 'bg-[var(--card-bg)] border-[var(--nav-border)] hover:border-primary/50 text-[var(--text-app)]'}`}
               onClick={() => handleSync("Google")}
             >
               <CalendarCheck size={20} />
               Google Calendar
             </button>
-            <button 
+            <button
               className={`flex-1 flex items-center justify-center gap-3 px-6 py-4 rounded-2xl font-bold transition-all border ${synced === 'Outlook' ? 'bg-primary text-white border-primary shadow-lg shadow-primary/20' : 'bg-[var(--card-bg)] border-[var(--nav-border)] hover:border-primary/50 text-[var(--text-app)]'}`}
               onClick={() => handleSync("Outlook")}
             >
@@ -94,7 +122,6 @@ const Timetable = () => {
           {synced && <p className="text-center text-sm font-bold text-tertiary">✓ Synced with {synced}</p>}
         </div>
 
-        {/* RIGHT: Preview + Confirm */}
         <div className="space-y-6">
           <div className="bg-[var(--card-bg)] p-8 rounded-2xl border border-[var(--nav-border)] shadow-[var(--card-shadow)]">
             <h2 className="text-xl font-bold mb-6 flex items-center gap-3">
@@ -118,7 +145,7 @@ const Timetable = () => {
                 </li>
               ))}
             </ul>
-            <button 
+            <button
               className={`w-full py-4 rounded-xl font-bold transition-all ${confirmed ? 'bg-tertiary text-white cursor-default' : 'bg-primary text-white hover:brightness-110 active:scale-[0.98]'}`}
               onClick={handleConfirm}
             >
