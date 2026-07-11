@@ -1,4 +1,4 @@
-import { db } from '../db/index.js';
+import { db } from '../db/client.js';
 import { users } from '../db/schema/index.js';
 import { eq } from 'drizzle-orm';
 import { NotFoundError } from '../lib/errors.js';

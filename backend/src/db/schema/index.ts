@@ -13,3 +13,4 @@ export * from './session_metrics.js';
 export * from './timetable.js';
 export * from './timetable_blocks.js';
 export * from './university.js';
+export * from './roadmap/schema.js';

@@ -1,4 +1,4 @@
-import { db } from "../db/index.js";
+import { db } from "../db/client.js";
 import { session_metrics } from "../db/schema/index.js";
 
 export const createSessionMetrics = async (data: typeof session_metrics.$inferInsert) => {

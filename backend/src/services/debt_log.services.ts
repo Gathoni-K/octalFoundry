@@ -1,5 +1,5 @@
 import { eq, and } from "drizzle-orm";
-import { db } from "../db/index.js";
+import { db } from "../db/client.js";
 import { debt_log } from "../db/schema/index.js";
 import { freezeCapstone, unfreezeCapstone } from "./capstone.services.js";
 

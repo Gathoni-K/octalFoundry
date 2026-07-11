@@ -15,6 +15,13 @@
       "when": 1777974512825,
       "tag": "0001_eminent_magus",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1783772013893,
+      "tag": "0002_conscious_doomsday",
+      "breakpoints": true
     }
   ]
 }
