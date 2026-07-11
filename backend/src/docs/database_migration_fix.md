@@ -49,11 +49,7 @@ After applying the fixes to the `.env` file, running `npm run db:push` successfu
 
 **The following trigger functions were run:**
 
-      -- ============================================================
-   -- Migration: auth sync triggers + updated_at trigger + profiles view
-   -- ============================================================
-
-   -- 1. Auto-create a public.users row whenever a new auth.users row is created
+     
    create or replace function public.handle_new_user()
    returns trigger
    language plpgsql
@@ -72,13 +68,17 @@ After applying the fixes to the `.env` file, running `npm run db:push` successfu
    end;
    $$;
 
+   drop trigger if exists on_auth_user_created on auth.users;
+
    create trigger on_auth_user_created
    after insert on auth.users
    for each row
    execute function public.handle_new_user();
 
 
+   -- ------------------------------------------------------------
    -- 2. Auto-update updated_at on every row update
+   -- ------------------------------------------------------------
    create or replace function public.set_updated_at()
    returns trigger
    language plpgsql
@@ -89,13 +89,54 @@ After applying the fixes to the `.env` file, running `npm run db:push` successfu
    end;
    $$;
 
+   drop trigger if exists on_users_updated on public.users;
+
    create trigger on_users_updated
    before update on public.users
    for each row
    execute function public.set_updated_at();
 
 
-   -- 3. Public-safe view exposing only non-sensitive profile fields
+   -- ------------------------------------------------------------
+   -- 3. Custom Access Token Hook — injects `role` claim into JWT
+   --    NOTE: after running this, also register it manually in
+   --    Supabase Dashboard -> Authentication -> Hooks -> Custom Access Token
+   -- ------------------------------------------------------------
+   create or replace function public.custom_access_token_hook(event jsonb)
+   returns jsonb
+   language plpgsql
+   stable
+   as $$
+   declare
+   claims jsonb;
+   user_role text;
+   begin
+   select role::text into user_role
+   from public.users
+   where id = (event ->> 'user_id')::uuid;
+
+   claims := event -> 'claims';
+
+   if user_role is not null then
+      claims := jsonb_set(claims, '{role}', to_jsonb(user_role));
+   else
+      claims := jsonb_set(claims, '{role}', to_jsonb('student'::text));
+   end if;
+
+   event := jsonb_set(event, '{claims}', claims);
+   return event;
+   end;
+   $$;
+
+   grant execute on function public.custom_access_token_hook to supabase_auth_admin;
+   revoke execute on function public.custom_access_token_hook from authenticated, anon, public;
+
+
+   -- ------------------------------------------------------------
+   -- 4. Public-safe profiles view (id, display_name, created_at only)
+   -- ------------------------------------------------------------
+   drop view if exists public.profiles;
+
    create view public.profiles
    with (security_invoker = true)
    as

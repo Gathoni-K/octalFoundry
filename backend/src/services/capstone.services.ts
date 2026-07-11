@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { db } from "../db/index.js";
+import { db } from "../db/client.js";
 import { capstones } from "../db/schema/index.js";
 
 export const getCapstoneById = async (id: string) => {
