@@ -1,4 +1,4 @@
-import { pgTable, pgRole, pgPolicy, pgEnum, uuid, text, varchar, timestamp, boolean, real, integer, foreignKey } from "drizzle-orm/pg-core";
+import { pgTable, pgRole, pgPolicy, pgEnum, uuid, varchar, timestamp, boolean, real, integer, foreignKey } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { university } from "./university.js";
 
@@ -10,13 +10,13 @@ export const calendarEnum = pgEnum('calendar', ['holiday', 'school']);
 export const attachmentEnum = pgEnum('attachment_status', ['none', 'active', 'completed']);
 
 export const users = pgTable("users", {
-    id: uuid().primaryKey().notNull(),                                            // must equal auth.uid() — set explicitly at signup, no defaultRandom()
+    id: uuid().primaryKey().notNull(),                                            
+    displayName: varchar("display_name", { length: 100 }).notNull(),
     email: varchar({ length: 255 }).notNull().unique(),
-    displayName: varchar("display_name", { length: 100 }),
     university_id: uuid("university_id").notNull(),
     role: roleEnum('role').notNull().default('student'),
     calendar_mode: calendarEnum('calendar').notNull().default('school'),
-    mode_override: calendarEnum('mode_override'),                                 // null means no override
+    mode_override: calendarEnum('mode_override'),                                 
     attachment_status: attachmentEnum('attachment_status').notNull().default('none'),
     debt_days: real("debt_days").notNull().default(0.0),
     capstone_frozen: boolean("capstone_frozen").notNull().default(false),
@@ -31,10 +31,10 @@ export const users = pgTable("users", {
         name: "users_university_id_fkey",
     }).onDelete("restrict"),
 
-    pgPolicy("anyone can view public profile fields", {
+    pgPolicy("users can view their own full profile", {
         for: "select",
-        to: "public",
-        using: sql`true`,
+        to: authenticatedRole,
+        using: sql`${t.id} = auth.uid()`,
     }),
     pgPolicy("users can update their own profile", {
         for: "update",
@@ -46,10 +46,5 @@ export const users = pgTable("users", {
         for: "delete",
         to: authenticatedRole,
         using: sql`${t.id} = auth.uid()`,
-    }),
-    pgPolicy("users can insert their own profile", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${t.id} = auth.uid()`,
     }),
 ]).enableRLS();

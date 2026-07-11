@@ -9,6 +9,7 @@ export * from './debt_log.js';
 export * from './practicals.js';
 export * from './proof_of_work.js';
 export * from './sessions.js';
+export * from './session_metrics.js';
 export * from './timetable.js';
 export * from './timetable_blocks.js';
 export * from './university.js';

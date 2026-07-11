@@ -18,5 +18,4 @@ export const timetable_blocks = pgTable("timetable_blocks", {
         foreignColumns: [timetable.id],
         name: "timetable_blocks_timetable_id_fkey",
     }).onDelete("cascade")
-    // if a timetable is deleted so are its blocks
 ]);
