@@ -1,42 +1,54 @@
-import { Request, Response, NextFunction } from 'express';
-import { supabase } from '../lib/supabase.js';
-import { User } from '@supabase/supabase-js';
+import { Request, Response, NextFunction } from "express";
+import { jwtVerify } from "jose";
+import { createSecretKey } from "crypto";
+import { env } from "../config/env.js";
+import { AuthError } from "./errorHandler.js";
 
-export type SupabaseJwtPayload = User;
+export type AuthenticatedRequest = Request & {
+    user?: {
+        id: string;
+        email?: string;
+    };
+};
+    const PUBLIC_PATHS = ["/health"];
 
-export const requireSupabaseAuth = async (
-    req: Request,
-    res: Response,
+    const secretKey = createSecretKey(Buffer.from(env.supabaseJwtSecret, "utf-8"));
+
+    export async function authMiddleware(
+    req: AuthenticatedRequest,
+    _res: Response,
     next: NextFunction
-): Promise<void> => {
-    const authHeader = req.headers.authorization;
-
-    if(!authHeader|| !authHeader.startsWith('Bearer ')) {
-        res.status(401).json({
-            success: false,
-            message: 'Missing or invalid authorization header',
-        });
+    ): Promise<void> {
+    if (PUBLIC_PATHS.includes(req.path)) {
+        next();
         return;
     }
 
-    const token = authHeader.split(' ')[1];
+    const authHeader = req.headers.authorization;
+    if (!authHeader?.startsWith("Bearer ")) {
+        next(new AuthError("Missing or malformed authorization header"));
+        return;
+    }
+
+    const token = authHeader.slice("Bearer ".length);
 
     try {
-        const { data: { user }, error } = await supabase.auth.getUser(token);
 
-        if (error || !user) {
-            res.status(401).json({
-                success: false,
-                message: 'Invalid or expired token',
-            });
-            return;
-        }
+const { payload } = await jwtVerify(token, secretKey);
 
-        req.user = user;
+    if (!payload.sub || typeof payload.role !== 'string') {
+    next(new AuthError('Invalid token payload'));
+    return;
+    }
+
+    req.user = {
+    id: payload.sub,
+    email: typeof payload.email === 'string' ? payload.email : undefined,
+    role: payload.role as 'student' | 'admin' | 'publicViewer',
+    };
+
         next();
+    } catch {
+        next(new AuthError("Invalid or expired token"));
     }
-    catch (error) {
-        console.error('Unhandled Auth Error:', error);
-        res.status(500).json({ success: false, message: 'Internal server error' });
     }
-}
