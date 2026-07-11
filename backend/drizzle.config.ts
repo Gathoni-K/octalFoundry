@@ -1,23 +1,12 @@
-// import { defineConfig } from 'drizzle-kit';
-// import dotenv from 'dotenv';
-
-// dotenv.config( { path: './.env' });
-
-// console.log("DB URL IS:", process.env.DATABASE_URL); // <-- ADD THIS LINE
-
-// export default defineConfig({
-//     schema: './src/db/schema/index.ts',
-//     out: './src/migrations',
-//     dialect: 'postgresql',
-//     dbCredentials: {
-//         url: process.env.DATABASE_URL!,
-//     },
-// });
-
 import { defineConfig } from 'drizzle-kit';
-import dotenv from 'dotenv';
+import * as dotenv from 'dotenv';
 
-dotenv.config( { path: './.env' });
+dotenv.config();
+
+
+if (!process.env.DIRECT_URL) {
+    throw new Error('DIRECT_URL is missing in your .env file!');
+}
 
 console.log("DRIZZLE IS USING DIRECT URL:", process.env.DIRECT_URL); 
 
@@ -26,6 +15,9 @@ export default defineConfig({
     out: './src/migrations',
     dialect: 'postgresql',
     dbCredentials: {
-        url: process.env.DIRECT_URL!, // <-- Pointing to the new variable
+        url: process.env.DIRECT_URL!, 
     },
+
+    verbose: true,
+    strict: true, 
 });

@@ -12,7 +12,6 @@
     "db:migrate": "npx dotenv-cli -e .env -- drizzle-kit migrate",
     "db:push": "npx dotenv-cli -e .env -- drizzle-kit push",
     "db:studio": "npx dotenv-cli -e .env -- drizzle-kit studio"
-
   },
   "keywords": [],
   "author": "",
@@ -26,13 +25,15 @@
     "dotenv": "^17.4.2",
     "drizzle-kit": "^0.31.10",
     "tsx": "^4.21.0",
-    "typescript": "^6.0.2"
+    "typescript": "^6.0.2",
+    "vitest": "^4.1.10"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.3",
     "cors": "^2.8.6",
     "drizzle-orm": "^0.45.2",
     "express": "^5.2.1",
+    "jose": "^6.2.3",
     "pg": "^8.20.0",
     "postgres": "^3.4.9",
     "zod": "^4.4.3"

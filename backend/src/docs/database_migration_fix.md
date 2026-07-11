@@ -44,3 +44,63 @@ DIRECT_URL=postgresql://postgres.izuumgareidinlyjhhcz:***@aws-0-eu-west-1.pooler
 
 ## Verification
 After applying the fixes to the `.env` file, running `npm run db:push` successfully authenticated the user, executed the schema introspection, and pushed the new tables to the Supabase database.
+
+
+
+**The following trigger functions were run:**
+
+      -- ============================================================
+   -- Migration: auth sync triggers + updated_at trigger + profiles view
+   -- ============================================================
+
+   -- 1. Auto-create a public.users row whenever a new auth.users row is created
+   create or replace function public.handle_new_user()
+   returns trigger
+   language plpgsql
+   security definer
+   set search_path = public
+   as $$
+   begin
+   insert into public.users (id, email, display_name, university_id)
+   values (
+      new.id,
+      new.email,
+      coalesce(new.raw_user_meta_data ->> 'display_name', null),
+      (new.raw_user_meta_data ->> 'university_id')::uuid
+   );
+   return new;
+   end;
+   $$;
+
+   create trigger on_auth_user_created
+   after insert on auth.users
+   for each row
+   execute function public.handle_new_user();
+
+
+   -- 2. Auto-update updated_at on every row update
+   create or replace function public.set_updated_at()
+   returns trigger
+   language plpgsql
+   as $$
+   begin
+   new.updated_at = now();
+   return new;
+   end;
+   $$;
+
+   create trigger on_users_updated
+   before update on public.users
+   for each row
+   execute function public.set_updated_at();
+
+
+   -- 3. Public-safe view exposing only non-sensitive profile fields
+   create view public.profiles
+   with (security_invoker = true)
+   as
+   select
+   id,
+   display_name,
+   created_at
+   from public.users;
