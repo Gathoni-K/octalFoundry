@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { LayoutDashboard, Calendar, Target, BarChart3, Settings, CalendarCheck } from "lucide-react"; 
+import { LayoutDashboard, Calendar, Target, BarChart3, Settings, CalendarCheck, Folder } from "lucide-react"; 
 
 const Sidebar = () => {
   return (
@@ -32,6 +32,19 @@ const Sidebar = () => {
         >
           <Calendar size={18} />
           Timetable
+        </NavLink>
+        <NavLink 
+          to="/resources" 
+          className={({ isActive }) => 
+            `flex items-center gap-3 px-4 py-3 rounded-xl transition-all font-medium ${
+              isActive 
+                ? "bg-primary text-white shadow-lg shadow-primary/20" 
+                : "opacity-70 hover:opacity-100 hover:bg-primary/10 hover:text-primary"
+            }`
+          }
+        >
+          <Folder size={18} />
+          Resources
         </NavLink>
         <NavLink 
           to="/focus" 

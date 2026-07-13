@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Sun, Moon, LayoutDashboard, Calendar, Target, BarChart3, GraduationCap, User } from 'lucide-react';
+import { Sun, Moon, LayoutDashboard, Calendar, Target, BarChart3, GraduationCap, User, Folder } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 
 const Navbar: React.FC = () => {
@@ -31,6 +31,13 @@ const Navbar: React.FC = () => {
         >
           <Calendar size={18} />
           Timetable
+        </NavLink>
+        <NavLink 
+          to="/resources" 
+          className={({ isActive }) => `flex items-center gap-2 text-sm font-medium transition-colors hover:text-primary ${isActive ? 'text-primary' : 'text-[var(--text-app)]/70'}`}
+        >
+          <Folder size={18} />
+          Resources
         </NavLink>
         <NavLink 
           to="/focus" 
