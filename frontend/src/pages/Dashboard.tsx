@@ -4,6 +4,7 @@ import WeekendSprintCard from '../components/WeekendSprintCard';
 import ConceptMasteryWidget from '../components/ConceptMasteryWidget';
 import MidWeekSyncWidget from '../components/MidWeekSyncWidget';
 import { BookOpen, Plus } from 'lucide-react';
+import DashboardContainer from '../components/DeptDaysOverlay';
 
 const modules = [
   { id: 1, lessonName: "Computer Architecture", progress: 65, locked: false },
@@ -24,7 +25,11 @@ const syncItems = [
 
 const Dashboard: React.FC = () => {
   return (
+    <>
+      <DashboardContainer />
+
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+
       <header>
         <h1 className="text-3xl font-bold text-gray-800">Welcome back, Alex!</h1>
         <p className="text-gray-500 mt-2">Here's what's happening with your studies today.</p>
@@ -85,7 +90,8 @@ const Dashboard: React.FC = () => {
           </div>
         )}
       </section>
-    </div>
+      </div>
+    </>
   );
 };
 
