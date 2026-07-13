@@ -8,6 +8,7 @@ import Dashboard from "./pages/Dashboard";
 import Timetable from "./pages/Timetable";
 import FocusSessions from "./pages/FocusSessions";
 import Analytics from "./pages/Analytics";
+import Resources from "./pages/Resources";
 import "./App.css";
 import ChatWindow from "./components/ChatWindow";
 
@@ -24,6 +25,7 @@ function Layout() {
             <Route path="/focus" element={<FocusSessions />} />
             <Route path="/analytics" element={<Analytics />} />
             <Route path="/learning" element={<LearningPath />} />
+            <Route path="/resources" element={<Resources />} />
           </Routes>
           <PrimaryButton label="Click me" />
           <StatusBadge />
