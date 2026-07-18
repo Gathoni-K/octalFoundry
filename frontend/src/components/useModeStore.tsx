@@ -1,29 +1,21 @@
-import { useState } from "react";
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
 
-// Define allowed modes
-type Mode = "Academic" | "Holiday";
+type Mode = 'Semester' | 'Holiday'
 
-// Simple hook-based store to avoid dependency issues
-export const useModeStore = () => {
-  const [mode, setModeState] = useState<Mode>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('mode-storage');
-      return (saved as Mode) || "Academic";
-    }
-    return "Academic";
-  });
+interface ModeStore {
+  mode: Mode
+  setMode: (mode: Mode) => void
+  toggleMode: () => void
+}
 
-  const setMode = (newMode: Mode) => {
-    setModeState(newMode);
-    localStorage.setItem('mode-storage', newMode);
-  };
-
-  const toggleMode = () => {
-    const newMode = mode === "Academic" ? "Holiday" : "Academic";
-    setMode(newMode);
-  };
-
-  return { mode, setMode, toggleMode };
-};
-
-export default useModeStore;
+export const useModeStore = create<ModeStore>()(
+  persist(
+    (set, get) => ({
+      mode: 'Semester',
+      setMode: (mode) => set({ mode }),
+      toggleMode: () => set({ mode: get().mode === 'Semester' ? 'Holiday' : 'Semester' }),
+    }),
+    { name: 'mode-storage' }
+  )
+)
