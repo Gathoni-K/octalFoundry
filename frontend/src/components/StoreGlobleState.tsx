@@ -1,11 +1,12 @@
+import { create } from "zustand";
 export type ModuleType = "lecture" | "lab" | "seminar";
-export interface Module {
+interface Module {
   id: number;
   name: string;
   time: string;
   location: string;
   instructor: string;
-  type?: ModuleType;
+   type: ModuleType;
 }
 
 interface ModuleState {
@@ -13,13 +14,7 @@ interface ModuleState {
   setModules: (modules: Module[]) => void;
 }
 
-const state: ModuleState = {
+export const useModuleStore = create<ModuleState>((set) => ({
   modules: [],
-  setModules: (modules) => {
-    state.modules = modules;
-  },
-};
-
-export const useModuleStore = {
-  getState: () => state,
-};
+  setModules: (modules) => set({ modules }),
+}));
