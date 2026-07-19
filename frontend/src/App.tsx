@@ -7,7 +7,7 @@ import Timetable from "./pages/Timetable";
 import FocusSessions from "./pages/FocusSessions";
 import Analytics from "./pages/Analytics";
 import Resources from "./pages/Resources";
-import AIReviewLab from "./pages/AIReviewLab";
+// import AIReviewLab from "./pages/AIReviewLab";
 import "./App.css";
 import ChatWindow from "./components/ChatWindow";
 
@@ -26,7 +26,7 @@ function Layout() {
             <Route path="/analytics" element={<Analytics />} />
             <Route path="/learning" element={<LearningPath />} />
             <Route path="/resources" element={<Resources />} />
-            <Route path="/review" element={<AIReviewLab />} />
+            {/* <Route path="/review" element={<AIReviewLab />} /> */}
           </Routes>
         </div>
       </div>
