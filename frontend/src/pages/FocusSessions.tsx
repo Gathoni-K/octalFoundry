@@ -1,102 +1,297 @@
-import React, { useState, useEffect } from 'react';
-import {  Coffee, Zap } from 'lucide-react';
+import {
+  ChevronRight,
+  Brain,
+  FileText,
+  Terminal,
+  Zap,
+  MoreHorizontal,
+  Lightbulb,
+  ExternalLink,
+  Paperclip,
+  Send,
+  Wand2,
+  FileJson2,
+} from 'lucide-react';
 
-type Mode = 'work' | 'break'
-type Status = 'idle' | 'running' | 'paused' | 'done'
-
-const WORK_TIME = 25 * 60
-const BREAK_TIME = 5 * 60
-
-const FocusSessions: React.FC = () => {
-  const [mode, setMode] = useState<Mode>('work')
-  const [status, setStatus] = useState<Status>('idle')
-  const [timeLeft, setTimeLeft] = useState(WORK_TIME)
-
-  useEffect(() => {
-    if (status !== 'running') return
-    if (timeLeft === 0) {
-      setStatus('done')
-      return
-    }
-    const timer = setInterval(() => {
-      setTimeLeft((t) => t - 1)
-    }, 1000)
-    return () => clearInterval(timer)
-  }, [status, timeLeft])
-
-  const handleModeSwitch = (newMode: Mode) => {
-    setMode(newMode)
-    setStatus('idle')
-    setTimeLeft(newMode === 'work' ? WORK_TIME : BREAK_TIME)
-  }
-
-  const handleStart = () => setStatus('running')
-  const handlePause = () => setStatus('paused')
-  const handleReset = () => {
-    setStatus('idle')
-    setTimeLeft(mode === 'work' ? WORK_TIME : BREAK_TIME)
-  }
-
-  const minutes = String(Math.floor(timeLeft / 60)).padStart(2, '0')
-  const seconds = String(timeLeft % 60).padStart(2, '0')
-
-  const feedback = {
-    idle: 'Ready when you are!',
-    running: mode === 'work' ? 'Stay focused, you got this! 💪' : 'Rest up, you earned it! ☕',
-    paused: 'Paused — pick up where you left off.',
-    done: mode === 'work' ? '🎉 Session complete! Take a break.' : '⚡ Break over! Ready to focus?'
-  }
-
+export default function AIReviewLab() {
   return (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-12 animate-in zoom-in-95 duration-500">
-      <div className="text-center">
-        <h1 className="text-4xl font-black text-[var(--text-app)] mb-4 tracking-tight">Focus Session</h1>
-        <p className="text-[var(--text-app)]/50">{feedback[status]}</p>
-      </div>
+    <div
+      className="flex-1 p-3 min-h-screen font-sans transition-colors duration-300"
+      style={{ backgroundColor: 'var(--bg-app)', color: 'var(--text-app)' }}
+    >
+      {/* Main Two-Column Workflow Section */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        {/* Left Column: Code Editor & Student Workspace */}
+        <div className="xl:col-span-7 space-y-6">
+          {/* Code Viewer */}
+          <div className="rounded-xl shadow-md overflow-hidden border border-slate-800 bg-slate-900">
+            {/* Breadcrumb Header */}
+            <div className="flex items-center gap-1.5 px-4 py-3 bg-slate-950 text-xs font-mono tracking-wider text-slate-400 uppercase border-b border-slate-800">
+              <span>src</span>
+              <ChevronRight className="w-3 h-3 text-slate-600" />
+              <span>services</span>
+              <ChevronRight className="w-3 h-3 text-slate-600" />
+              <span className="text-amber-400 font-bold lowercase">
+                scheduler.rs
+              </span>
+            </div>
 
-      <div className="relative w-64 h-64 flex items-center justify-center">
-        <div className="absolute inset-0 border-4 border-primary/20 rounded-full"></div>
-        <div className={`absolute inset-0 border-4 border-primary rounded-full border-t-transparent ${status === 'running' ? 'animate-spin duration-[3000ms]' : ''}`}></div>
-        <span className="text-5xl font-mono font-bold text-[var(--text-app)]">{minutes}:{seconds}</span>
-      </div>
-
-      <div className="flex gap-6">
-        <button onClick={() => handleModeSwitch('work')} className="flex flex-col items-center gap-2 group">
-          <div className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-colors ${mode === 'work' ? 'bg-primary text-white' : 'bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white'}`}>
-            <Zap size={24} />
+            <div className="p-4 overflow-x-auto font-mono text-sm leading-relaxed text-slate-300">
+              <pre>
+                {`pub async fn orchestrate_tasks(
+    &self, 
+    tasks: Vec
+) -> Result<(), Error> {
+    // Initialize the queue with concurrency limits
+    let semaphore = Arc::new(Semaphore::new(10));
+    
+    for task in tasks {
+        let permit = semaphore.clone().acquire_owned().await?;
+        tokio::spawn(async move {
+            // Task execution logic here
+            task.execute().await;
+            drop(permit);
+        });
+    }
+    Ok(())
+}`}
+              </pre>
+            </div>
           </div>
-          <span className="text-xs font-bold uppercase tracking-widest text-[var(--text-app)]/40">Work</span>
-        </button>
-        <button onClick={() => handleModeSwitch('break')} className="flex flex-col items-center gap-2 group">
-          <div className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-colors ${mode === 'break' ? 'bg-tertiary text-white' : 'bg-tertiary/10 text-tertiary group-hover:bg-tertiary group-hover:text-white'}`}>
-            <Coffee size={24} />
-          </div>
-          <span className="text-xs font-bold uppercase tracking-widest text-[var(--text-app)]/40">Break</span>
-        </button>
-      </div>
 
-      <div className="flex gap-4">
-        {status === 'idle' || status === 'done' ? (
-          <button onClick={handleStart} className="bg-primary text-white px-10 py-4 rounded-2xl font-bold text-lg shadow-xl shadow-primary/20 hover:scale-105 active:scale-95 transition-all">
-            Start Session
-          </button>
-        ) : status === 'running' ? (
-          <button onClick={handlePause} className="bg-yellow-500 text-white px-10 py-4 rounded-2xl font-bold text-lg shadow-xl hover:scale-105 active:scale-95 transition-all">
-            Pause
-          </button>
-        ) : (
-          <button onClick={handleStart} className="bg-primary text-white px-10 py-4 rounded-2xl font-bold text-lg shadow-xl shadow-primary/20 hover:scale-105 active:scale-95 transition-all">
-            Resume
-          </button>
-        )}
-        {status !== 'idle' && (
-          <button onClick={handleReset} className="bg-gray-200 text-gray-700 px-6 py-4 rounded-2xl font-bold text-lg hover:scale-105 active:scale-95 transition-all">
-            Reset
-          </button>
-        )}
+          <div className="rounded-xl p-5 transition-colors duration-300 bg-black/5 border-l-2 border-amber-500">
+            <div className="flex items-center gap-2 mb-3  opacity-70">
+              <Brain size={15} className=" text-indigo-500" />
+
+              <h2 className="text-xs font-bold tracking-wider uppercase">
+                Student Hypothesis
+              </h2>
+            </div>
+            <p className="text-sm leading-relaxed opacity-90">
+              Implementing the Semaphore should prevent the system from hitting
+              the OS file descriptor limit during heavy I/O spikes. However, I'm
+              worried about the lifetime of the task within the{' '}
+              <code className="bg-black/10 dark:bg-white/10 text-pink-600 dark:text-pink-400 px-1 py-0.5 rounded text-xs font-mono">
+                tokio::spawn
+              </code>{' '}
+              block if the parent function returns early.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 pt-4 ">
+            <div
+              className="flex items-start gap-3 p-2.5  bg-black/5 hover:bg-black/5 dark:hover:bg-white/5 transition"
+              style={{ borderColor: 'var(--nav-border)' }}
+            >
+              <FileText className="w-5 h-5 text-red-500 mt-0.5 shrink-0" />
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-tight opacity-50">
+                  Reference
+                </h4>
+                <p className="text-sm font-semibold">Tokio Concurrency Docs</p>
+                <p className="text-xs opacity-60">
+                  Page 42: Semaphores & Permits
+                </p>
+              </div>
+            </div>
+
+            <div
+              className="flex items-start gap-3 p-2.5  bg-black/5 hover:bg-black/5 dark:hover:bg-white/5 transition"
+              style={{ borderColor: 'var(--nav-border)' }}
+            >
+              <FileText className="w-5 h-5 text-amber-500 mt-0.5 shrink-0" />
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-tight opacity-50">
+                  Lecture Note
+                </h4>
+                <p className="text-sm font-semibold">Week 5: Async Patterns</p>
+                <p className="text-xs font-medium text-amber-500">
+                  Personal highlights on Line 12
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column */}
+        <div className="xl:col-span-5 space-y-6 ">
+          <div className="rounded-xl overflow-auto flex flex-col transition-colors duration-300">
+            <div>
+              <div className="p-5 space-y-5 text-sm leading-relaxed bg-black/1">
+                <div className="flex items-center justify-between px-5 py-4 sticky top-0 ">
+                  <div className="flex items-center gap-3 ">
+                    <div
+                      className="p-2 rounded-lg text-white"
+                      style={{ backgroundColor: 'var(--color-primary)' }}
+                    >
+                      <Terminal className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <h3 className="font-bold text-sm leading-none">
+                          Forge AI
+                        </h3>
+                        <Zap
+                          className="w-3.5 h-3.5 fill-current"
+                          style={{ color: 'var(--color-primary)' }}
+                        />
+                      </div>
+                      <span
+                        className="text-[10px] font-bold tracking-wider uppercase"
+                        style={{ color: 'var(--color-primary)' }}
+                      >
+                        Senior Infrastructure Engineer Mode
+                      </span>
+                    </div>
+                  </div>
+                  <button className="opacity-50 hover:opacity-100 transition">
+                    <MoreHorizontal className="w-5 h-5" />
+                  </button>
+                </div>
+                <hr />
+                <div className="border-l-2 border-amber-500 px-5 rounded-lg">
+                  <p>
+                    Solid start on the concurrency model. Your intuition about
+                    the <strong className="font-bold">Semaphore</strong> is spot
+                    on—it’s the standard way to backpressure async workers.
+                  </p>
+                  <p>
+                    Regarding your lifetime concern: Since you're using{' '}
+                    <code className="bg-black/10 dark:bg-white/10 px-1 py-0.5 rounded font-mono text-xs">
+                      tokio::spawn
+                    </code>
+                    , the runtime requires the closure to be{' '}
+                    <code className="bg-black/10 dark:bg-white/10 px-1 py-0.5 rounded font-mono text-xs">
+                      'static
+                    </code>
+                    . This means any data moved into the closure (like{' '}
+                    <code className="bg-black/10 dark:bg-white/10 px-1 py-0.5 rounded font-mono text-xs">
+                      task
+                    </code>
+                    ) must be owned by it.
+                  </p>
+                </div>
+
+                {/* Architect */}
+                <div className="border rounded-xl p-4 mt-2 bg-amber-500/10 border-amber-500/30">
+                  <div className="flex items-center gap-2 font-bold text-xs uppercase tracking-wider mb-1.5 text-amber-500">
+                    <Lightbulb className="w-4 h-4 fill-current" />
+                    Pro Architect Insight
+                  </div>
+                  <p className="italic opacity-90">
+                    "In production, consider using{' '}
+                    <span className="font-semibold">FuturesUnordered</span>{' '}
+                    instead of spawning inside a loop for better error
+                    propagation back to the caller."
+                  </p>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 pt-2.5 border-t border-amber-500/20 font-mono text-xs">
+                    <a
+                      href="#doc-select"
+                      className="text-amber-500 hover:underline flex items-center gap-1"
+                    >
+                      Documentation: Select! Macro
+                    </a>
+                    <a
+                      href="#code-backpressure"
+                      className="text-amber-500 hover:underline flex items-center gap-1"
+                    >
+                      Code Example: Backpressure
+                    </a>
+                  </div>
+                </div>
+                <h4 className="text-xs font-bold uppercase tracking-wider opacity-40 mb-2.5">
+                  Grounding Sources
+                </h4>
+
+                <div className="pt-2">
+                  <div className="space-y-2">
+                    <div
+                      className="flex items-center justify-between p-2.5 border rounded-lg"
+                      style={{
+                        backgroundColor: 'var(--bg-app)',
+                        borderColor: 'var(--nav-border)',
+                      }}
+                    >
+                      <div className="flex items-center gap-3">
+                        <span className="text-xs font-bold opacity-40">#1</span>
+                        <div>
+                          <p className="text-xs font-semibold">
+                            Uploaded: scheduler.rs
+                          </p>
+                          <p className="text-[11px] opacity-50">
+                            Analyzing Line 1-15
+                          </p>
+                        </div>
+                      </div>
+                      <ExternalLink className="w-3.5 h-3.5 opacity-40" />
+                    </div>
+
+                    <div
+                      className="flex items-center justify-between p-2.5 border rounded-lg"
+                      style={{
+                        backgroundColor: 'var(--bg-app)',
+                        borderColor: 'var(--nav-border)',
+                      }}
+                    >
+                      <div className="flex items-center gap-3">
+                        <span className="text-xs font-bold opacity-40">#2</span>
+                        <div>
+                          <p className="text-xs font-semibold">
+                            Foundry Repo: Async Best Practices
+                          </p>
+                          <p className="text-[11px] opacity-50">
+                            Internal Wiki Resource
+                          </p>
+                        </div>
+                      </div>
+                      <ExternalLink className="w-3.5 h-3.5 opacity-40" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-4  space-y-3 bg-bg-app">
+              <div
+                className="relative flex items-center  transition "
+                style={{
+                  backgroundColor: 'var(--card-bg)',
+                  borderColor: 'var(--nav-border)',
+                }}
+              >
+                <input
+                  type="text"
+                  placeholder="Ask your Senior Mentor a question..."
+                  className="w-full pl-4 pr-24 py-5 bg-black/4 rounded-lg text-sm placeholder-slate-400 outline-none"
+                  style={{ color: 'var(--text-app)' }}
+                />
+                <div className="absolute right-2 flex items-center gap-1.5">
+                  <button className="p-1.5 opacity-50 hover:opacity-100 rounded-lg transition">
+                    <Paperclip className="w-4 h-4" />
+                  </button>
+                  <button
+                    className="p-1.5 text-white rounded-lg transition"
+                    style={{ backgroundColor: 'var(--color-primary)' }}
+                  >
+                    <Send className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex  items-center gap-2 pt-1">
+                <button className="inline-flex items-center gap-3 text-xs text-cyan-600 hover:text-amber-500 transition-colors duration-300 ease-in-out">
+                  <Wand2 size={10} className=" " />
+                  Rewrite my code
+                </button>
+                <button className="inline-flex items-center gap-3 text-xs text-cyan-600 hover:text-amber-500 transition-colors duration-300 ease-in-out">
+                  <FileJson2 size={10} className=" " />
+                  Generate technical summary
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
-};
-
-export default FocusSessions;
+}
