@@ -1,0 +1,50 @@
+import { generateObject, NoObjectGeneratedError } from "ai";
+import { diagnosisGenerationSchema, type DiagnosisGeneration } from "./diagnosisSchema.js";
+import { AIProviderError } from "../../middlewares/errorHandler.js";
+
+export interface PriorSubmission {
+    attemptNumber: number;
+    content: string;
+    route: string;
+}
+
+export interface PriorDiagnosis {
+    misconception: string;
+    confidence: string;
+    createdAt: Date;
+}
+
+const MAX_SUBMISSION_HISTORY = 5;
+
+export async function generateDiagnosis(
+    problemStatement: string,
+    submissionHistory: PriorSubmission[],
+    priorDiagnoses: PriorDiagnosis[]
+): Promise<DiagnosisGeneration> {
+    const recentSubmissions = submissionHistory.slice(-MAX_SUBMISSION_HISTORY);
+
+    const historyText = recentSubmissions
+        .map((s) => `Attempt ${s.attemptNumber} (${s.route}):\n${s.content}`)
+        .join("\n\n---\n\n");
+
+    const priorDiagnosesText = priorDiagnoses.length > 0
+        ? priorDiagnoses
+            .map((d) => `Previously diagnosed (${d.confidence} confidence): ${d.misconception}`)
+            .join("\n")
+        : "No prior diagnoses for this problem.";
+
+    try {
+        const { object } = await generateObject({
+        model: 'google/gemini-2.5-flash',
+        schema: diagnosisGenerationSchema,
+        prompt: `A student is working on this problem:\n${problemStatement}\n\nTheir submission history (most recent ${recentSubmissions.length} attempts):\n${historyText}\n\n${priorDiagnosesText}\n\nDiagnose the specific conceptual misunderstanding causing their current mistake. Be precise about what they misunderstand, not just that they're wrong. If prior diagnoses exist, note whether this is a persisting or evolving issue.`,
+        });
+
+        return object;
+    } catch (err) {
+        if (NoObjectGeneratedError.isInstance(err)) {
+        throw new AIProviderError("AI returned an invalid diagnosis structure");
+        }
+        throw new AIProviderError("Diagnosis generation failed");
+    }
+}
