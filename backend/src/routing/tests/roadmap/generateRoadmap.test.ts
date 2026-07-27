@@ -1,7 +1,7 @@
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { generateObject, NoObjectGeneratedError } from "ai";
-import { generateRoadmap } from "../../ai/roadmap/generateRoadmap.js";
+import { generateRoadmap } from "../../../ai/roadmap/generateRoadmap.js";
 
 vi.mock("ai", async () => {
     const actual = await vi.importActual<typeof import("ai")>("ai");
