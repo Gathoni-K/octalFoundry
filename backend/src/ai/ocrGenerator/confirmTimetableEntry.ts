@@ -10,6 +10,8 @@ export interface ConfirmEntryInput {
     endTime?: string;
     unitName?: string;
     location?: string | null;
+    instructor?: string | null;
+    moduleType?: "lecture" | "lab" | "seminar" | "other";
 }
 
 export async function confirmTimetableEntry(

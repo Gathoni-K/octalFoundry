@@ -1,9 +1,15 @@
 import { Response, NextFunction } from "express";
 import { z } from "zod";
+import { db } from "../db/client.js";
+import { timetables } from "../db/schema/index.js";
+import { eq } from "drizzle-orm";
+import { supabaseAdmin } from "../lib/supabaseAdmin.js";
 import { createTimetable } from "../ai/ocrGenerator/createTimetable.js";
 import { confirmTimetableEntry } from "../ai/ocrGenerator/confirmTimetableEntry.js";
 import { AuthenticatedRequest } from "../middlewares/authMiddleware.js";
-import { ValidationError } from "../middlewares/errorHandler.js";
+import { ValidationError, ForbiddenError, NotFoundError, AppError } from "../middlewares/errorHandler.js";
+
+const SIGNED_URL_EXPIRY_SECONDS = 60 * 10; // 10 minutes — enough for a user to view it
 
 const createTimetableRequestSchema = z.object({
     sourceImageUrl: z.string().url(),
@@ -16,6 +22,51 @@ const confirmEntryRequestSchema = z.object({
     unitName: z.string().min(1).optional(),
     location: z.string().nullable().optional(),
 }).strict();
+
+export async function getTimetableImageUrlHandler(
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction
+    ): Promise<void> {
+    const paramsSchema = z.object({ id: z.string().uuid() });
+    const parsedParams = paramsSchema.safeParse(req.params);
+    if (!parsedParams.success) {
+        next(new ValidationError("Invalid timetable id"));
+        return;
+    }
+
+    const userId = req.user!.id;
+
+    try {
+        const [timetable] = await db
+            .select({ userId: timetables.userId, sourceImagePath: timetables.sourceImageUrl })
+            .from(timetables)
+            .where(eq(timetables.id, parsedParams.data.id));
+
+        if (!timetable) {
+            next(new NotFoundError("Timetable not found"));
+            return;
+        }
+
+        if (timetable.userId !== userId) {
+            next(new ForbiddenError("You do not have access to this timetable"));
+            return;
+        }
+
+        const { data, error } = await supabaseAdmin.storage
+            .from("timetable-images")
+            .createSignedUrl(timetable.sourceImagePath, SIGNED_URL_EXPIRY_SECONDS);
+
+        if (error || !data) {
+            next(new AppError("Failed to generate image link", 500, "STORAGE_ERROR"));
+            return;
+        }
+
+        res.status(200).json({ signedUrl: data.signedUrl, expiresIn: SIGNED_URL_EXPIRY_SECONDS });
+    } catch (err) {
+        next(err);
+    }
+}
 
 export async function createTimetableHandler(
     req: AuthenticatedRequest,

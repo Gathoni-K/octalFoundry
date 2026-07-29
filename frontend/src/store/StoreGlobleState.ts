@@ -1,12 +1,14 @@
 import { create } from "zustand";
-export type ModuleType = "lecture" | "lab" | "seminar";
+
+export type ModuleType = "lecture" | "lab" | "seminar" | "other";
+
 interface Module {
-  id: number;
+  id: string;
   name: string;
   time: string;
   location: string;
   instructor: string;
-   type: ModuleType;
+  type: ModuleType;
 }
 
 interface ModuleState {

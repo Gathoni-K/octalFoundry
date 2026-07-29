@@ -1,4 +1,4 @@
-import { useModuleStore } from "./StoreGlobleState";
+import { useModuleStore } from "../store/StoreGlobleState";
 
 export const handleUpload = async (file: File | null) => {
   if (!file) {
