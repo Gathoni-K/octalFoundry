@@ -1,9 +1,9 @@
 import express, { Express } from "express";
 import cors from "cors";
-// import { authMiddleware } from "./middleware/auth";
-// import { errorHandler } from "./middleware/errorHandler";
-// import healthRouter from "./routes/health";
-// import roadmapRouter from "./routes/roadmapRoutes";
+import { authMiddleware } from "./middlewares/authMiddleware.js";
+import { errorHandler } from "./middlewares/errorHandler.js";
+import healthRouter from "./routes/healthRoute.js";
+import roadmapRouter from "./routes/roadmapRoutes.js";
 
 export function createApp(): Express {
     const app = express();
@@ -11,14 +11,14 @@ export function createApp(): Express {
     app.use(cors());
     app.use(express.json());
 
-    // app.use("/health", healthRouter);
+    app.use("/health", healthRouter);
 
-    // app.use(authMiddleware);
+    app.use(authMiddleware);
 
-    // // Protected routers get mounted below this line, e.g.:
-    // app.use("/api/roadmap", roadmapRouter);
+    // Protected routers get mounted below this line, e.g.:
+    app.use("/api/roadmap", roadmapRouter);
 
-    // app.use(errorHandler);
+    app.use(errorHandler);
 
     return app;
 }

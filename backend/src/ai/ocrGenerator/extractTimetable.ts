@@ -11,7 +11,10 @@ export async function extractTimetable(imageUrl: string): Promise<TimetableExtra
             {
             role: "user",
             content: [
-                { type: "text", text: "Extract every class entry from this timetable image. For each entry, read the day, start time, end time, unit/course name, and location if visible. Mark your confidence honestly — if any text is unclear, smudged, or ambiguous, use low or medium confidence rather than guessing with false certainty." },
+                {
+                    type: "text",
+                    text: "Extract every class entry from this timetable image. For each entry, read the day, start time, end time, unit/course name, location, and instructor if visible. Classify each entry's type as lecture, lab, or seminar based on the unit name and any contextual clues (e.g. 'Workshop Lab' implies lab, 'Seminar' or small-group discussion implies seminar); use 'other' if the type cannot be confidently inferred — do not guess. Mark your confidence honestly — if any text is unclear, smudged, or ambiguous, use low or medium confidence rather than guessing with false certainty."
+                },
                 { type: "image", image: imageUrl },
             ],
             },

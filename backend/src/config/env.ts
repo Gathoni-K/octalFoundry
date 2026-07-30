@@ -6,7 +6,7 @@ interface EnvConfig {
     databaseUrl: string;
     directUrl: string;
     supabaseUrl: string;
-    supabaseAnonKey: string;
+    supabaseServiceRoleKey: string;
     supabaseJwtSecret: string;
 }
 
@@ -26,6 +26,6 @@ export const env: EnvConfig = {
     databaseUrl: requireEnv("DATABASE_URL"),
     directUrl: requireEnv("DIRECT_URL"),
     supabaseUrl: requireEnv("SUPABASE_URL"),
-    supabaseAnonKey: requireEnv("SUPABASE_ANON_KEY"),
+    supabaseServiceRoleKey: requireEnv("SUPABASE_SERVICE_ROLE_KEY"),
     supabaseJwtSecret: requireEnv("SUPABASE_JWT_SECRET"),
 }
