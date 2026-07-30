@@ -7,6 +7,7 @@ export const dayOfWeekEnum = pgEnum("day_of_week", [
     "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
 ]);
 export const certaintyEnum = pgEnum("extraction_confidence", ["low", "medium", "high"]);
+export const moduleTypeEnum = pgEnum("module_type", ["lecture", "lab", "seminar", "other"]);
 
 export const timetableEntries = pgTable("timetable_entries", {
     id: uuid().primaryKey().defaultRandom().notNull(),
@@ -16,7 +17,9 @@ export const timetableEntries = pgTable("timetable_entries", {
     endTime: time("end_time").notNull(),
     unitName: text("unit_name").notNull(),
     location: text("location"),
-    confidence: certaintyEnum("confidence").notNull(),
+    instructor: text("instructor"),
+    moduleType: moduleTypeEnum("module_type").notNull(),
+    certainty: certaintyEnum("confidence").notNull(),
     confirmed: boolean("confirmed").notNull().default(false),
     roadmapId: uuid("roadmap_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),

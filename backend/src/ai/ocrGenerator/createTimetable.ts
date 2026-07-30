@@ -2,40 +2,64 @@ import { db } from "../../db/client.js";
 import { timetables } from "../../db/schema/index.js";
 import { timetableEntries } from "../../db/schema/index.js";
 import { extractTimetable } from "./extractTimetable.js";
+import { supabaseAdmin } from "../../lib/supabaseAdmin.js";
 import { AppError } from "../../middlewares/errorHandler.js";
 import { eq } from "drizzle-orm";
+import type { InferInsertModel } from "drizzle-orm";
+
+const SIGNED_URL_EXPIRY_SECONDS = 60 * 5; // 5 minutes — just enough for Gemini to fetch it
 
 export interface CreateTimetableResult {
     timetableId: string;
     entries: {
         id: string;
-        confidence: string;
+        dayOfWeek: string;
+        startTime: string;
+        endTime: string;
+        unitName: string;
+        location: string | null;
+        instructor: string | null;
+        moduleType: "lecture" | "lab" | "seminar" | "other";
+        certainty: string;
         confirmed: boolean;
     }[];
 }
 
-export async function createTimetable(userId: string, sourceImageUrl: string): Promise<CreateTimetableResult> {
+export async function createTimetable(userId: string, sourceImagePath: string): Promise<CreateTimetableResult> {
     const [timetableRow] = await db.insert(timetables)
-    .values({ userId, sourceImageUrl, status: "processing" })
+    .values({ userId, sourceImagePath, status: "processing" })
     .returning();
 
     try {
-        const generated = await extractTimetable(sourceImageUrl);
+        const { data: signedUrlData, error: signedUrlError } = await supabaseAdmin.storage
+            .from("timetable-images")
+            .createSignedUrl(sourceImagePath, SIGNED_URL_EXPIRY_SECONDS);
 
-        const insertedEntries = await db.insert(timetableEntries)
-        .values(
-            generated.entries.map((e) => ({
-            timetableId: timetableRow.id,
-            dayOfWeek: e.dayOfWeek,
-            startTime: e.startTime,
-            endTime: e.endTime,
-            unitName: e.unitName,
-            location: e.location,
-            confidence: e.confidence,
-            confirmed: e.confidence === "high", // only high confidence skips review
-            }))
-        )
-        .returning();
+        if (signedUrlError || !signedUrlData) {
+            throw new AppError("Failed to access uploaded image", 500, "STORAGE_ERROR");
+        }
+
+        const generated = await extractTimetable(signedUrlData.signedUrl);
+
+
+type NewTimetableEntry = InferInsertModel<typeof timetableEntries>;
+
+    const insertedEntries = await db.insert(timetableEntries)
+    .values(
+        generated.entries.map((e): Omit<NewTimetableEntry, "id" | "createdAt"> => ({
+        timetableId: timetableRow.id,
+        dayOfWeek: e.dayOfWeek,
+        startTime: e.startTime,
+        endTime: e.endTime,
+        unitName: e.unitName,
+        location: e.location ?? null,
+        instructor: e.instructor ?? null,
+        moduleType: e.moduleType,
+        certainty: e.certainty,
+        confirmed: e.certainty === "high",
+        }))
+    )
+    .returning();
 
     await db.update(timetables)
         .set({ status: "active", updatedAt: new Date() })
@@ -43,7 +67,18 @@ export async function createTimetable(userId: string, sourceImageUrl: string): P
 
     return {
         timetableId: timetableRow.id,
-        entries: insertedEntries.map((e) => ({ id: e.id, confidence: e.confidence, confirmed: e.confirmed })),
+        entries: insertedEntries.map((e) => ({
+            id: e.id,
+            dayOfWeek: e.dayOfWeek,
+            startTime: e.startTime,
+            endTime: e.endTime,
+            unitName: e.unitName,
+            location: e.location,
+            instructor: e.instructor,
+            moduleType: e.moduleType,
+            certainty: e.certainty,
+            confirmed: e.confirmed,
+        })),
         };
     } catch (err) {
         await db.update(timetables)
