@@ -2,18 +2,20 @@ import React, { useState } from "react";
 import {
   Upload,
   CalendarDays,
-  CalendarCheck,
   FileText,
   HelpCircle,
   CheckCircle,
 } from "lucide-react";
+import { useModuleStore } from "../store/StoreGlobleState";
+import { handleUpload as uploadTimetable } from "../features/timetable/uploadTimetable";
+import { confirmModule } from "../features/timetable/confirmModule";
 
 const Timetable = () => {
   const [file, setFile] = useState<File | null>(null);
-  const [synced, setSynced] = useState<string | null>(null);
-  const [confirmed, setConfirmed] = useState(false);
   const [uploaded, setUploaded] = useState(false);
   const [uploading, setUploading] = useState(false);
+
+  const modules = useModuleStore((state) => state.modules);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0] || null;
@@ -21,22 +23,23 @@ const Timetable = () => {
     setUploaded(false);
   };
 
-  const handleUpload = () => {
-    if (!file) return alert("No file selected!");
-    setUploading(true)
-    setTimeout(() => {
-      setUploading(false)
-      setUploaded(true)
-    }, 2000)
-  };
+const handleUploadClick = async () => {
+  if (!file) {
+    alert("No file selected!");
+    return;
+  }
 
-  const handleSync = (provider: string) => {
-    setSynced(provider);
-    setConfirmed(false);
-  };
+  setUploading(true);
+  try {
+    const success = await uploadTimetable(file);
+    setUploaded(success); // only shows success screen if it actually succeeded
+  } finally {
+    setUploading(false);
+  }
+};
 
-  const handleConfirm = () => {
-    setConfirmed(true);
+  const handleConfirmEntry = async (entryId: string) => {
+    await confirmModule(entryId);
   };
 
   return (
@@ -73,7 +76,7 @@ const Timetable = () => {
                 <Upload size={28} className="text-primary" />
               </div>
               <p className="text-lg font-semibold mb-2">Drop your timetable here</p>
-              <p className="text-sm text-[var(--text-app)]/40 mb-6">Supports PDF, PNG, JPEG (max 10MB)</p>
+              <p className="text-sm text-[var(--text-app)]/40 mb-6">Supports PNG, JPEG (max 10MB)</p>
 
               <label className="cursor-pointer">
                 <span className="bg-primary text-white px-8 py-3 rounded-xl font-bold hover:brightness-110 transition-all inline-block shadow-lg shadow-primary/20 active:scale-95">
@@ -81,7 +84,7 @@ const Timetable = () => {
                 </span>
                 <input
                   type="file"
-                  accept=".pdf,.png,.jpeg,.jpg"
+                  accept=".png,.jpeg,.jpg"
                   onChange={handleFileChange}
                   className="hidden"
                 />
@@ -92,7 +95,7 @@ const Timetable = () => {
                   <FileText size={16} className="text-primary" />
                   <span className="text-sm font-medium">{file.name}</span>
                   <button
-                    onClick={handleUpload}
+                    onClick={handleUploadClick}
                     disabled={uploading}
                     className="text-xs font-bold text-primary underline ml-4 uppercase disabled:opacity-50"
                   >
@@ -102,24 +105,6 @@ const Timetable = () => {
               )}
             </div>
           )}
-
-          <div className="flex flex-wrap gap-4">
-            <button
-              className={`flex-1 flex items-center justify-center gap-3 px-6 py-4 rounded-2xl font-bold transition-all border ${synced === 'Google' ? 'bg-primary text-white border-primary shadow-lg shadow-primary/20' : 'bg-[var(--card-bg)] border-[var(--nav-border)] hover:border-primary/50 text-[var(--text-app)]'}`}
-              onClick={() => handleSync("Google")}
-            >
-              <CalendarCheck size={20} />
-              Google Calendar
-            </button>
-            <button
-              className={`flex-1 flex items-center justify-center gap-3 px-6 py-4 rounded-2xl font-bold transition-all border ${synced === 'Outlook' ? 'bg-primary text-white border-primary shadow-lg shadow-primary/20' : 'bg-[var(--card-bg)] border-[var(--nav-border)] hover:border-primary/50 text-[var(--text-app)]'}`}
-              onClick={() => handleSync("Outlook")}
-            >
-              <CalendarCheck size={20} />
-              Outlook
-            </button>
-          </div>
-          {synced && <p className="text-center text-sm font-bold text-tertiary">✓ Synced with {synced}</p>}
         </div>
 
         <div className="space-y-6">
@@ -128,29 +113,60 @@ const Timetable = () => {
               <FileText size={24} className="text-tertiary" />
               Preview Analysis
             </h2>
-            <ul className="space-y-4 mb-8">
-              {[
-                { name: "Advanced Metallics 101", time: "09:00 AM", location: "Hall C, Prof. Sterling", type: "Lecture" },
-                { name: "Workshop Lab: Casting", time: "11:30 AM", location: "Basement Forge", type: "Lab" },
-                { name: "Structural Integrity Seminar", time: "02:00 PM", location: "Virtual Session", type: "Seminar" }
-              ].map((item, i) => (
-                <li key={i} className="flex gap-4 p-4 bg-[var(--bg-app)]/50 rounded-xl border-l-4 border-primary">
-                  <div className="flex-1">
-                    <p className="font-bold">{item.name}</p>
-                    <p className="text-sm opacity-50">{item.time} — {item.location}</p>
-                  </div>
-                  <span className="text-[10px] font-black uppercase tracking-widest px-2 py-1 bg-primary/10 text-primary rounded self-start">
-                    {item.type}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <button
-              className={`w-full py-4 rounded-xl font-bold transition-all ${confirmed ? 'bg-tertiary text-white cursor-default' : 'bg-primary text-white hover:brightness-110 active:scale-[0.98]'}`}
-              onClick={handleConfirm}
-            >
-              {confirmed ? "Timetable Confirmed!" : "Confirm Analysis"}
-            </button>
+
+            {modules.length === 0 ? (
+              <p className="text-sm text-[var(--text-app)]/40 mb-8">
+                Upload a timetable to see extracted classes here.
+              </p>
+            ) : (
+              <ul className="space-y-4 mb-8">
+                {modules.map((item) => (
+                  <li
+                    key={item.id}
+                    className={`flex gap-4 p-4 bg-[var(--bg-app)]/50 rounded-xl border-l-4 ${
+                      item.confirmed
+                        ? "border-primary"
+                        : item.certainty === "low"
+                        ? "border-red-400"
+                        : "border-yellow-400"
+                    }`}
+                  >
+                    <div className="flex-1">
+                      <p className="font-bold">{item.unitName}</p>
+                      <p className="text-sm opacity-50">
+                        {item.dayOfWeek} · {item.startTime} – {item.endTime}
+                        {item.location ? ` — ${item.location}` : ""}
+                        {item.instructor ? ` — ${item.instructor}` : ""}
+                      </p>
+                      {!item.confirmed && (
+                        <p
+                          className={`text-xs font-bold mt-1 uppercase tracking-wide ${
+                            item.certainty === "low" ? "text-red-600" : "text-yellow-600"
+                          }`}
+                        >
+                          {item.certainty === "low"
+                            ? "We're not confident about this — please check it carefully"
+                            : "Please confirm this entry"}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex flex-col items-end gap-2 shrink-0">
+                      <span className="text-[10px] font-black uppercase tracking-widest px-2 py-1 bg-primary/10 text-primary rounded self-start">
+                        {item.moduleType}
+                      </span>
+                      {!item.confirmed && (
+                        <button
+                          onClick={() => handleConfirmEntry(item.id)}
+                          className="text-xs font-bold text-white bg-primary px-3 py-1.5 rounded-lg hover:brightness-110 active:scale-95 transition-all"
+                        >
+                          Confirm
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
       </div>
@@ -162,7 +178,7 @@ const Timetable = () => {
         <div>
           <h3 className="font-bold text-tertiary">Need a Hand?</h3>
           <p className="text-sm opacity-70 mt-1">
-            Our OCR engine can handle complex academic PDFs. Support can calibrate schedules within 24 hours if something looks off.
+            Our OCR engine reads your timetable automatically. If any class looks off, confirm and correct it above.
           </p>
         </div>
       </div>

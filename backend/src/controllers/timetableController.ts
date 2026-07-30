@@ -12,7 +12,7 @@ import { ValidationError, ForbiddenError, NotFoundError, AppError } from "../mid
 const SIGNED_URL_EXPIRY_SECONDS = 60 * 10; // 10 minutes — enough for a user to view it
 
 const createTimetableRequestSchema = z.object({
-    sourceImageUrl: z.string().url(),
+    sourceImagePath: z.string().min(1),
 }).strict();
 
 const confirmEntryRequestSchema = z.object({
@@ -39,7 +39,7 @@ export async function getTimetableImageUrlHandler(
 
     try {
         const [timetable] = await db
-            .select({ userId: timetables.userId, sourceImagePath: timetables.sourceImageUrl })
+            .select({ userId: timetables.userId, sourceImagePath: timetables.sourceImagePath })
             .from(timetables)
             .where(eq(timetables.id, parsedParams.data.id));
 
@@ -83,7 +83,7 @@ export async function createTimetableHandler(
     const userId = req.user!.id;
 
     try {
-        const result = await createTimetable(userId, parsed.data.sourceImageUrl);
+    const result = await createTimetable(userId, parsed.data.sourceImagePath);
         res.status(201).json(result);
     } catch (err) {
         next(err);

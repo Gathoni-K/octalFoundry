@@ -5,6 +5,7 @@ import { extractTimetable } from "./extractTimetable.js";
 import { supabaseAdmin } from "../../lib/supabaseAdmin.js";
 import { AppError } from "../../middlewares/errorHandler.js";
 import { eq } from "drizzle-orm";
+import type { InferInsertModel } from "drizzle-orm";
 
 const SIGNED_URL_EXPIRY_SECONDS = 60 * 5; // 5 minutes — just enough for Gemini to fetch it
 
@@ -19,14 +20,14 @@ export interface CreateTimetableResult {
         location: string | null;
         instructor: string | null;
         moduleType: "lecture" | "lab" | "seminar" | "other";
-        confidence: string;
+        certainty: string;
         confirmed: boolean;
     }[];
 }
 
 export async function createTimetable(userId: string, sourceImagePath: string): Promise<CreateTimetableResult> {
     const [timetableRow] = await db.insert(timetables)
-    .values({ userId, sourceImageUrl: sourceImagePath, status: "processing" })
+    .values({ userId, sourceImagePath, status: "processing" })
     .returning();
 
     try {
@@ -40,22 +41,25 @@ export async function createTimetable(userId: string, sourceImagePath: string): 
 
         const generated = await extractTimetable(signedUrlData.signedUrl);
 
-        const insertedEntries = await db.insert(timetableEntries)
-        .values(
-            generated.entries.map((e) => ({
-            timetableId: timetableRow.id,
-            dayOfWeek: e.dayOfWeek,
-            startTime: e.startTime,
-            endTime: e.endTime,
-            unitName: e.unitName,
-            location: e.location ?? null,
-            instructor: e.instructor ?? null,
-            moduleType: e.moduleType,
-            confidence: e.confidence,
-            confirmed: e.confidence === "high",
-            }))
-        )
-        .returning();
+
+type NewTimetableEntry = InferInsertModel<typeof timetableEntries>;
+
+    const insertedEntries = await db.insert(timetableEntries)
+    .values(
+        generated.entries.map((e): Omit<NewTimetableEntry, "id" | "createdAt"> => ({
+        timetableId: timetableRow.id,
+        dayOfWeek: e.dayOfWeek,
+        startTime: e.startTime,
+        endTime: e.endTime,
+        unitName: e.unitName,
+        location: e.location ?? null,
+        instructor: e.instructor ?? null,
+        moduleType: e.moduleType,
+        certainty: e.certainty,
+        confirmed: e.certainty === "high",
+        }))
+    )
+    .returning();
 
     await db.update(timetables)
         .set({ status: "active", updatedAt: new Date() })
@@ -72,7 +76,7 @@ export async function createTimetable(userId: string, sourceImagePath: string): 
             location: e.location,
             instructor: e.instructor,
             moduleType: e.moduleType,
-            confidence: e.confidence,
+            certainty: e.certainty,
             confirmed: e.confirmed,
         })),
         };

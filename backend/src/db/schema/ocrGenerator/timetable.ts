@@ -8,7 +8,7 @@ export const timetables = pgTable("timetables", {
     id: uuid().primaryKey().defaultRandom().notNull(),
     userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
     status: ocrTimetableStatusEnum("status").notNull().default("processing"),
-    sourceImageUrl: text("source_image_url").notNull(),
+    sourceImagePath: text("source_image_path").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [

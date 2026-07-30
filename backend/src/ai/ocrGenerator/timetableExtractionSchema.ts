@@ -5,15 +5,15 @@ export const timetableExtractionSchema = z.object({
         dayOfWeek: z.enum([
             "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"
         ]),
-        startTime: z.string().describe("The start time of the class in HH:MM format (24-hour)"),
-        endTime: z.string().describe("The end time of the class in HH:MM format (24-hour)"),
+        startTime: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/),
+        endTime: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/),
         unitName: z.string().describe("The name or code of the unit/course"),
-        location: z.string().optional().describe("The location of the class, if visible"),
-        instructor: z.string().optional().describe("The instructor's name, if visible on the timetable"),
+        location: z.string().nullable().describe("The location of the class, if visible"),
+        instructor: z.string().nullable().describe("The instructor's name, if visible on the timetable"),
         moduleType: z.enum(["lecture", "lab", "seminar", "other"]).describe(
             "Classify the type of class based on the unit name, room type, or other context. Use 'other' if it cannot be confidently determined — do not guess."
         ),
-        confidence: z.enum(["low", "medium", "high"]).describe("Confidence level of the extracted information"),
+        certainty: z.enum(["low", "medium", "high"]).describe("Confidence level of the extracted information"),
     })).describe("An array of class entries extracted from the timetable"),
 });
 

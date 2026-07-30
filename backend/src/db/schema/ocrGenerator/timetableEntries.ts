@@ -19,7 +19,7 @@ export const timetableEntries = pgTable("timetable_entries", {
     location: text("location"),
     instructor: text("instructor"),
     moduleType: moduleTypeEnum("module_type").notNull(),
-    confidence: certaintyEnum("confidence").notNull(),
+    certainty: certaintyEnum("confidence").notNull(),
     confirmed: boolean("confirmed").notNull().default(false),
     roadmapId: uuid("roadmap_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
