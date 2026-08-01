@@ -1,7 +1,7 @@
 
 import { Response, NextFunction } from "express";
 import { z } from "zod";
-import { createRoadmap } from "../ai/roadmap/createRoadmap.js";
+import { createRoadmap } from "../features/ai/roadmap/createRoadmap.js";
 import { AuthenticatedRequest } from "../middlewares/authMiddleware.js";
 import { ValidationError } from "../middlewares/errorHandler.js";
 

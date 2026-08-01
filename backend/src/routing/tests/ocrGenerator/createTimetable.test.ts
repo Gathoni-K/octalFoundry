@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { createTimetable } from "../../../ai/ocrGenerator/createTimetable.js";
-import { extractTimetable } from "../../../ai/ocrGenerator/extractTimetable.js";
+import { createTimetable } from "../../../features/ai/ocrGenerator/createTimetable.js";
+import { extractTimetable } from "../../../features/ai/ocrGenerator/extractTimetable.js";
 import { db } from "../../../db/client.js";
 import { AppError } from "../../../middlewares/errorHandler.js";
 

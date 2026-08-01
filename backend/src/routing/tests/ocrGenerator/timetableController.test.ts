@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { createTimetableHandler, confirmTimetableEntryHandler } from "../../../controllers/timetableController.js";
-import { createTimetable } from "../../../ai/ocrGenerator/createTimetable.js";
-import { confirmTimetableEntry } from "../../../ai/ocrGenerator/confirmTimetableEntry.js";
+import { createTimetable } from "../../../features/ai/ocrGenerator/createTimetable.js";
+import { confirmTimetableEntry } from "../../../features/ai/ocrGenerator/confirmTimetableEntry.js";
 import type { Response, NextFunction } from "express";
 import type { AuthenticatedRequest } from "../../../middlewares/authMiddleware.js";
 
