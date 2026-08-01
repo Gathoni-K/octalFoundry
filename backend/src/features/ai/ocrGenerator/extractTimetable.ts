@@ -1,6 +1,6 @@
 import { generateObject, NoObjectGeneratedError } from "ai";
 import { timetableExtractionSchema, type TimetableExtractionGeneration } from "./timetableExtractionSchema.js";
-import { AIProviderError } from "../../middlewares/errorHandler.js";
+import { AIProviderError } from "../../../middlewares/errorHandler.js";
 
 export async function extractTimetable(imageUrl: string): Promise<TimetableExtractionGeneration> {
     try {

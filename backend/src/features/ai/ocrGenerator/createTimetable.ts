@@ -1,9 +1,9 @@
-import { db } from "../../db/client.js";
-import { timetables } from "../../db/schema/index.js";
-import { timetableEntries } from "../../db/schema/index.js";
+import { db } from "../../../db/client.js";
+import { timetables } from "../../../db/schema/index.js";
+import { timetableEntries } from "../../../db/schema/index.js";
 import { extractTimetable } from "./extractTimetable.js";
-import { supabaseAdmin } from "../../lib/supabaseAdmin.js";
-import { AppError } from "../../middlewares/errorHandler.js";
+import { supabaseAdmin } from "../../../lib/supabaseAdmin.js";
+import { AppError } from "../../../middlewares/errorHandler.js";
 import { eq } from "drizzle-orm";
 import type { InferInsertModel } from "drizzle-orm";
 

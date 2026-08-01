@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { createRoadmapHandler } from "../../../controllers/roadmapController.js";
-import { createRoadmap } from "../../../ai/roadmap/createRoadmap.js";
+import { createRoadmap } from "../../../features/ai/roadmap/createRoadmap.js";
 import type { Response, NextFunction } from "express";
 import type { AuthenticatedRequest } from "../../../middlewares/authMiddleware.js";
 
