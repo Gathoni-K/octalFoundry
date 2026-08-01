@@ -1,7 +1,7 @@
 import { Response, NextFunction } from "express";
 import { z } from "zod";
-import { createDiagnosis } from "../ai/conceptDiagnosis/createDiagnosis.js";
-import { formatDiagnosisForStudent } from "../ai/conceptDiagnosis/formatDIagnosisForStudent.js";
+import { createDiagnosis } from "../features/ai/conceptDiagnosis/createDiagnosis.js";
+import { formatDiagnosisForStudent } from "../features/ai/conceptDiagnosis/formatDIagnosisForStudent.js";
 import { AuthenticatedRequest } from "../middlewares/authMiddleware.js";
 import { ValidationError, ForbiddenError } from "../middlewares/errorHandler.js";
 import { db } from "../db/client.js";

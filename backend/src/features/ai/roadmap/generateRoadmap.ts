@@ -1,6 +1,6 @@
 import { generateObject, NoObjectGeneratedError } from "ai";
 import { roadmapGenerationSchema, type RoadmapGeneration } from "./roadmapSchema.js";
-import { AIProviderError } from "../../middlewares/errorHandler.js";
+import { AIProviderError } from "../../../middlewares/errorHandler.js";
 
 const MAX_MILESTONES = 10;
 

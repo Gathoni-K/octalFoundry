@@ -14,3 +14,4 @@ export * from './university.js';
 export * from './roadmap/schema.js';
 export * from './conceptDiagnosis/schema.js';
 export * from './ocrGenerator/schema.js';
+export * from './academicTerms.js';

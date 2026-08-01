@@ -1,6 +1,6 @@
 import { generateObject, NoObjectGeneratedError } from "ai";
 import { diagnosisGenerationSchema, type DiagnosisGeneration } from "./diagnosisSchema.js";
-import { AIProviderError } from "../../middlewares/errorHandler.js";
+import { AIProviderError } from "../../../middlewares/errorHandler.js";
 
 export interface PriorSubmission {
     attemptNumber: number;

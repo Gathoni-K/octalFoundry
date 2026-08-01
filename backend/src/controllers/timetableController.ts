@@ -4,8 +4,8 @@ import { db } from "../db/client.js";
 import { timetables } from "../db/schema/index.js";
 import { eq } from "drizzle-orm";
 import { supabaseAdmin } from "../lib/supabaseAdmin.js";
-import { createTimetable } from "../ai/ocrGenerator/createTimetable.js";
-import { confirmTimetableEntry } from "../ai/ocrGenerator/confirmTimetableEntry.js";
+import { createTimetable } from "../features/ai/ocrGenerator/createTimetable.js";
+import { confirmTimetableEntry } from "../features/ai/ocrGenerator/confirmTimetableEntry.js";
 import { AuthenticatedRequest } from "../middlewares/authMiddleware.js";
 import { ValidationError, ForbiddenError, NotFoundError, AppError } from "../middlewares/errorHandler.js";
 

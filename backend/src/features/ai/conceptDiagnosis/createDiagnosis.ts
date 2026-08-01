@@ -1,9 +1,9 @@
-import { db } from "../../db/client.js";
-import { diagnoses } from "../../db/schema/index.js";
-import { submissions } from "../../db/schema/index.js";
-import { problemAttempts } from "../../db/schema/index.js";
+import { db } from "../../../db/client.js";
+import { diagnoses } from "../../../db/schema/index.js";
+import { submissions } from "../../../db/schema/index.js";
+import { problemAttempts } from "../../../db/schema/index.js";
 import { generateDiagnosis, PriorSubmission, PriorDiagnosis } from "./generateDiagnosis.js";
-import { AppError } from "../../middlewares/errorHandler.js";
+import { AppError } from "../../../middlewares/errorHandler.js";
 import { eq, desc } from "drizzle-orm";
 
 export interface CreateDiagnosisResult {

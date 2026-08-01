@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { confirmTimetableEntry } from "../../../ai/ocrGenerator/confirmTimetableEntry.js";
+import { confirmTimetableEntry } from "../../../features/ai/ocrGenerator/confirmTimetableEntry.js";
 import { db } from "../../../db/client.js";
 
 vi.mock("../../../db/client", () => ({

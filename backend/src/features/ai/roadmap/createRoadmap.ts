@@ -1,7 +1,7 @@
-import { db } from "../../db/client.js";
-import { roadmap } from "../../db/schema/roadmap/roadmap.js";
-import { milestones } from "../../db/schema/roadmap/milestones.js";
-import { milestoneDependencies } from "../../db/schema/roadmap/milestoneDependencies.js";
+import { db } from "../../../db/client.js";
+import { roadmap } from "../../../db/schema/roadmap/roadmap.js";
+import { milestones } from "../../../db/schema/roadmap/milestones.js";
+import { milestoneDependencies } from "../../../db/schema/roadmap/milestoneDependencies.js";
 import { generateRoadmap } from "./generateRoadmap.js";
 import { eq } from "drizzle-orm";
 
