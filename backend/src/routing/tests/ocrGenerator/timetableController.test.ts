@@ -5,8 +5,8 @@ import { confirmTimetableEntry } from "../../../features/ai/ocrGenerator/confirm
 import type { Response, NextFunction } from "express";
 import type { AuthenticatedRequest } from "../../../middlewares/authMiddleware.js";
 
-vi.mock("../../../ai/ocrGenerator/createTimetable", () => ({ createTimetable: vi.fn() }));
-vi.mock("../../../ai/ocrGenerator/confirmTimetableEntry", () => ({ confirmTimetableEntry: vi.fn() }));
+vi.mock("../../../features/ai/ocrGenerator/createTimetable", () => ({ createTimetable: vi.fn() }));
+vi.mock("../../../features/ai/ocrGenerator/confirmTimetableEntry", () => ({ confirmTimetableEntry: vi.fn() }));
 
 function mockRes() {
   return {
@@ -18,7 +18,7 @@ function mockRes() {
 
 describe("createTimetableHandler", () => {
   it("rejects a non-URL sourceImageUrl", async () => {
-    const req = { body: { sourceImageUrl: "not-a-url" }, user: { id: "user-1" } } as unknown as AuthenticatedRequest;
+    const req = { body: { sourceImagePath: 123 }, user: { id: "user-1" } } as unknown as AuthenticatedRequest;
     const res = mockRes();
     const next = vi.fn() as NextFunction;
 
@@ -29,12 +29,27 @@ describe("createTimetableHandler", () => {
   });
 
   it("returns 201 with the result on success", async () => {
+    it("returns 201 with the result on success", async () => {
     vi.mocked(createTimetable).mockResolvedValueOnce({
       timetableId: "tt-1",
-      entries: [{ id: "e1", confidence: "high", confirmed: true }],
+      entries: [
+        { id: "e1", dayOfWeek: "monday", startTime: "09:00", endTime: "11:00", unitName: "Calculus II", location: "B4", instructor: null, moduleType: "lecture", certainty: "high", confirmed: true },
+        { id: "e2", dayOfWeek: "tuesday", startTime: "13:00", endTime: "15:00", unitName: "Linear Algebra", location: null, instructor: null, moduleType: "lecture", certainty: "medium", confirmed: false },
+        { id: "e3", dayOfWeek: "wednesday", startTime: "10:00", endTime: "12:00", unitName: "Physics", location: null, instructor: null, moduleType: "lab", certainty: "low", confirmed: false },
+      ],
     });
 
-    const req = { body: { sourceImageUrl: "https://example.com/img.jpg" }, user: { id: "user-1" } } as unknown as AuthenticatedRequest;
+    const req = { body: { sourceImagePath: "user-1/img.jpg" }, user: { id: "user-1" } } as unknown as AuthenticatedRequest;
+    const res = mockRes();
+    const next = vi.fn() as NextFunction;
+
+    await createTimetableHandler(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(201);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ timetableId: "tt-1" }));
+});
+
+    const req = { body: { sourceImagePath: "user-1/img.jpg" }, user: { id: "user-1" } } as unknown as AuthenticatedRequest;
     const res = mockRes();
     const next = vi.fn() as NextFunction;
 
@@ -48,7 +63,7 @@ describe("createTimetableHandler", () => {
     const serviceError = new Error("boom");
     vi.mocked(createTimetable).mockRejectedValueOnce(serviceError);
 
-    const req = { body: { sourceImageUrl: "https://example.com/img.jpg" }, user: { id: "user-1" } } as unknown as AuthenticatedRequest;
+    const req = { body: { sourceImagePath: "user-1/img.jpg" }, user: { id: "user-1" } } as unknown as AuthenticatedRequest;
     const res = mockRes();
     const next = vi.fn() as NextFunction;
 

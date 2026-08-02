@@ -2,6 +2,7 @@ import { db } from "../db/client.js";
 import { submissions } from "../db/schema/index.js";
 import { problemAttempts } from "../db/schema/index.js";
 import { classifySubmission, ClassifyInput } from "./classifySubmission.js";
+import { processMathSubmission } from "../features/ai/mathOcr/processMathSubmission.js";
 import { AppError } from "../middlewares/errorHandler.js";
 import { eq, and, count, sql } from "drizzle-orm";
 import type { SupportedLanguage } from "./executeCode.js";
@@ -21,7 +22,7 @@ interface SubmitMathInput {
     milestoneId?: string;
     problemStatement: string;
     submissionType: "math";
-    content: string;
+    sourceImagePath: string;
     expectedAnswer: string;
 }
 
@@ -54,7 +55,7 @@ async function findOrCreateAttempt(
             eq(problemAttempts.status, "in_progress")
         )
         )
-        .for("update") // lock this row for the rest of the transaction
+        .for("update")
         .limit(1);
 
     if (existing.length > 0) {
@@ -75,56 +76,100 @@ async function findOrCreateAttempt(
 }
 
 export async function submitForRouting(input: SubmitInput): Promise<SubmitResult> {
-    const classifyInput: ClassifyInput =
-        input.submissionType === "code"
-        ? { submissionType: "code", content: input.content, expectedAnswer: input.expectedAnswer, language: input.language }
-        : { submissionType: "math", content: input.content, expectedAnswer: input.expectedAnswer };
+    if (input.submissionType === "code") {
+        const classifyInput: ClassifyInput = { submissionType: "code", content: input.content, expectedAnswer: input.expectedAnswer, language: input.language };
+        const route = await classifySubmission(classifyInput);
 
-    const route = await classifySubmission(classifyInput);
+        try {
+            return await db.transaction(async (tx) => {
+                const attemptId = await findOrCreateAttempt(tx, input.userId, input.milestoneId, input.problemStatement, input.expectedAnswer);
 
-    try {
-        return await db.transaction(async (tx) => {
-        const attemptId = await findOrCreateAttempt(
-            tx,
-            input.userId,
-            input.milestoneId,
-            input.problemStatement,
-            input.expectedAnswer
-        );
+                const [{ value: existingCount }] = await tx
+                    .select({ value: count() })
+                    .from(submissions)
+                    .where(eq(submissions.problemAttemptId, attemptId));
 
-        const [{ value: existingCount }] = await tx
-            .select({ value: count() })
-            .from(submissions)
-            .where(eq(submissions.problemAttemptId, attemptId));
+                const attemptNumber = existingCount + 1;
 
-        const attemptNumber = existingCount + 1;
+                const [row] = await tx.insert(submissions)
+                    .values({
+                        problemAttemptId: attemptId,
+                        attemptNumber,
+                        content: input.content,
+                        submissionType: input.submissionType,
+                        language: input.language,
+                        route,
+                    })
+                    .returning();
 
-        const [row] = await tx.insert(submissions)
-            .values({
-            problemAttemptId: attemptId,
-            attemptNumber,
-            content: input.content,
-            submissionType: input.submissionType,
-            language: input.submissionType === "code" ? input.language : null,
-            route,
-            })
-            .returning();
+                if (route === "correct") {
+                    await tx.update(problemAttempts)
+                        .set({ status: "resolved", updatedAt: new Date() })
+                        .where(eq(problemAttempts.id, attemptId));
+                }
 
-        if (route === "correct") {
-            await tx.update(problemAttempts)
-            .set({ status: "resolved", updatedAt: new Date() })
-            .where(eq(problemAttempts.id, attemptId));
+                return { submissionId: row.id, problemAttemptId: attemptId, attemptNumber, route: row.route };
+            });
+        } catch (err) {
+            if (err instanceof AppError) throw err;
+            throw new AppError("Failed to store submission", 500, "SUBMISSION_STORAGE_ERROR");
+        }
+    } else {
+        let phase1;
+        try {
+            phase1 = await db.transaction(async (tx) => {
+                const attemptId = await findOrCreateAttempt(tx, input.userId, input.milestoneId, input.problemStatement, input.expectedAnswer);
+                const [{ value: existingCount }] = await tx
+                    .select({ value: count() })
+                    .from(submissions)
+                    .where(eq(submissions.problemAttemptId, attemptId));
+
+                const attemptNumber = existingCount + 1;
+
+                const [row] = await tx.insert(submissions)
+                    .values({
+                        problemAttemptId: attemptId,
+                        attemptNumber,
+                        content: null,
+                        submissionType: "math",
+                        language: null,
+                        route: "unparseable", // temporary placeholder
+                    })
+                    .returning();
+
+                return { submissionId: row.id, problemAttemptId: attemptId, attemptNumber };
+            });
+        } catch (err) {
+            if (err instanceof AppError) throw err;
+            throw new AppError("Failed to store submission", 500, "SUBMISSION_STORAGE_ERROR");
         }
 
-        return { submissionId: row.id, problemAttemptId: attemptId, attemptNumber, route: row.route };
-        });
-    } catch (err) {
-        if (err instanceof AppError) throw err;
-        throw new AppError("Failed to store submission", 500, "SUBMISSION_STORAGE_ERROR");
-    }
-    }
+        const steps = await processMathSubmission(phase1.submissionId, input.sourceImagePath);
 
-    export async function abandonProblemAttempt(userId: string, problemAttemptId: string): Promise<void> {
+        const finalStep = steps.reduce((prev, current) => (prev.stepNumber > current.stepNumber) ? prev : current);
+
+        const route = await classifySubmission({
+            submissionType: "math",
+            content: finalStep.content,
+            expectedAnswer: input.expectedAnswer
+        });
+
+        await db.update(submissions).set({ route }).where(eq(submissions.id, phase1.submissionId));
+
+        if (route === "correct") {
+            await db.update(problemAttempts).set({ status: "resolved", updatedAt: new Date() }).where(eq(problemAttempts.id, phase1.problemAttemptId));
+        }
+
+        return {
+            submissionId: phase1.submissionId,
+            problemAttemptId: phase1.problemAttemptId,
+            attemptNumber: phase1.attemptNumber,
+            route
+        };
+    }
+}
+
+export async function abandonProblemAttempt(userId: string, problemAttemptId: string): Promise<void> {
     const [row] = await db
         .select({ userId: problemAttempts.userId, status: problemAttempts.status })
         .from(problemAttempts)
@@ -141,6 +186,6 @@ export async function submitForRouting(input: SubmitInput): Promise<SubmitResult
     }
 
     await db.update(problemAttempts)
-    .set({ status: "abandoned", updatedAt: new Date() })
-    .where(eq(problemAttempts.id, problemAttemptId));
+        .set({ status: "abandoned", updatedAt: new Date() })
+        .where(eq(problemAttempts.id, problemAttemptId));
 }

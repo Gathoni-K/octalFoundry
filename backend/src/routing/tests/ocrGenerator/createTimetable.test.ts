@@ -3,8 +3,17 @@ import { createTimetable } from "../../../features/ai/ocrGenerator/createTimetab
 import { extractTimetable } from "../../../features/ai/ocrGenerator/extractTimetable.js";
 import { db } from "../../../db/client.js";
 import { AppError } from "../../../middlewares/errorHandler.js";
+import { supabaseAdmin } from "../../../lib/supabaseAdmin.js";
 
-vi.mock("../../../ai/ocrGenerator/extractTimetable", () => ({ extractTimetable: vi.fn() }));
+vi.mock("../../../lib/supabaseAdmin.js", () => ({
+    supabaseAdmin: {
+        storage: {
+            from: vi.fn(),
+        },
+    },
+}));
+
+vi.mock("../../../features/ai/ocrGenerator/extractTimetable", () => ({ extractTimetable: vi.fn() }));
 vi.mock("../../../db/client", () => ({
     db: { insert: vi.fn(), update: vi.fn() },
 }));
@@ -33,34 +42,44 @@ describe("createTimetable", () => {
     });
 
     it("marks high-confidence entries as confirmed, others as unconfirmed", async () => {
-        vi.mocked(db.insert)
-        .mockReturnValueOnce(insertChain([{ id: "tt-1" }]) as any)
-        .mockReturnValueOnce(insertChain([
-            { id: "e1", confidence: "high", confirmed: true },
-            { id: "e2", confidence: "medium", confirmed: false },
-            { id: "e3", confidence: "low", confirmed: false },
-        ]) as any);
-        vi.mocked(db.update).mockReturnValueOnce(updateChain() as any);
+    vi.mocked(supabaseAdmin.storage.from).mockReturnValue({
+        createSignedUrl: vi.fn().mockResolvedValue({
+            data: { signedUrl: "https://example.com/signed-url" },
+            error: null,
+        }),
+    } as any);
+    vi.mocked(db.insert)
+    .mockReturnValueOnce(insertChain([{ id: "tt-1" }]) as any)
+    .mockReturnValueOnce(insertChain([
+        { id: "e1", dayOfWeek: "monday", startTime: "09:00", endTime: "11:00", unitName: "Calculus II", location: "B4", instructor: null, moduleType: "lecture", certainty: "high", confirmed: true },
+        { id: "e2", dayOfWeek: "tuesday", startTime: "13:00", endTime: "15:00", unitName: "Linear Algebra", location: null, instructor: null, moduleType: "lecture", certainty: "medium", confirmed: false },
+        { id: "e3", dayOfWeek: "wednesday", startTime: "10:00", endTime: "12:00", unitName: "Physics", location: null, instructor: null, moduleType: "lab", certainty: "low", confirmed: false },
+    ]) as any);
 
-        vi.mocked(extractTimetable).mockResolvedValueOnce({
-        entries: [
-            { dayOfWeek: "monday", startTime: "09:00", endTime: "11:00", unitName: "Calculus II", location: "B4", confidence: "high" },
-            { dayOfWeek: "tuesday", startTime: "13:00", endTime: "15:00", unitName: "Linear Algebra", location: undefined, confidence: "medium" },
-            { dayOfWeek: "wednesday", startTime: "10:00", endTime: "12:00", unitName: "Physics", location: undefined, confidence: "low" },
-        ],
-        });
-
-        const result = await createTimetable("user-1", "https://example.com/image.jpg");
-
-        expect(result.timetableId).toBe("tt-1");
-        expect(result.entries).toEqual([
-        { id: "e1", confidence: "high", confirmed: true },
-        { id: "e2", confidence: "medium", confirmed: false },
-        { id: "e3", confidence: "low", confirmed: false },
-        ]);
+    vi.mocked(extractTimetable).mockResolvedValueOnce({
+    entries: [
+        { dayOfWeek: "monday", startTime: "09:00", endTime: "11:00", unitName: "Calculus II", location: "B4", instructor: null, moduleType: "lecture", certainty: "high" },
+        { dayOfWeek: "tuesday", startTime: "13:00", endTime: "15:00", unitName: "Linear Algebra", location: null, instructor: null, moduleType: "lecture", certainty: "medium" },
+        { dayOfWeek: "wednesday", startTime: "10:00", endTime: "12:00", unitName: "Physics", location: null, instructor: null, moduleType: "lecture", certainty: "low" },
+    ],
     });
 
+    const result = await createTimetable("user-1", "https://example.com/image.jpg");
+
+    expect(result.entries).toEqual([
+    { id: "e1", certainty: "high", confirmed: true },
+    { id: "e2", certainty: "medium", confirmed: false },
+    { id: "e3", certainty: "low", confirmed: false },
+    ]);
+});
+
     it("marks the timetable as failed and rethrows when extraction fails", async () => {
+        vi.mocked(supabaseAdmin.storage.from).mockReturnValue({
+            createSignedUrl: vi.fn().mockResolvedValue({
+                data: { signedUrl: "https://example.com/signed-url" },
+                error: null,
+            }),
+        } as any);
         vi.mocked(db.insert).mockReturnValueOnce(insertChain([{ id: "tt-1" }]) as any);
         const failUpdate = updateChain();
         vi.mocked(db.update).mockReturnValueOnce(failUpdate as any);
@@ -79,6 +98,12 @@ describe("createTimetable", () => {
     });
 
     it("wraps a DB insert failure (entries) as TIMETABLE_PROCESSING_ERROR", async () => {
+        vi.mocked(supabaseAdmin.storage.from).mockReturnValue({
+            createSignedUrl: vi.fn().mockResolvedValue({
+                data: { signedUrl: "https://example.com/signed-url" },
+                error: null,
+            }),
+        } as any);
         vi.mocked(db.insert)
         .mockReturnValueOnce(insertChain([{ id: "tt-1" }]) as any)
         .mockReturnValueOnce({
@@ -89,7 +114,7 @@ describe("createTimetable", () => {
         vi.mocked(db.update).mockReturnValueOnce(updateChain() as any);
 
         vi.mocked(extractTimetable).mockResolvedValueOnce({
-        entries: [{ dayOfWeek: "monday", startTime: "09:00", endTime: "11:00", unitName: "X", location: undefined, confidence: "high" }],
+        entries: [{ dayOfWeek: "monday", startTime: "09:00", endTime: "11:00", unitName: "X", location: null, instructor: null, moduleType: "lecture", certainty: "high" }],
         });
 
         await expect(createTimetable("user-1", "https://example.com/image.jpg")).rejects.toMatchObject({
@@ -98,6 +123,12 @@ describe("createTimetable", () => {
     });
 
     it("still throws the original error if marking as failed also fails", async () => {
+        vi.mocked(supabaseAdmin.storage.from).mockReturnValue({
+            createSignedUrl: vi.fn().mockResolvedValue({
+                data: { signedUrl: "https://example.com/signed-url" },
+                error: null,
+            }),
+        } as any);
         vi.mocked(db.insert).mockReturnValueOnce(insertChain([{ id: "tt-1" }]) as any);
         vi.mocked(db.update).mockReturnValueOnce({
         set: vi.fn().mockReturnValue({

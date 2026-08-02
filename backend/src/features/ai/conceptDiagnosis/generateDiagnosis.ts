@@ -4,7 +4,7 @@ import { AIProviderError } from "../../../middlewares/errorHandler.js";
 
 export interface PriorSubmission {
     attemptNumber: number;
-    content: string;
+    content: string | null;
     route: string;
 }
 
@@ -24,7 +24,7 @@ export async function generateDiagnosis(
     const recentSubmissions = submissionHistory.slice(-MAX_SUBMISSION_HISTORY);
 
     const historyText = recentSubmissions
-        .map((s) => `Attempt ${s.attemptNumber} (${s.route}):\n${s.content}`)
+        .map((s) => `Attempt ${s.attemptNumber} (${s.route}):\n${s.content ?? "[transcription pending or unavailable]"}`)
         .join("\n\n---\n\n");
 
     const priorDiagnosesText = priorDiagnoses.length > 0

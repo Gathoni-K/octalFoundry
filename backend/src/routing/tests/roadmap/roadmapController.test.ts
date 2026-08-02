@@ -4,7 +4,7 @@ import { createRoadmap } from "../../../features/ai/roadmap/createRoadmap.js";
 import type { Response, NextFunction } from "express";
 import type { AuthenticatedRequest } from "../../../middlewares/authMiddleware.js";
 
-vi.mock("../../../ai/roadmap/createRoadmap", () => ({
+vi.mock("../../../features/ai/roadmap/createRoadmap", () => ({
     createRoadmap: vi.fn(),
 }));
 
