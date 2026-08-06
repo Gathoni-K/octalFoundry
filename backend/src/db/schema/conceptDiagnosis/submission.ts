@@ -16,7 +16,12 @@ export const submissions = pgTable("submissions", {
     problemAttemptId: uuid("problem_attempt_id").notNull()
     .references(() => problemAttempts.id, { onDelete: "cascade" }),
     attemptNumber: integer("attempt_number").notNull(),
-    content: text("content").notNull(),
+    // content meaning differs by submissionType:
+    //   • "code"  → the student's directly pasted source code text (always present)
+    //   • "math"  → the full raw AI transcription of the submitted photo page;
+    //               nullable because the photo arrives before the AI extraction runs.
+    //               Per-step structured breakdown lives in math_submission_steps.
+    content: text("content"),
     submissionType: submissionTypeEnum("submission_type").notNull(),
     language: languageEnum("language"),
     route: routeEnum("route").notNull(),

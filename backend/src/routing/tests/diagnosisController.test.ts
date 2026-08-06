@@ -5,8 +5,8 @@ import { db } from "../../db/client.js";
 import type { Response, NextFunction } from "express";
 import type { AuthenticatedRequest } from "../../middlewares/authMiddleware.js";
 
-vi.mock("../../ai/conceptDiagnosis/createDiagnosis", () => ({ createDiagnosis: vi.fn() }));
-vi.mock("../../db/client", () => ({ db: { select: vi.fn() } }));
+vi.mock("../../features/ai/conceptDiagnosis/createDiagnosis.js", () => ({ createDiagnosis: vi.fn() }));
+vi.mock("../../db/client.js", () => ({ db: { select: vi.fn() } }));
 
 function mockRes() {
     return { status: vi.fn().mockReturnThis(), json: vi.fn().mockReturnThis() } as unknown as Response;
