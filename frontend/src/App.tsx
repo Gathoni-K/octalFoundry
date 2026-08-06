@@ -10,6 +10,7 @@ import Analytics from "./pages/Analytics";
 import Resources from "./pages/Resources";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
+import AuthCallback from "./pages/AuthCallback";
 // import AIReviewLab from "./pages/AIReviewLab";
 import "./App.css";
 import ChatWindow from "./components/ChatWindow";
@@ -33,6 +34,7 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
+        <Route path="/auth/callback" element={<AuthCallback />} />
 
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
