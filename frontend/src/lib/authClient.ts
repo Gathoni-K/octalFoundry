@@ -21,6 +21,7 @@ export async function signUp(email: string, password: string, fullName: string):
     password,
     options: {
       data: { full_name: fullName }, // stored in auth.users' metadata, not profiles directly — see note below
+      emailRedirectTo: `${window.location.origin}/auth/callback`,
     },
   });
 

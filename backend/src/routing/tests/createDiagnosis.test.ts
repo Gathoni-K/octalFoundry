@@ -4,8 +4,8 @@ import { generateDiagnosis } from "../../features/ai/conceptDiagnosis/generateDi
 import { db } from "../../db/client.js";
 import { AppError } from "../../middlewares/errorHandler.js";
 
-vi.mock("../../ai/conceptDiagnosis/generateDiagnosis", () => ({ generateDiagnosis: vi.fn() }));
-vi.mock("../../db/client", () => ({
+vi.mock("../../features/ai/conceptDiagnosis/generateDiagnosis.js", () => ({ generateDiagnosis: vi.fn() }));
+vi.mock("../../db/client.js", () => ({
     db: { select: vi.fn(), insert: vi.fn() },
 }));
 

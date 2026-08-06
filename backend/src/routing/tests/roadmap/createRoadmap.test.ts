@@ -8,7 +8,7 @@ vi.mock("ai", async () => {
     return { ...actual, generateObject: vi.fn() };
     });
 
-vi.mock("../../db/client.js", () => ({
+vi.mock("../../../db/client.js", () => ({
     db: {
         insert: vi.fn(),
         update: vi.fn(),
