@@ -7,7 +7,7 @@ import { AppError } from "../../../middlewares/errorHandler.js";
 import { eq } from "drizzle-orm";
 import type { InferInsertModel } from "drizzle-orm";
 
-const SIGNED_URL_EXPIRY_SECONDS = 60 * 5; // 5 minutes — just enough for Gemini to fetch it
+const SIGNED_URL_EXPIRY_SECONDS = 60 * 5; 
 
 export interface CreateTimetableResult {
     timetableId: string;
