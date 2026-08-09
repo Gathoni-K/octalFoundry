@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { extractMathSubmission } from "../../../features/ai/mathOcr/extractMathSubmission.js";
 import { generateObject, NoObjectGeneratedError } from "ai";
-import { AIProviderError } from "../../../middlewares/errorHandler.js";
+import { AIProviderError } from "../../../middleware/errorHandler.js";
 
 vi.mock("ai", () => {
     class MockNoObjectGeneratedError extends Error {

@@ -5,7 +5,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import LearningPath from "./pages/LearningPath";
 import Dashboard from "./pages/Dashboard";
 import Timetable from "./pages/Timetable";
-import FocusSessions from "./pages/FocusSessions";
+import AIReviewLab from "./pages/AIReviewLab";
 import Analytics from "./pages/Analytics";
 import Resources from "./pages/Resources";
 import Login from "./pages/Login";
@@ -58,7 +58,7 @@ export default function App() {
           path="/focus"
           element={
             <ProtectedRoute>
-              <AppLayout><FocusSessions /></AppLayout>
+              <AppLayout><AIReviewLab /></AppLayout>
             </ProtectedRoute>
           }
         />

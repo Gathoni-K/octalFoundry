@@ -2,8 +2,8 @@
 import { Response, NextFunction } from "express";
 import { z } from "zod";
 import { createRoadmap } from "../features/ai/roadmap/createRoadmap.js";
-import { AuthenticatedRequest } from "../middlewares/authMiddleware.js";
-import { ValidationError } from "../middlewares/errorHandler.js";
+import { AuthenticatedRequest } from "../middleware/authMiddleware.js";
+import { ValidationError } from "../middleware/errorHandler.js";
 
 const createRoadmapRequestSchema = z.object({
     topic: z.string().min(1).max(200),

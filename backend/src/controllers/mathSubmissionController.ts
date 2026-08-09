@@ -1,8 +1,8 @@
 import { Response, NextFunction } from "express";
 import { z } from "zod";
 import { confirmMathSubmissionStep } from "../features/ai/mathOcr/confirmMathSubmissionStep.js";
-import { AuthenticatedRequest } from "../middlewares/authMiddleware.js";
-import { ValidationError } from "../middlewares/errorHandler.js";
+import { AuthenticatedRequest } from "../middleware/authMiddleware.js";
+import { ValidationError } from "../middleware/errorHandler.js";
 
 const confirmMathStepRequestSchema = z.object({
     content: z.string().optional(),

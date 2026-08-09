@@ -3,7 +3,7 @@ import { processMathSubmission } from "../../../features/ai/mathOcr/processMathS
 import { extractMathSubmission } from "../../../features/ai/mathOcr/extractMathSubmission.js";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin.js";
 import { db } from "../../../db/client.js";
-import { AppError } from "../../../middlewares/errorHandler.js";
+import { AppError } from "../../../middleware/errorHandler.js";
 
 vi.mock("../../../features/ai/mathOcr/extractMathSubmission", () => ({ extractMathSubmission: vi.fn() }));
 vi.mock("../../../db/client", () => ({

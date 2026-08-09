@@ -1,6 +1,6 @@
 import { executeCode, SupportedLanguage } from "./executeCode.js";
 import { verifyMathAnswer } from "./verifyAnswer.js";
-import { AppError } from "../middlewares/errorHandler.js";
+import { AppError } from "../middleware/errorHandler.js";
 import type { routeEnum } from "../db/schema/index.js";
 
 type Route = (typeof routeEnum.enumValues)[number];

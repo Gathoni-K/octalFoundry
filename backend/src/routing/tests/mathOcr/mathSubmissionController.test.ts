@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { confirmMathSubmissionStepHandler } from "../../../controllers/mathSubmissionController.js";
 import { confirmMathSubmissionStep } from "../../../features/ai/mathOcr/confirmMathSubmissionStep.js";
 import type { Response, NextFunction } from "express";
-import type { AuthenticatedRequest } from "../../../middlewares/authMiddleware.js";
+import type { AuthenticatedRequest } from "../../../middleware/authMiddleware.js";
 
 vi.mock("../../../features/ai/mathOcr/confirmMathSubmissionStep", () => ({ confirmMathSubmissionStep: vi.fn() }));
 
