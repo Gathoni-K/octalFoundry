@@ -3,7 +3,7 @@ import { submissions } from "../db/schema/index.js";
 import { problemAttempts } from "../db/schema/index.js";
 import { classifySubmission, ClassifyInput } from "./classifySubmission.js";
 import { processMathSubmission } from "../features/ai/mathOcr/processMathSubmission.js";
-import { AppError } from "../middlewares/errorHandler.js";
+import { AppError } from "../middleware/errorHandler.js";
 import { eq, and, count, sql } from "drizzle-orm";
 import type { SupportedLanguage } from "./executeCode.js";
 

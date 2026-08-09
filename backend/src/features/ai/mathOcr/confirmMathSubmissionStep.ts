@@ -1,6 +1,6 @@
 import { db } from "../../../db/client.js";
 import { mathSubmissionSteps, submissions, problemAttempts } from "../../../db/schema/index.js";
-import { AppError } from "../../../middlewares/errorHandler.js";
+import { AppError } from "../../../middleware/errorHandler.js";
 import { eq } from "drizzle-orm";
 
 export interface ConfirmMathStepInput {

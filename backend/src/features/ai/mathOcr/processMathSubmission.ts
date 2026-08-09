@@ -3,7 +3,7 @@ import { submissions } from "../../../db/schema/index.js";
 import { mathSubmissionSteps } from "../../../db/schema/index.js";
 import { extractMathSubmission } from "./extractMathSubmission.js";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin.js";
-import { AppError } from "../../../middlewares/errorHandler.js";
+import { AppError } from "../../../middleware/errorHandler.js";
 import { eq } from "drizzle-orm";
 import type { InferInsertModel } from "drizzle-orm";
 

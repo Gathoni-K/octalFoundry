@@ -1,4 +1,4 @@
-import { AppError, RateLimitError } from "../middlewares/errorHandler.js";
+import { AppError, RateLimitError } from "../middleware/errorHandler.js";
 
 export type SupportedLanguage =
     | "javascript"

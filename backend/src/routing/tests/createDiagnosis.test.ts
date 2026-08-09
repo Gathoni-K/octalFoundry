@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { createDiagnosis } from "../../features/ai/conceptDiagnosis/createDiagnosis.js";
 import { generateDiagnosis } from "../../features/ai/conceptDiagnosis/generateDiagnosis.js";
 import { db } from "../../db/client.js";
-import { AppError } from "../../middlewares/errorHandler.js";
+import { AppError } from "../../middleware/errorHandler.js";
 
 vi.mock("../../features/ai/conceptDiagnosis/generateDiagnosis.js", () => ({ generateDiagnosis: vi.fn() }));
 vi.mock("../../db/client.js", () => ({

@@ -3,7 +3,7 @@ import { createDiagnosisHandler } from "../../controllers/diagnosisController.js
 import { createDiagnosis } from "../../features/ai/conceptDiagnosis/createDiagnosis.js";
 import { db } from "../../db/client.js";
 import type { Response, NextFunction } from "express";
-import type { AuthenticatedRequest } from "../../middlewares/authMiddleware.js";
+import type { AuthenticatedRequest } from "../../middleware/authMiddleware.js";
 
 vi.mock("../../features/ai/conceptDiagnosis/createDiagnosis.js", () => ({ createDiagnosis: vi.fn() }));
 vi.mock("../../db/client.js", () => ({ db: { select: vi.fn() } }));

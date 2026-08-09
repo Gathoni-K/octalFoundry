@@ -8,6 +8,7 @@ export type AuthenticatedRequest = Request & {
     user?: {
         id: string;
         email?: string;
+        role: 'student' | 'admin' | 'publicViewer';
     };
 };
     const PUBLIC_PATHS = ["/health"];
@@ -36,7 +37,7 @@ export type AuthenticatedRequest = Request & {
 
 const { payload } = await jwtVerify(token, secretKey);
 
-    if (!payload.sub || typeof payload.role !== 'string') {
+    if (!payload.sub) {
     next(new AuthError('Invalid token payload'));
     return;
     }
@@ -44,7 +45,7 @@ const { payload } = await jwtVerify(token, secretKey);
     req.user = {
     id: payload.sub,
     email: typeof payload.email === 'string' ? payload.email : undefined,
-    role: payload.role as 'student' | 'admin' | 'publicViewer',
+    role: (typeof payload.role === 'string' ? payload.role : 'student') as 'student' | 'admin' | 'publicViewer',
     };
 
         next();

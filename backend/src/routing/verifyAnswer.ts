@@ -1,6 +1,6 @@
 import { evaluate, parse } from "mathjs";
 import type { MathNode } from "mathjs";
-import { AppError } from "../middlewares/errorHandler.js";
+import { AppError } from "../middleware/errorHandler.js";
 
 export interface AnswerVerificationResult {
     correct: boolean;

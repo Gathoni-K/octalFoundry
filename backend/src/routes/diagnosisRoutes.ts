@@ -1,7 +1,7 @@
 // routes/diagnosisRoutes.ts
 import { Router } from "express";
 import { createDiagnosisHandler } from "../controllers/diagnosisController.js";
-import { diagnosisRateLimit } from "../middlewares/diagnosisRateLimit.js";
+import { diagnosisRateLimit } from "../middleware/diagnosisRateLimit.js";
 
 const router = Router();
 router.post("/diagnoses", diagnosisRateLimit, createDiagnosisHandler);
