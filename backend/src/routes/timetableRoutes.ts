@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { createTimetableHandler, confirmTimetableEntryHandler } from "../controllers/timetableController.js";
 import { getTimetableImageUrlHandler } from "../controllers/timetableController.js";
-import { timetableRateLimit } from "../middlewares/timetableRateLimit.js";
+import { timetableRateLimit } from "../middleware/timetableRateLimit.js";
 
 const router = Router();
 

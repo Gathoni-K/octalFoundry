@@ -6,8 +6,8 @@ import { eq } from "drizzle-orm";
 import { supabaseAdmin } from "../lib/supabaseAdmin.js";
 import { createTimetable } from "../features/ai/ocrGenerator/createTimetable.js";
 import { confirmTimetableEntry } from "../features/ai/ocrGenerator/confirmTimetableEntry.js";
-import { AuthenticatedRequest } from "../middlewares/authMiddleware.js";
-import { ValidationError, ForbiddenError, NotFoundError, AppError } from "../middlewares/errorHandler.js";
+import { AuthenticatedRequest } from "../middleware/authMiddleware.js";
+import { ValidationError, ForbiddenError, NotFoundError, AppError } from "../middleware/errorHandler.js";
 
 const SIGNED_URL_EXPIRY_SECONDS = 60 * 10; // 10 minutes — enough for a user to view it
 

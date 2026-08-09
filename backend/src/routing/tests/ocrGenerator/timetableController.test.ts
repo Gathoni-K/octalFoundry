@@ -3,7 +3,7 @@ import { createTimetableHandler, confirmTimetableEntryHandler } from "../../../c
 import { createTimetable } from "../../../features/ai/ocrGenerator/createTimetable.js";
 import { confirmTimetableEntry } from "../../../features/ai/ocrGenerator/confirmTimetableEntry.js";
 import type { Response, NextFunction } from "express";
-import type { AuthenticatedRequest } from "../../../middlewares/authMiddleware.js";
+import type { AuthenticatedRequest } from "../../../middleware/authMiddleware.js";
 
 vi.mock("../../../features/ai/ocrGenerator/createTimetable", () => ({ createTimetable: vi.fn() }));
 vi.mock("../../../features/ai/ocrGenerator/confirmTimetableEntry", () => ({ confirmTimetableEntry: vi.fn() }));

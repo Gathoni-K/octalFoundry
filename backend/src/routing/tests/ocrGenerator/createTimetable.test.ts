@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { createTimetable } from "../../../features/ai/ocrGenerator/createTimetable.js";
 import { extractTimetable } from "../../../features/ai/ocrGenerator/extractTimetable.js";
 import { db } from "../../../db/client.js";
-import { AppError } from "../../../middlewares/errorHandler.js";
+import { AppError } from "../../../middleware/errorHandler.js";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin.js";
 
 vi.mock("../../../lib/supabaseAdmin.js", () => ({

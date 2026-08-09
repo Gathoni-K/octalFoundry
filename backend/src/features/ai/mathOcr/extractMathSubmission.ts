@@ -1,6 +1,6 @@
 import { generateObject, NoObjectGeneratedError } from "ai";
 import { mathExtractionSchema, type MathExtractionGeneration } from "./mathExtractionSchema.js";
-import { AIProviderError } from "../../../middlewares/errorHandler.js";
+import { AIProviderError } from "../../../middleware/errorHandler.js";
 
 export async function extractMathSubmission(imageUrl: string): Promise<MathExtractionGeneration> {
     try {

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { classifySubmission } from "../classifySubmission.js";
 import { executeCode } from "../executeCode.js";
 import { verifyMathAnswer } from "../verifyAnswer.js";
-import { AppError } from "../../middlewares/errorHandler.js";
+import { AppError } from "../../middleware/errorHandler.js";
 
 vi.mock("../executeCode", () => ({ executeCode: vi.fn() }));
 vi.mock("../verifyAnswer", () => ({ verifyMathAnswer: vi.fn() }));

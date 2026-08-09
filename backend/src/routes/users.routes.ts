@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import * as controller from '../controllers/users.controller.js';
-import { requireSupabaseAuth } from '../middlewares/authMiddleware.js';
-import { requireRole, requireOwnerOrRole } from '../middlewares/roles.js';
-import { validate } from '../middlewares/validate.js';
+import { requireSupabaseAuth } from '../middleware/authMiddleware.js';
+import { requireRole, requireOwnerOrRole } from '../middleware/roles.js';
+import { validate } from '../middleware/validate.js';
 import { updateUserSchema, createUserSchema } from '../validations/users.validate.js';
 
 const router = Router();

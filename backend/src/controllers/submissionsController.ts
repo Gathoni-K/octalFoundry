@@ -1,8 +1,8 @@
 import { Response, NextFunction } from "express";
 import { z } from "zod";
 import { submitForRouting, abandonProblemAttempt } from "../routing/submitForRouting.js";
-import { AuthenticatedRequest } from "../middlewares/authMiddleware.js";
-import { ValidationError } from "../middlewares/errorHandler.js";
+import { AuthenticatedRequest } from "../middleware/authMiddleware.js";
+import { ValidationError } from "../middleware/errorHandler.js";
 
 const SUPPORTED_LANGUAGES = [
     "javascript", "typescript", "python", "java", "php", "c", "cpp", "csharp",
