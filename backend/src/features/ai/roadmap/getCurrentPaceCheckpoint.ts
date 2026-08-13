@@ -22,5 +22,9 @@ export async function getCurrentPaceCheckpoint(roadmapId: string): Promise<Curre
         .orderBy(desc(paceCheckpoints.createdAt))
         .limit(1);
 
-    return row ?? null;
+    if (!row) return null;
+    return {
+        ...row,
+        setAt: row.setAt as Date,
+    };
 }
