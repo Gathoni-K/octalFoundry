@@ -9,14 +9,29 @@ export interface SetPaceCheckpointResult {
     checkpointId: string;
     roadmapId: string;
     checkpointMilestoneId: string;
-    // createdAt: Date;
+    source: "student" | "algorithm";
 }
 
+interface SetPaceCheckpointStudentParams {
+    source: "student";
+    userId: string;
+    roadmapId: string;
+    checkpointMilestoneId: string;
+}
+
+interface SetPaceCheckpointAlgorithmParams {
+    source: "algorithm";
+    roadmapId: string;
+    checkpointMilestoneId: string;
+}
+
+type SetPaceCheckpointParams = SetPaceCheckpointStudentParams | SetPaceCheckpointAlgorithmParams;
+
 export async function setPaceCheckpoint(
-    userId: string,
-    roadmapId: string,
-    checkpointMilestoneId: string
+    params: SetPaceCheckpointParams
 ): Promise<SetPaceCheckpointResult> {
+    const { roadmapId, checkpointMilestoneId, source } = params;
+
     const [roadmapRow] = await db
         .select({ userId: roadmap.userId })
         .from(roadmap)
@@ -25,7 +40,8 @@ export async function setPaceCheckpoint(
     if (!roadmapRow) {
         throw new AppError("Roadmap not found", 404, "NOT_FOUND");
     }
-    if (roadmapRow.userId !== userId) {
+
+    if (source === "student" && roadmapRow.userId !== params.userId) {
         throw new AppError("You do not have access to this roadmap", 403, "FORBIDDEN");
     }
 
@@ -39,20 +55,20 @@ export async function setPaceCheckpoint(
     }
     if (milestoneRow.roadmapId !== roadmapId) {
         throw new AppError(
-        "This milestone does not belong to the given roadmap",
-        400,
-        "MISMATCHED_ROADMAP"
+            "This milestone does not belong to the given roadmap",
+            400,
+            "MISMATCHED_ROADMAP"
         );
     }
 
     const [row] = await db.insert(paceCheckpoints)
-        .values({ roadmapId, checkpointMilestoneId })
+        .values({ roadmapId, checkpointMilestoneId, source })
         .returning();
 
     return {
         checkpointId: row.id,
         roadmapId: row.roadmapId,
         checkpointMilestoneId: row.checkpointMilestoneId,
-        // createdAt: row.createdAt,
+        source: row.source,
     };
 }

@@ -4,8 +4,6 @@ export * from './weeks.js';
 export * from './users.js';
 export * from './user_progress.js';
 export * from './badges.js';
-export * from './capstone.js';
-export * from './debt_log.js';
 export * from './practicals.js';
 export * from './proof_of_work.js';
 export * from './sessions.js';

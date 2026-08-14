@@ -10,8 +10,8 @@ export interface FrontierMilestone {
     order: number;
 }
 
-export async function getFrontierEligibleMilestones(roadmapId: string): Promise<FrontierMilestone[]> {
-    const checkpoint = await getCurrentPaceCheckpoint(roadmapId);
+export async function getFrontierEligibleMilestones(roadmapId: string, userId: string): Promise<FrontierMilestone[]> {
+    const checkpoint = await getCurrentPaceCheckpoint(roadmapId, userId);
 
     if (!checkpoint) {
         return []; 

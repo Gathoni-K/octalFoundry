@@ -36,3 +36,4 @@ export const milestones = pgTable("milestones", {
         using: sql`EXISTS (SELECT 1 FROM roadmap WHERE roadmap.id = ${t.roadmapId} AND roadmap.user_id = auth.uid())`,
     }),
 ]).enableRLS();
+
