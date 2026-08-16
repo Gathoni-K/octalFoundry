@@ -6,6 +6,7 @@ import { supabaseAdmin } from "../../../lib/supabaseAdmin.js";
 import { AppError } from "../../../middleware/errorHandler.js";
 import { eq } from "drizzle-orm";
 import type { InferInsertModel } from "drizzle-orm";
+import { resolveTimetableEntryRoadmap } from "../ocrGenerator/resolveTimetableEntryRoadmap.js";
 
 const SIGNED_URL_EXPIRY_SECONDS = 60 * 5; 
 
@@ -65,6 +66,12 @@ type NewTimetableEntry = InferInsertModel<typeof timetableEntries>;
         .set({ status: "active", updatedAt: new Date() })
         .where(eq(timetables.id, timetableRow.id));
 
+            // in createTimetable.ts, after the insert + status update, before returning:
+    const autoConfirmedEntries = insertedEntries.filter((e) => e.confirmed);
+
+    await Promise.allSettled(
+    autoConfirmedEntries.map((e) => resolveTimetableEntryRoadmap(userId, e.id))
+    );
     return {
         timetableId: timetableRow.id,
         entries: insertedEntries.map((e) => ({

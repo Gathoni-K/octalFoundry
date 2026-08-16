@@ -2,12 +2,14 @@ import { pgTable, pgEnum, pgPolicy, uuid, text, time, timestamp, boolean } from 
 import { sql } from "drizzle-orm";
 import { authenticatedRole } from "../users.js";
 import { timetables } from "./timetable.js";
+import { roadmap } from "../roadmap/roadmap.js";
 
 export const dayOfWeekEnum = pgEnum("day_of_week", [
     "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
 ]);
 export const certaintyEnum = pgEnum("extraction_confidence", ["low", "medium", "high"]);
 export const moduleTypeEnum = pgEnum("module_type", ["lecture", "lab", "seminar", "other"]);
+export const matchStatusEnum = pgEnum("match_status", ["unmatched", "auto_matched", "student_confirmed", "new_roadmap_created"]);
 
 export const timetableEntries = pgTable("timetable_entries", {
     id: uuid().primaryKey().defaultRandom().notNull(),
@@ -18,10 +20,12 @@ export const timetableEntries = pgTable("timetable_entries", {
     unitName: text("unit_name").notNull(),
     location: text("location"),
     instructor: text("instructor"),
+    matchConfidence: certaintyEnum("match_confidence"),
+    matchStatus: matchStatusEnum("match_status").notNull().default("unmatched"),
+    roadmapId: uuid("roadmap_id").references(() => roadmap.id, { onDelete: "set null" }), 
     moduleType: moduleTypeEnum("module_type").notNull(),
     certainty: certaintyEnum("confidence").notNull(),
     confirmed: boolean("confirmed").notNull().default(false),
-    roadmapId: uuid("roadmap_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [
     pgPolicy("users can view their own timetable entries", {

@@ -3,6 +3,7 @@ import { timetableEntries } from "../../../db/schema/index.js";
 import { timetables } from "../../../db/schema/index.js";
 import { AppError } from "../../../middleware/errorHandler.js";
 import { eq } from "drizzle-orm";
+import { resolveTimetableEntryRoadmap } from "../ocrGenerator/resolveTimetableEntryRoadmap.js";
 
 export interface ConfirmEntryInput {
     dayOfWeek?: "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
@@ -11,7 +12,6 @@ export interface ConfirmEntryInput {
     unitName?: string;
     location?: string | null;
     instructor?: string | null;
-    moduleType?: "lecture" | "lab" | "seminar" | "other";
 }
 
 export async function confirmTimetableEntry(
@@ -38,6 +38,13 @@ export async function confirmTimetableEntry(
     }
 
     await db.update(timetableEntries)
-    .set({ ...corrections, confirmed: true })
-    .where(eq(timetableEntries.id, entryId));
+        .set({ ...corrections, confirmed: true })
+        .where(eq(timetableEntries.id, entryId));
+
+
+    try {
+        await resolveTimetableEntryRoadmap(userId, entryId);
+    } catch (err) {
+        console.error(`Matching failed for confirmed entry ${entryId}:`, err);
+    }
 }
