@@ -7,6 +7,7 @@ import roadmapRouter from "./routes/roadmapRoutes.js";
 import submissionRouter from "./routes/submissionRoutes.js";
 import diagnosisRouter from "./routes/diagnosisRoutes.js";
 import timetableRouter from "./routes/timetableRoutes.js";
+import syncContentRouter from "./routes/syncContentRoutes.js";
 
 export function createApp(): Express {
     const app = express();
@@ -23,6 +24,7 @@ export function createApp(): Express {
     app.use("/api/submission", submissionRouter);
     app.use("/api/diagnosis", diagnosisRouter);
     app.use("/api/timetable", timetableRouter);
+    app.use("/api/sync-content", syncContentRouter);
 
     app.use(errorHandler);
 
