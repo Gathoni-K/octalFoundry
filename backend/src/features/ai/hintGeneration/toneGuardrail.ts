@@ -1,0 +1,52 @@
+import { z } from "zod";
+import { generateObject, NoObjectGeneratedError } from "ai";
+import { AIProviderError } from "../../../middleware/errorHandler.js";
+
+export const toneGuardrailSchema = z.object({
+    passed: z.boolean().describe(
+        "true if the comments are safe to show a student — Socratic, encouraging, and free of punitive or answer-revealing language. false if any comment is harsh, discouraging, judgmental, or reveals the solution outright."
+    ),
+    reason: z.string().describe(
+        "A brief explanation of why the comments passed or failed the tone check. If passed, confirm the tone is supportive. If failed, identify the specific concern."
+    ),
+});
+
+export type ToneGuardrailResult = z.infer<typeof toneGuardrailSchema>;
+
+export async function checkReviewTone(
+    comments: Array<{ lineNumber: number; comment: string }>
+): Promise<ToneGuardrailResult> {
+    // An empty comment set is trivially safe — no AI call needed.
+    if (comments.length === 0) {
+        return { passed: true, reason: "No comments to evaluate." };
+    }
+
+    const commentBlock = comments
+        .map((c) => `Line ${c.lineNumber}: ${c.comment}`)
+        .join("\n");
+
+    try {
+        const { object } = await generateObject({
+            model: "google/gemini-2.5-flash",
+            schema: toneGuardrailSchema,
+            prompt: `You are a tone safety reviewer for an educational coding platform aimed at learners.
+
+Evaluate the following code review comments. They should be shown to a student ONLY if they are:
+1. Socratic and encouraging — phrased as guiding questions or gentle observations.
+2. Free of harsh, punitive, sarcastic, or discouraging language.
+3. Not revealing the solution or direct answer to the student.
+
+If ALL comments meet these criteria, set passed = true.
+If ANY comment is punitive, discouraging, or answer-revealing, set passed = false.
+
+Comments to evaluate:
+${commentBlock}`,
+        });
+        return object;
+    } catch (err) {
+        if (NoObjectGeneratedError.isInstance(err)) {
+            throw new AIProviderError("AI could not evaluate the tone of the generated review comments");
+        }
+        throw new AIProviderError("Tone guardrail check failed");
+    }
+}
