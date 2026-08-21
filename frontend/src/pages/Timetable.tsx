@@ -12,6 +12,9 @@ import {
   Clock,
   Zap,
 } from "lucide-react";
+import { useModuleStore } from "../store/StoreGlobleState";
+import { handleUpload as uploadTimetable } from "../features/timetable/uploadTimetable";
+import { confirmModule } from "../features/timetable/confirmModule";
 
 const optimizedPath = [
   {
@@ -93,22 +96,30 @@ const Timetable = () => {
   const [uploaded, setUploaded] = useState(false);
   const [uploading, setUploading] = useState(false);
 
+  const modules = useModuleStore((state) => state.modules);
+
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0] || null;
     setFile(selectedFile);
     setUploaded(false);
   };
 
-  const handleUploadClick = () => {
+  const handleUploadClick = async () => {
     if (!file) {
       alert("No file selected!");
       return;
     }
     setUploading(true);
-    setTimeout(() => {
+    try {
+      const success = await uploadTimetable(file);
+      setUploaded(success);
+    } finally {
       setUploading(false);
-      setUploaded(true);
-    }, 2000);
+    }
+  };
+
+  const handleConfirmEntry = async (entryId: string) => {
+    await confirmModule(entryId);
   };
 
   return (
@@ -146,7 +157,7 @@ const Timetable = () => {
                 <Upload size={28} className="text-primary" />
               </div>
               <p className="text-lg font-semibold mb-2">Drop your timetable here</p>
-              <p className="text-sm text-[var(--text-app)]/40 mb-6">Supports PDF, PNG, JPEG (max 10MB)</p>
+              <p className="text-sm text-[var(--text-app)]/40 mb-6">Supports PNG, JPEG (max 10MB)</p>
 
               <label className="cursor-pointer">
                 <span className="bg-primary text-white px-8 py-3 rounded-xl font-bold hover:brightness-110 transition-all inline-block shadow-lg shadow-primary/20 active:scale-95">
@@ -154,7 +165,7 @@ const Timetable = () => {
                 </span>
                 <input
                   type="file"
-                  accept=".pdf,.png,.jpeg,.jpg"
+                  accept=".png,.jpeg,.jpg"
                   onChange={handleFileChange}
                   className="hidden"
                 />
@@ -232,7 +243,7 @@ const Timetable = () => {
           </div>
         </div>
 
-        {/* RIGHT — Study Next + Schedule Efficiency + Integrations */}
+        {/* RIGHT — Study Next + Schedule Efficiency + Preview Analysis + Integrations */}
         <div className="space-y-6">
 
           <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 flex items-center justify-between">
@@ -280,6 +291,67 @@ const Timetable = () => {
             </button>
           </div>
 
+          <div className="bg-[var(--card-bg)] p-8 rounded-2xl border border-[var(--nav-border)] shadow-[var(--card-shadow)]">
+            <h2 className="text-xl font-bold mb-6 flex items-center gap-3">
+              <FileText size={24} className="text-tertiary" />
+              Preview Analysis
+            </h2>
+
+            {modules.length === 0 ? (
+              <p className="text-sm text-[var(--text-app)]/40 mb-8">
+                Upload a timetable to see extracted classes here.
+              </p>
+            ) : (
+              <ul className="space-y-4 mb-8">
+                {modules.map((item) => (
+                  <li
+                    key={item.id}
+                    className={`flex gap-4 p-4 bg-[var(--bg-app)]/50 rounded-xl border-l-4 ${
+                      item.confirmed
+                        ? "border-primary"
+                        : item.certainty === "low"
+                        ? "border-red-400"
+                        : "border-yellow-400"
+                    }`}
+                  >
+                    <div className="flex-1">
+                      <p className="font-bold">{item.unitName}</p>
+                      <p className="text-sm opacity-50">
+                        {item.dayOfWeek} · {item.startTime} – {item.endTime}
+                        {item.location ? ` — ${item.location}` : ""}
+                        {item.instructor ? ` — ${item.instructor}` : ""}
+                      </p>
+                      {!item.confirmed && (
+                        <p
+                          className={`text-xs font-bold mt-1 uppercase tracking-wide ${
+                            item.certainty === "low" ? "text-red-600" : "text-yellow-600"
+                          }`}
+                        >
+                          {item.certainty === "low"
+                            ? "We're not confident about this — please check it carefully"
+                            : "Please confirm this entry"}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex flex-col items-end gap-2 shrink-0">
+                      <span className="text-[10px] font-black uppercase tracking-widest px-2 py-1 bg-primary/10 text-primary rounded self-start">
+                        {item.moduleType}
+                      </span>
+                      {!item.confirmed && (
+                        <button
+                          onClick={() => handleConfirmEntry(item.id)}
+                          className="text-xs font-bold text-white bg-primary px-3 py-1.5 rounded-lg hover:brightness-110 active:scale-95 transition-all"
+                        >
+                          Confirm
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
           <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 shadow-[var(--card-shadow)]">
             <h3 className="font-bold text-[var(--text-app)] mb-4">Integrations</h3>
             <div className="space-y-3">
@@ -317,7 +389,7 @@ const Timetable = () => {
         <div>
           <h3 className="font-bold text-tertiary">Need a Hand?</h3>
           <p className="text-sm opacity-70 mt-1">
-            Our OCR engine can handle complex academic PDFs. Support can calibrate schedules within 24 hours if something looks off.
+            Our OCR engine reads your timetable automatically. If any class looks off, confirm and correct it above.
           </p>
         </div>
       </div>

@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { LayoutDashboard, Calendar, Target, BarChart3, Settings, CalendarCheck, Folder, FlaskConical } from "lucide-react";
+import { LayoutDashboard, Calendar, Target, BarChart3, Settings, CalendarCheck, Folder } from "lucide-react";
 import { useModeStore } from "./useModeStore";
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -36,10 +36,6 @@ const Sidebar = () => {
         <NavLink to="/analytics" className={navLinkClass}>
           <BarChart3 size={18} />
           Analytics
-        </NavLink>
-        <NavLink to="/review" className={navLinkClass}>
-          <FlaskConical size={18} />
-          AI Review
         </NavLink>
       </nav>
 

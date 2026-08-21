@@ -1,46 +1,51 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { signUp } from "../lib/authClient";
 
 const Signup = () => {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Signing up:", { fullName, email, password });
-    //  connect to backend
+
+    if (password.length < 12) {
+      alert("Password must be at least 12 characters.");
+      return;
+    }
+
+    setLoading(true);
+    const result = await signUp(email, password, fullName);
+    setLoading(false);
+
+    if (!result.success) {
+      alert(result.errorMessage ?? "Sign up failed. Please try again.");
+      return;
+    }
+
+    navigate("/dashboard");
   };
 
   return (
     <div className="min-h-screen flex bg-gray-100">
-      {/* LEFT SIDE */}
       <div className="w-1/2 bg-white flex flex-col justify-center px-12 py-16">
-        <h1 className="text-4xl font-bold text-gray-900 mb-6">
-          Forging Your Academic Success.
-        </h1>
+        <h1 className="text-4xl font-bold text-gray-900 mb-6">Forging Your Academic Success.</h1>
         <p className="text-lg text-gray-700 mb-8">
           A digital environment forged for the modern student. Reclaim your focus
           with high-end tools built for professional-grade productivity and
           industrial-strength results.
         </p>
         <div className="flex space-x-8 text-gray-600">
-          <div>
-            <p className="text-2xl font-bold">25k+</p>
-            <p>Active Scholars</p>
-          </div>
-          <div>
-            <p className="text-2xl font-bold">98%</p>
-            <p>Focus Increase</p>
-          </div>
+          <div><p className="text-2xl font-bold">25k+</p><p>Active Scholars</p></div>
+          <div><p className="text-2xl font-bold">98%</p><p>Focus Increase</p></div>
         </div>
       </div>
 
-      {/* RIGHT SIDE */}
       <div className="w-1/2 flex items-center justify-center bg-gray-50">
-        <form
-          onSubmit={handleSubmit}
-          className="bg-white shadow-lg rounded-lg p-10 w-96"
-        >
+        <form onSubmit={handleSubmit} className="bg-white shadow-lg rounded-lg p-10 w-96">
           <h2 className="text-2xl font-semibold mb-6">Create your account</h2>
 
           <input
@@ -72,29 +77,22 @@ const Signup = () => {
 
           <button
             type="submit"
-            className="w-full bg-orange-500 text-white py-2 rounded hover:bg-orange-600 transition"
+            disabled={loading}
+            className="w-full bg-orange-500 text-white py-2 rounded hover:bg-orange-600 transition disabled:opacity-50"
           >
-            Forge My Account
+            {loading ? "Creating account..." : "Forge My Account"}
           </button>
 
           <p className="mt-4 text-sm text-gray-600">
             Already have an account?{" "}
-            <a href="/login" className="text-orange-500 hover:underline">
-              Log in
-            </a>
+            <a href="/login" className="text-orange-500 hover:underline">Log in</a>
           </p>
 
           <div className="mt-6">
-            <button
-              type="button"
-              className="w-full mb-3 border py-2 rounded hover:bg-gray-100"
-            >
+            <button type="button" className="w-full mb-3 border py-2 rounded hover:bg-gray-100" disabled>
               Continue with Google
             </button>
-            <button
-              type="button"
-              className="w-full border py-2 rounded hover:bg-gray-100"
-            >
+            <button type="button" className="w-full border py-2 rounded hover:bg-gray-100" disabled>
               Continue with Edu ID
             </button>
           </div>

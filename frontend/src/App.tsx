@@ -1,34 +1,27 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Sidebar from "./components/Sidebar";
+import ProtectedRoute from "./components/ProtectedRoute";
 import LearningPath from "./pages/LearningPath";
 import Dashboard from "./pages/Dashboard";
 import Timetable from "./pages/Timetable";
-import FocusSessions from "./pages/FocusSessions";
+import AIReviewLab from "./pages/AIReviewLab";
 import Analytics from "./pages/Analytics";
 import Resources from "./pages/Resources";
-import AIReviewLab from "./pages/AIReviewLab";
+import Login from "./pages/Login";
+import Signup from "./pages/Signup";
+import AuthCallback from "./pages/AuthCallback";
+// import AIReviewLab from "./pages/AIReviewLab";
 import "./App.css";
 import ChatWindow from "./components/ChatWindow";
 
-function Layout() {
+function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="app">
       <Navbar />
       <div className="main">
         <Sidebar />
-        <div className="content">
-          <Routes>
-            <Route path="/" element={<Navigate to="/dashboard" />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/timetable" element={<Timetable />} />
-            <Route path="/focus" element={<FocusSessions />} />
-            <Route path="/analytics" element={<Analytics />} />
-            <Route path="/learning" element={<LearningPath />} />
-            <Route path="/resources" element={<Resources />} />
-            <Route path="/review" element={<AIReviewLab />} />
-          </Routes>
-        </div>
+        <div className="content">{children}</div>
       </div>
       <ChatWindow />
     </div>
@@ -38,7 +31,62 @@ function Layout() {
 export default function App() {
   return (
     <BrowserRouter>
-      <Layout />
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
+        <Route path="/auth/callback" element={<AuthCallback />} />
+
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute>
+              <AppLayout><Dashboard /></AppLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/timetable"
+          element={
+            <ProtectedRoute>
+              <AppLayout><Timetable /></AppLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/focus"
+          element={
+            <ProtectedRoute>
+              <AppLayout><AIReviewLab /></AppLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/analytics"
+          element={
+            <ProtectedRoute>
+              <AppLayout><Analytics /></AppLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/learning"
+          element={
+            <ProtectedRoute>
+              <AppLayout><LearningPath /></AppLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/resources"
+          element={
+            <ProtectedRoute>
+              <AppLayout><Resources /></AppLayout>
+            </ProtectedRoute>
+          }
+        />
+      </Routes>
     </BrowserRouter>
   );
 }
