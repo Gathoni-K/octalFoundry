@@ -1,0 +1,312 @@
+# Mid-Week Concept Sync Probe — Discovery Report & Implementation Plan
+
+## Discovery Report (Step 1)
+
+### Finding 1 — `getTodaysSyncContent` return shape
+
+**File:** [`getTodaysSyncContent.ts`](file:///c:/Users/User/Desktop/CODEINE/Monnaie/OctalFoundry/App/octalFoundry/backend/src/features/ai/syncSprint/getTodaysSyncContent.ts)
+
+Returns `Promise<SyncContentResult[]>` where each element is:
+
+```ts
+{
+  roadmapId: string;
+  roadmapTopic: string | null;
+  window: "midweek" | "weekend";
+  listSource: "new" | "struggling";
+  milestone: FrontierMilestone; // { id: string; title: string; order: number }
+}
+```
+
+For the **midweek** window: picks `sortedNew[0]` (earliest by `order`) from `newMilestones`. If `newMilestones` is empty, **no entry is added** — there is explicitly no fallback to `strugglingMilestones` (comment: "low friction check-in"). A student with multiple active roadmaps can get multiple results, one per roadmap that has a new milestone. The `FrontierMilestone` type (from `getFrontierEligibleMilestones.ts`) carries `id`, `title`, and `order` — **no `description` field**.
+
+> [!IMPORTANT]
+> `FrontierMilestone` carries only `{ id, title, order }`. The `milestones` table in the DB has a `description` column. The probe question generator will need to fetch `description` separately from the DB using the milestone `id`, or we accept generating questions from title alone. **Awaiting your call on this** — options are noted in Open Questions.
+
+---
+
+### Finding 2 — Tone guardrail (`checkReviewTone`)
+
+**File:** [`toneGuardrail.ts`](file:///c:/Users/User/Desktop/CODEINE/Monnaie/OctalFoundry/App/octalFoundry/backend/src/features/ai/hintGeneration/toneGuardrail.ts)
+
+```ts
+export async function checkReviewTone(
+    comments: Array<{ lineNumber: number; comment: string }>
+): Promise<ToneGuardrailResult>
+// ToneGuardrailResult = { passed: boolean; reason: string }
+```
+
+**Reusability verdict: NOT directly reusable as-is, but requires only one minimal change — do not duplicate.**
+
+The input type is `Array<{ lineNumber: number; comment: string }>`, which is structurally coupled to line-anchored code review comments. A probe remark is a single free-text string, not a line-numbered comment. Calling this with a probe remark would require fabricating a `lineNumber` (e.g. `1`), which is semantically wrong.
+
+**Proposed minimal change:** Extract a second exported function `checkRemarkTone(remark: string): Promise<ToneGuardrailResult>` in the same file, reusing `toneGuardrailSchema` and the same `generateObject`/`AIProviderError` error pattern, with a prompt adapted for a single encouraging remark rather than a list of code comments. The model name, schema, and error handling are identical — zero duplication of logic, only a new entry point for the different input shape.
+
+---
+
+### Finding 3 — `generateObject` conventions
+
+**Model:** `"google/gemini-2.5-flash"` (confirmed in both `generateCodeReview.ts` and `toneGuardrail.ts`)
+
+**Pattern:**
+```ts
+try {
+    const { object } = await generateObject({ model: "google/gemini-2.5-flash", schema: zodSchema, prompt: `...` });
+    return object;
+} catch (err) {
+    if (NoObjectGeneratedError.isInstance(err)) {
+        throw new AIProviderError("specific message for this call");
+    }
+    throw new AIProviderError("generic message for this call");
+}
+```
+
+**Schema style:** Zod schemas defined in a separate `*Schema.ts` file co-located in the feature folder. Schema fields use `.describe()` for every field. Types inferred via `z.infer<typeof schema>`. This will be followed exactly.
+
+---
+
+### Finding 4 — Error hierarchy
+
+**Import path:** `../../../middleware/errorHandler.js` (relative to the feature file)
+
+**Available types:** `AppError`, `ValidationError`, `AuthError`, `ForbiddenError`, `NotFoundError`, `ConflictError`, `RateLimitError`, `AIProviderError`
+
+**Appropriate type for AI provider failure:** `AIProviderError` — `statusCode: 502`, `code: "AI_PROVIDER_ERROR"`. This is exactly what `generateCodeReview.ts` and `toneGuardrail.ts` already use.
+
+**Ownership violation:** `ForbiddenError` — `statusCode: 403`, `code: "FORBIDDEN"`. This is what `diagnosisController.ts` already uses for ownership checks.
+
+**Not found / already answered:** `AppError` with `statusCode: 409` and a custom code for the already-answered case, `AppError(404, "NOT_FOUND")` for missing probe.
+
+---
+
+### Finding 5 — Existing schema for probe/response pairs
+
+**Result: Nothing suitable exists.** Searched the entire codebase for any "probe" reference — zero results. The existing tables are:
+
+- `review_comments` — line/step-anchored AI comments on a submitted piece of work; structurally wrong (it references `submissions.id`, is comment-on-content, not question-to-student)
+- `diagnoses` — AI-generated misconception assessments tied to `problem_attempts`; structurally wrong (tied to a submission attempt, not a standalone probing event)
+
+**New schema is required.** Proposed below.
+
+---
+
+## Tone-Guardrail Reusability Conclusion
+
+`checkReviewTone` takes `Array<{ lineNumber: number; comment: string }>` and is semantically designed for multi-line code review arrays. A probe remark is `string`. The correct approach is to add `checkRemarkTone(remark: string)` to the existing `toneGuardrail.ts` — reusing `toneGuardrailSchema`, `generateObject`, and the same error-handling pattern. The new function's prompt is adapted for "a single follow-up remark shown to a student after answering a check-in question." This keeps all tone-safety logic in one file.
+
+---
+
+## Gap-Detection Signal Connection
+
+**How the existing signal works:** `classifyFrontierMilestones` classifies a milestone as "struggling" when there exists an unresolved `problem_attempt` for that milestone with a `needs_diagnosis` or `runtime_error` submission. This feeds `getTodaysSyncContent`, which then selects struggling milestones for the weekend Sync window.
+
+**Where probe assessments fit:** A probe response assessed as `"weak"` is direct evidence that the student lacks understanding of that milestone's concept. This is stronger signal than a runtime error — it's an explicit, AI-evaluated conceptual gap. Ideally a `"weak"` probe outcome would contribute to the struggle signal for that milestone.
+
+**Wiring status:** The `classifyFrontierMilestones` function currently queries only `problem_attempts` + `submissions`. Wiring probe assessments into it would require adding a second query branch in that function. **This wiring is NOT in scope for this task** — it requires a deliberate change to `classifyFrontierMilestones` that touches the core Sync & Sprint classification logic, and it deserves its own task and test coverage. The probe table is designed so this wire-up can be added cleanly later (milestone FK is on the probe row). This is explicitly called out rather than silently omitted.
+
+> [!IMPORTANT]
+> The `"weak"` assessment from a probe will be stored in the DB but will **not** influence `classifyFrontierMilestones` or weekend Sync window selection in this task. That wiring is deferred to a separate task. Please confirm this is acceptable.
+
+---
+
+## Open Questions
+
+> [!IMPORTANT]
+> **Q1 (Milestone description):** `FrontierMilestone` carries `{ id, title, order }` only. The `milestones` table has a `description` column. Should the question generator receive `title` only, or should the service function do an extra DB lookup to fetch `description` for a richer prompt? Richer prompt = better question quality. Extra DB fetch = one more round trip per probe generation. My recommendation: **fetch description** — it's a single lookup by PK and meaningfully improves question quality.
+
+> [!IMPORTANT]
+> **Q2 (Already-answered probe behavior):** If a student tries to submit a response to a probe that already has a non-null `response` and a non-null `assessment`, what should happen? My recommendation: **reject with 409 CONFLICT** — a probe is a one-shot check-in; allowing re-answer would invalidate the assessment history and could be exploited to fish for a "solid" rating. Confirm this is the intended behavior.
+
+> [!IMPORTANT]
+> **Q3 (Multi-roadmap probe):** `getTodaysSyncContent` can return multiple results (one per active roadmap). The probe generation endpoint should generate **one probe per roadmap result** in a single call, or should it pick just the first? My recommendation: **one probe per roadmap result** — store them all, return them all. The student then sees however many short check-ins exist for their active roadmaps. This matches the existing behavior of `getTodaysSyncContent`. Confirm.
+
+---
+
+## Proposed Schema
+
+### New table: `concept_probes`
+
+```
+concept_probes
+├── id              uuid PK default random
+├── user_id         uuid NOT NULL → users.id CASCADE
+├── milestone_id    uuid NOT NULL → milestones.id CASCADE
+├── question        text NOT NULL
+├── response        text NULL (null until student answers)
+├── assessment      probe_assessment enum NULL (null until evaluated)
+├── remark          text NULL (null until evaluated)
+├── created_at      timestamptz NOT NULL defaultNow
+└── answered_at     timestamptz NULL
+```
+
+**New enum:** `probe_assessment` → `["solid", "partial", "weak"]`
+
+**RLS policies (following the `milestones` and `roadmap` pattern):**
+- SELECT: `user_id = auth.uid()`
+- INSERT: `user_id = auth.uid()` (via withCheck) — but per the codebase pattern, AI-initiated inserts go through the service-role `db` client (bypasses RLS)
+- No student UPDATE policy — response submission goes through the server, not direct DB write
+
+**Location:** `src/db/schema/syncProbe/` — new subfolder following the established per-feature schema pattern.
+
+**Why not `review_comments` or `diagnoses`:** `review_comments` references a `submission_id` and is line/step-anchored content commentary. `diagnoses` references a `problem_attempt_id` and is a misconception classification. A probe is structurally neither — it is a question-and-response event tied to a milestone and a user, not to any prior submission.
+
+---
+
+## Proposed Changes
+
+### Schema Layer
+
+---
+
+#### [NEW] `conceptProbes.ts` → `src/db/schema/syncProbe/conceptProbes.ts`
+
+New table definition: `concept_probes` with enum `probe_assessment`, RLS policy (SELECT by `user_id = auth.uid()`), FK to `users.id` and `milestones.id`.
+
+#### [NEW] `schema.ts` → `src/db/schema/syncProbe/schema.ts`
+
+Barrel file: `export * from './conceptProbes.js'`
+
+#### [MODIFY] [`index.ts`](file:///c:/Users/User/Desktop/CODEINE/Monnaie/OctalFoundry/App/octalFoundry/backend/src/db/schema/index.ts)
+
+Add `export * from './syncProbe/schema.js'`
+
+---
+
+### AI Layer — `src/features/ai/syncProbe/`
+
+---
+
+#### [NEW] `probeSchema.ts`
+
+Two Zod schemas:
+- `probingQuestionSchema` — `{ question: string }` with `.describe()`
+- `probeEvaluationSchema` — `{ assessment: z.enum(["solid","partial","weak"]), remark: string }` with `.describe()`
+
+#### [NEW] `generateProbingQuestion.ts`
+
+`generateObject` call producing `probingQuestionSchema`. Input: `{ milestoneTitle: string; milestoneDescription: string }`. Model: `"google/gemini-2.5-flash"`. Error handling: exact same `NoObjectGeneratedError` / `AIProviderError` pattern.
+
+#### [NEW] `evaluateProbeResponse.ts`
+
+`generateObject` call producing `probeEvaluationSchema`. Input: `{ question: string; response: string }`. Same conventions.
+
+#### [MODIFY] [`toneGuardrail.ts`](file:///c:/Users/User/Desktop/CODEINE/Monnaie/OctalFoundry/App/octalFoundry/backend/src/features/ai/hintGeneration/toneGuardrail.ts)
+
+Add `checkRemarkTone(remark: string): Promise<ToneGuardrailResult>` — reuses `toneGuardrailSchema`, same `generateObject`/`AIProviderError` pattern, prompt adapted for a single follow-up remark rather than a code comment array.
+
+---
+
+### Service Layer — `src/features/ai/syncProbe/`
+
+---
+
+#### [NEW] `generateAndStoreProbe.ts`
+
+Service function: `generateAndStoreProbe(userId: string): Promise<ConceptProbeRow[]>`
+
+1. Calls `getTodaysSyncContent(userId)` — filters to `window === "midweek"` results only
+2. For each result, fetches `description` from `milestones` by `milestone.id`
+3. Calls `generateProbingQuestion({ milestoneTitle, milestoneDescription })`
+4. Inserts row into `concept_probes` (`user_id`, `milestone_id`, `question`; `response`/`assessment`/`remark` null)
+5. Returns inserted rows
+6. If `getTodaysSyncContent` returns no midweek results → returns `[]` (no probe to generate)
+
+#### [NEW] `submitProbeResponse.ts`
+
+Service function: `submitProbeResponse(probeId: string, userId: string, response: string): Promise<ConceptProbeRow>`
+
+1. Fetches probe by `id` — throws `NotFoundError` if not found
+2. Ownership check: `probe.userId !== userId` → throws `ForbiddenError`
+3. Already-answered check: `probe.response !== null` → throws `AppError(409, "PROBE_ALREADY_ANSWERED")`
+4. Calls `evaluateProbeResponse({ question: probe.question, response })`
+5. Calls `checkRemarkTone(evaluation.remark)` — if guardrail fails, use a safe fallback remark (e.g. `"Keep exploring — every attempt builds understanding."`) rather than storing zero (unlike review comments where empty is valid, a probe response always deserves a remark)
+6. Updates the probe row: `response`, `assessment`, `remark`, `answered_at`
+7. Returns updated row
+
+---
+
+### Controller & Routes
+
+---
+
+#### [NEW] `probeController.ts` → `src/controllers/probeController.ts`
+
+Two handlers, following `diagnosisController.ts` exactly:
+
+- `getTodaysProbeHandler(req, res, next)` — no body params; calls `generateAndStoreProbe(userId)`; responds 201
+- `submitProbeResponseHandler(req, res, next)` — Zod `.strict()` validates `{ probeId: z.string().uuid(), response: z.string().min(1) }`; ownership delegated to service; responds 200
+
+#### [NEW] `probeRoutes.ts` → `src/routes/probeRoutes.ts`
+
+```
+POST /probes/today   → getTodaysProbeHandler
+POST /probes/:probeId/response → submitProbeResponseHandler
+```
+
+#### [MODIFY] [`app.ts`](file:///c:/Users/User/Desktop/CODEINE/Monnaie/OctalFoundry/App/octalFoundry/backend/src/app.ts)
+
+Mount: `app.use("/api/sync-probe", probeRouter)`
+
+---
+
+### Test Layer — `src/routing/tests/syncProbe/`
+
+---
+
+#### [NEW] `generateProbingQuestion.test.ts`
+#### [NEW] `evaluateProbeResponse.test.ts`
+#### [NEW] `generateAndStoreProbe.test.ts`
+#### [NEW] `submitProbeResponse.test.ts`
+#### [MODIFY] `toneGuardrail.test.ts` — add tests for `checkRemarkTone`
+
+---
+
+## Test Matrix
+
+| # | File | Test | Expected |
+|---|------|------|----------|
+| 1 | `generateProbingQuestion.test.ts` | AI returns a valid question | Returns `{ question: string }` |
+| 2 | `generateProbingQuestion.test.ts` | `NoObjectGeneratedError` thrown | `AIProviderError` with specific message |
+| 3 | `generateProbingQuestion.test.ts` | Generic network error thrown | `AIProviderError` with generic message |
+| 4 | `evaluateProbeResponse.test.ts` | AI returns `solid` assessment | Returns `{ assessment: "solid", remark }` |
+| 5 | `evaluateProbeResponse.test.ts` | AI returns `partial` assessment | Returns `{ assessment: "partial", remark }` |
+| 6 | `evaluateProbeResponse.test.ts` | AI returns `weak` assessment | Returns `{ assessment: "weak", remark }` |
+| 7 | `evaluateProbeResponse.test.ts` | `NoObjectGeneratedError` thrown | `AIProviderError` |
+| 8 | `evaluateProbeResponse.test.ts` | Generic error thrown | `AIProviderError` |
+| 9 | `generateAndStoreProbe.test.ts` | `getTodaysSyncContent` returns midweek results | Fetches description, generates question, inserts row, returns array |
+| 10 | `generateAndStoreProbe.test.ts` | No midweek results (empty) | Returns `[]`, no insert |
+| 11 | `generateAndStoreProbe.test.ts` | AI question generation fails | `AIProviderError` propagates |
+| 12 | `submitProbeResponse.test.ts` | Valid ownership + unanswered probe | Evaluates, runs guardrail, updates row, returns |
+| 13 | `submitProbeResponse.test.ts` | Probe not found | `NotFoundError` |
+| 14 | `submitProbeResponse.test.ts` | Probe belongs to different user | `ForbiddenError` |
+| 15 | `submitProbeResponse.test.ts` | Probe already has a response | `AppError` 409 `PROBE_ALREADY_ANSWERED` |
+| 16 | `submitProbeResponse.test.ts` | Guardrail fails on remark | Safe fallback remark is stored, not the original |
+| 17 | `submitProbeResponse.test.ts` | AI evaluation fails | `AIProviderError` propagates |
+| 18 | `toneGuardrail.test.ts` (additions) | `checkRemarkTone` passes safe remark | Returns `{ passed: true, reason }` |
+| 19 | `toneGuardrail.test.ts` (additions) | `checkRemarkTone` fails punitive remark | Returns `{ passed: false, reason }` |
+| 20 | `toneGuardrail.test.ts` (additions) | `checkRemarkTone` AI fails | `AIProviderError` |
+
+**`vi.mock` path verification:** All test files live at `src/routing/tests/syncProbe/`. The mocked modules are:
+- `../../../features/ai/syncProbe/generateProbingQuestion.js` ✓
+- `../../../features/ai/syncProbe/evaluateProbeResponse.js` ✓
+- `../../../features/ai/syncSprint/getTodaysSyncContent.js` ✓
+- `../../../features/ai/hintGeneration/toneGuardrail.js` ✓
+- `../../../db/client.js` ✓
+- `../../../middleware/errorHandler.js` ✓
+- `"ai"` (top-level package, mocked inline in generation tests) ✓
+
+---
+
+## Verification Plan
+
+### Automated Tests
+```bash
+cd backend && npm test
+```
+All 20 test cases listed above must pass. The existing test suite must remain green (no regressions to `createCodeReview`, `getTodaysSyncContent`, or `toneGuardrail` tests).
+
+### Manual Verification
+- `POST /api/sync-probe/probes/today` with a valid auth token returns 201 with probe question(s)
+- `POST /api/sync-probe/probes/:probeId/response` with the correct user's token returns 200 with assessment
+- Same endpoint with a different user's token returns 403
+- Same endpoint called twice on the same probe returns 409

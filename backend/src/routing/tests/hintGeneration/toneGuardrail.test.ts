@@ -73,3 +73,34 @@ describe("checkReviewTone", () => {
         });
     });
 });
+
+import { checkRemarkTone } from "../../../features/ai/hintGeneration/toneGuardrail.js";
+
+describe("checkRemarkTone", () => {
+    beforeEach(() => {
+        vi.mocked(generateObject).mockReset();
+    });
+
+    it("returns passed=true for checkRemarkTone when safe", async () => {
+        vi.mocked(generateObject).mockResolvedValueOnce({
+            object: { passed: true, reason: "Good" },
+        } as any);
+        const result = await checkRemarkTone("safe remark");
+        expect(result.passed).toBe(true);
+    });
+
+    it("returns passed=false for checkRemarkTone when punitive", async () => {
+        vi.mocked(generateObject).mockResolvedValueOnce({
+            object: { passed: false, reason: "Harsh" },
+        } as any);
+        const result = await checkRemarkTone("punitive remark");
+        expect(result.passed).toBe(false);
+    });
+
+    it("throws AIProviderError on failure in checkRemarkTone", async () => {
+        vi.mocked(generateObject).mockRejectedValueOnce(new Error("Net error"));
+        await expect(checkRemarkTone("remark")).rejects.toMatchObject({
+            code: "AI_PROVIDER_ERROR"
+        });
+    });
+});

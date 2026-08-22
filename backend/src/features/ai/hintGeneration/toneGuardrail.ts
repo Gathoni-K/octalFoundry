@@ -50,3 +50,30 @@ ${commentBlock}`,
         throw new AIProviderError("Tone guardrail check failed");
     }
 }
+
+export async function checkRemarkTone(remark: string): Promise<ToneGuardrailResult> {
+    try {
+        const { object } = await generateObject({
+            model: "google/gemini-2.5-flash",
+            schema: toneGuardrailSchema,
+            prompt: `You are a tone safety reviewer for an educational coding platform aimed at learners.
+
+Evaluate the following follow-up remark. It should be shown to a student ONLY if it is:
+1. Socratic and encouraging — phrased as guiding questions or gentle observations.
+2. Free of harsh, punitive, sarcastic, or discouraging language.
+3. Not revealing the solution or direct answer to the student.
+
+If the remark meets these criteria, set passed = true.
+If the remark is punitive, discouraging, or answer-revealing, set passed = false.
+
+Remark to evaluate:
+${remark}`,
+        });
+        return object;
+    } catch (err) {
+        if (NoObjectGeneratedError.isInstance(err)) {
+            throw new AIProviderError("AI could not evaluate the tone of the generated remark");
+        }
+        throw new AIProviderError("Tone guardrail check failed");
+    }
+}
