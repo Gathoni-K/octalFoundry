@@ -51,6 +51,43 @@ ${commentBlock}`,
     }
 }
 
+export async function checkMathReviewTone(
+    comments: Array<{ stepNumber: number; comment: string }>
+): Promise<ToneGuardrailResult> {
+    if (comments.length === 0) {
+        return { passed: true, reason: "No comments to evaluate." };
+    }
+
+    const commentBlock = comments
+        .map((c) => `Step ${c.stepNumber}: ${c.comment}`)
+        .join("\n");
+
+    try {
+        const { object } = await generateObject({
+            model: "google/gemini-2.5-flash",
+            schema: toneGuardrailSchema,
+            prompt: `You are a tone safety reviewer for an educational mathematics platform aimed at learners.
+
+Evaluate the following math review comments. They should be shown to a student ONLY if they are:
+1. Socratic and encouraging — phrased as guiding questions or gentle observations.
+2. Free of harsh, punitive, sarcastic, or discouraging language.
+3. Not revealing the solution or direct answer to the student.
+
+If ALL comments meet these criteria, set passed = true.
+If ANY comment is punitive, discouraging, or answer-revealing, set passed = false.
+
+Comments to evaluate:
+${commentBlock}`,
+        });
+        return object;
+    } catch (err) {
+        if (NoObjectGeneratedError.isInstance(err)) {
+            throw new AIProviderError("AI could not evaluate the tone of the generated math review comments");
+        }
+        throw new AIProviderError("Tone guardrail check failed");
+    }
+}
+
 export async function checkRemarkTone(remark: string): Promise<ToneGuardrailResult> {
     try {
         const { object } = await generateObject({

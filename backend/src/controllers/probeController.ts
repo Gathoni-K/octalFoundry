@@ -2,6 +2,7 @@ import { Response, NextFunction } from "express";
 import { z } from "zod";
 import { generateAndStoreProbe } from "../features/ai/syncProbe/generateAndStoreProbe.js";
 import { submitProbeResponse } from "../features/ai/syncProbe/submitProbeResponse.js";
+import { getConceptMastery } from "../features/ai/syncProbe/getConceptMastery.js";
 import { AuthenticatedRequest } from "../middleware/authMiddleware.js";
 import { ValidationError } from "../middleware/errorHandler.js";
 
@@ -46,6 +47,20 @@ export async function submitProbeResponseHandler(
     try {
         const updatedProbe = await submitProbeResponse(probeId, userId, response);
         res.status(200).json(updatedProbe);
+    } catch (err) {
+        next(err);
+    }
+}
+
+export async function getConceptMasteryHandler(
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction
+): Promise<void> {
+    const userId = req.user!.id;
+    try {
+        const concepts = await getConceptMastery(userId);
+        res.status(200).json(concepts);
     } catch (err) {
         next(err);
     }

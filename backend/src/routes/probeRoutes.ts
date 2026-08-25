@@ -1,13 +1,14 @@
 import { Router } from "express";
-import { requireAuth } from "../middleware/authMiddleware.js";
-import { getTodaysProbeHandler, submitProbeResponseHandler } from "../controllers/probeController.js";
+import { authMiddleware } from "../middleware/authMiddleware.js";
+import { getTodaysProbeHandler, submitProbeResponseHandler, getConceptMasteryHandler } from "../controllers/probeController.js";
 import { probeRateLimit } from "../middleware/probeRateLimit.js";
 
 const router = Router();
 
-router.use(requireAuth);
+router.use(authMiddleware);
 
 router.post("/probes/today", probeRateLimit, getTodaysProbeHandler);
 router.post("/probes/:probeId/response", probeRateLimit, submitProbeResponseHandler);
+router.get("/probes/mastery", probeRateLimit, getConceptMasteryHandler);
 
 export default router;
