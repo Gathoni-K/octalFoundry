@@ -9,6 +9,7 @@ import diagnosisRouter from "./routes/diagnosisRoutes.js";
 import timetableRouter from "./routes/timetableRoutes.js";
 import syncContentRouter from "./routes/syncContentRoutes.js";
 import probeRouter from "./routes/probeRoutes.js";
+import paceCheckpointRouter from "./routes/paceCheckpointRoutes.js";
 
 export function createApp(): Express {
     const app = express();
@@ -27,6 +28,7 @@ export function createApp(): Express {
     app.use("/api/timetable", timetableRouter);
     app.use("/api/sync-content", syncContentRouter);
     app.use("/api/sync-probe", probeRouter);
+    app.use("/api/pace-checkpoint", paceCheckpointRouter);
 
     app.use(errorHandler);
 

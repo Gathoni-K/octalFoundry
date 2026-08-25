@@ -8,7 +8,8 @@ const router = Router();
 router.use(authMiddleware);
 
 router.post("/probes/today", probeRateLimit, getTodaysProbeHandler);
-router.post("/probes/:probeId/response", probeRateLimit, submitProbeResponseHandler);
 router.get("/probes/mastery", probeRateLimit, getConceptMasteryHandler);
+router.post("/probes/:probeId/response", probeRateLimit, submitProbeResponseHandler);
 
 export default router;
+
