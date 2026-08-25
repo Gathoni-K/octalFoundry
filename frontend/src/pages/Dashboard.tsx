@@ -1,10 +1,14 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import ModuleCard from '../components/ModuleCard';
 import WeekendSprintCard from '../components/WeekendSprintCard';
 import ConceptMasteryWidget from '../components/ConceptMasteryWidget';
 import MidWeekSyncWidget from '../components/MidWeekSyncWidget';
 import { BookOpen, Plus, Home } from 'lucide-react';
 import { useModeStore } from '../components/useModeStore';
+import { getTodaysSyncContent } from '../api/syncContent';
+import { getTodaysProbes, getConceptMastery } from '../api/probes';
+import type { Probe, ConceptMastery } from '../api/probes'
+import { DailyProbeWidget } from '../components/DailyProbeWidget';
 
 const modules = [
   { id: 1, lessonName: "Computer Architecture", progress: 65, locked: false },
@@ -12,19 +16,49 @@ const modules = [
   { id: 3, lessonName: "Operating Systems", progress: 12, locked: true },
 ]
 
-const concepts = [
-  { id: 1, name: "Fluid Dynamics", mastery: 88 },
-  { id: 2, name: "Material Science", mastery: 64 },
-  { id: 3, name: "Control Systems", mastery: 42 },
-]
 
-const syncItems = [
-  { id: 1, label: "Review Bernoulli's Equation", duration: "5m", done: true },
-  { id: 2, label: "Stress-Strain Curve Anomaly", duration: "5m", done: false },
-]
+
+interface SyncWidgetItem {
+  id: number;
+  label: string;
+  duration: string;
+  done: boolean;
+}
 
 const Dashboard: React.FC = () => {
-  const { mode } = useModeStore()
+  const { mode } = useModeStore();
+  const [syncItems, setSyncItems] = useState<SyncWidgetItem[]>([]);
+  const [syncLoading, setSyncLoading] = useState(true);
+  const [probes, setProbes] = useState<Probe[]>([]);
+  const [probesLoading, setProbesLoading] = useState(true);
+  const [concepts, setConcepts] = useState<ConceptMastery[]>([]);
+  const [conceptsLoading, setConceptsLoading] = useState(true);
+
+  useEffect(() => {
+    getTodaysSyncContent()
+      .then((items) => {
+        setSyncItems(
+          items.map((item, idx) => ({
+            id: idx + 1,
+            label: item.milestone.title,
+            duration: '5m',
+            done: false,
+          }))
+        );
+      })
+      .catch(() => setSyncItems([]))
+      .finally(() => setSyncLoading(false));
+
+    getTodaysProbes()
+      .then(setProbes)
+      .catch(() => setProbes([]))
+      .finally(() => setProbesLoading(false));
+
+    getConceptMastery()
+      .then(setConcepts)
+      .catch(() => setConcepts([]))
+      .finally(() => setConceptsLoading(false));
+  }, []);
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -62,10 +96,41 @@ const Dashboard: React.FC = () => {
                 ctaLabel="Prepare Setup"
               />
             </div>
-            <ConceptMasteryWidget concepts={concepts} />
+            {conceptsLoading ? (
+              <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 animate-pulse h-48" />
+            ) : concepts.length > 0 ? (
+              <ConceptMasteryWidget concepts={concepts} />
+            ) : (
+              <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 text-center text-sm text-[var(--text-app)]/40">
+                No active concepts to diagnose right now. Great job!
+              </div>
+            )}
             <div className="lg:col-span-2">
-              <MidWeekSyncWidget items={syncItems} />
+              {syncLoading ? (
+                <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 animate-pulse h-32" />
+              ) : syncItems.length > 0 ? (
+                <MidWeekSyncWidget items={syncItems} />
+              ) : (
+                <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 text-center text-sm text-[var(--text-app)]/40">
+                  No sync items for today — check back tomorrow.
+                </div>
+              )}
             </div>
+            
+            {/* Daily Probes */}
+            {probesLoading ? (
+            <div className="lg:col-span-1 bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 animate-pulse h-32" />
+            ) : probes.length > 0 ? (
+              <div className="lg:col-span-1 space-y-4">
+                {probes.map(probe => (
+                  <DailyProbeWidget 
+                    key={probe.id} 
+                    probe={probe} 
+                    onUpdate={(updated) => setProbes(probes.map(p => p.id === updated.id ? updated : p))} 
+                  />
+                ))}
+              </div>
+            ) : null}
           </div>
         </section>
       )}

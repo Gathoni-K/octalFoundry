@@ -1,60 +1,79 @@
-import { useState } from 'react'
-import { Upload, GitBranch, Code2, Lightbulb, ChevronRight, Send, Paperclip, RefreshCw, FileText } from 'lucide-react'
+﻿import { useState } from 'react'
+import { Upload, Code2, Lightbulb, ChevronRight, Send, Paperclip, RefreshCw, CheckCircle2, XCircle, AlertTriangle, Loader2 } from 'lucide-react'
 import { Light as SyntaxHighlighter } from 'react-syntax-highlighter'
 import { atomOneDark } from 'react-syntax-highlighter/dist/esm/styles/hljs'
 import rust from 'react-syntax-highlighter/dist/esm/languages/hljs/rust'
+import { submitSubmission, abandonProblemAttempt, type SupportedLanguage, type SubmitResult } from '../api/submissions'
 
 SyntaxHighlighter.registerLanguage('rust', rust)
 
-const defaultCode = `pub async fn orchestrate_tasks(
-  &self,
-  tasks: Vec<Task>
-) -> Result<(), Error> {
-  // Initialize the queue with concurrency limits
-  let semaphore = Arc::new(Semaphore::new(10));
-
-  for task in tasks {
-    let permit = semaphore.clone().acquire_owned().await?;
-    tokio::spawn(async move {
-      // Task execution logic here
-      task.execute().await;
-      drop(permit);
-    });
-  }
-  Ok(())
-}`
-
-const mockFeedback = {
-  main: `Solid start on the concurrency model. Your intuition about the Semaphore is spot on — it's the standard way to backpressure async workers.
-
-Regarding your lifetime concern: Since you're using tokio::spawn, the runtime requires the closure to be 'static. This means any data moved into the closure (like task) must be owned by it.`,
-  insight: `"In production, consider using FuturesUnordered instead of spawning inside a loop for better error propagation back to the caller."`,
-  sources: ['Documentation: Select! Macro', 'Code Example: Backpressure']
-}
-
-const socraticQuestions = [
-  "What do you think happens to the semaphore permit when the spawned task panics?",
-  "If tasks is very large, what memory implications does spawning all tasks immediately have?",
-  "What would happen if you removed the drop(permit) line?",
-  "How does Arc::clone differ from cloning the actual Semaphore?",
+const LANGUAGES: { value: SupportedLanguage | 'rust'; label: string }[] = [
+  { value: 'javascript', label: 'JavaScript' },
+  { value: 'typescript', label: 'TypeScript' },
+  { value: 'python', label: 'Python' },
+  { value: 'java', label: 'Java' },
+  { value: 'cpp', label: 'C++' },
+  { value: 'c', label: 'C' },
+  { value: 'csharp', label: 'C#' },
 ]
 
+const ROUTE_CONFIG = {
+  correct:        { label: 'Correct!',          color: 'text-teal-500',   bg: 'bg-teal-50 border-teal-200',   icon: CheckCircle2 },
+  syntax_error:   { label: 'Syntax Error',       color: 'text-red-500',    bg: 'bg-red-50 border-red-200',     icon: XCircle },
+  runtime_error:  { label: 'Runtime Error',      color: 'text-red-500',    bg: 'bg-red-50 border-red-200',     icon: XCircle },
+  needs_diagnosis:{ label: 'Needs Review',       color: 'text-orange-500', bg: 'bg-orange-50 border-orange-200', icon: AlertTriangle },
+  unparseable:    { label: 'Could Not Parse',    color: 'text-gray-500',   bg: 'bg-gray-50 border-gray-200',   icon: AlertTriangle },
+}
+
 type Tab = 'review' | 'lecture'
-type Language = 'rust' | 'javascript' | 'typescript' | 'python'
 
 function AIReviewLab() {
-  const [code, setCode] = useState(defaultCode)
-  const [isEditing, setIsEditing] = useState(false)
-  const [language, setLanguage] = useState<Language>('rust')
-  const [hypothesis, setHypothesis] = useState('')
-  const [submitted, setSubmitted] = useState(false)
-  const [chatInput, setChatInput] = useState('')
+  const [code, setCode] = useState('')
+  const [isEditing, setIsEditing] = useState(true)
+  const [language, setLanguage] = useState<SupportedLanguage>('javascript')
+  const [problemStatement, setProblemStatement] = useState('')
+  const [expectedAnswer, setExpectedAnswer] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [result, setResult] = useState<SubmitResult | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<Tab>('review')
+  const [chatInput, setChatInput] = useState('')
   const [chatMessages, setChatMessages] = useState<{ role: 'user' | 'ai', text: string }[]>([])
 
-  const handleSubmitHypothesis = () => {
-    if (!hypothesis.trim()) return
-    setSubmitted(true)
+  const handleSubmit = async () => {
+    if (!code.trim() || !problemStatement.trim() || !expectedAnswer.trim()) return
+    setSubmitting(true)
+    setError(null)
+    setResult(null)
+    try {
+      const res = await submitSubmission({
+        submissionType: 'code',
+        content: code,
+        problemStatement,
+        expectedAnswer,
+        language,
+      })
+      setResult(res)
+      setIsEditing(false)
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Submission failed.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleAbandon = async () => {
+    if (!result?.problemAttemptId) return
+    try {
+      await abandonProblemAttempt(result.problemAttemptId)
+      setResult(null)
+      setCode('')
+      setProblemStatement('')
+      setExpectedAnswer('')
+      setIsEditing(true)
+    } catch {
+      setError('Failed to abandon attempt.')
+    }
   }
 
   const handleSendChat = () => {
@@ -64,71 +83,67 @@ function AIReviewLab() {
     setChatMessages(prev => [
       ...prev,
       { role: 'user', text: question },
-      { role: 'ai', text: socraticQuestions[Math.floor(Math.random() * socraticQuestions.length)] }
+      { role: 'ai', text: 'The AI mentor is not yet connected â€” chat will be live soon.' },
     ])
   }
+
+  const routeConfig = result ? ROUTE_CONFIG[result.route] : null
 
   return (
     <div className="flex flex-col h-full animate-in fade-in duration-500">
 
-      {/* Top bar */}
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-[var(--text-app)]">AI Review Lab</h1>
-          <p className="text-xs text-[var(--text-app)]/40 mt-0.5">Project: Async Task Orchestrator</p>
+          <p className="text-xs text-[var(--text-app)]/40 mt-0.5">Submit your code for AI-powered feedback</p>
         </div>
         <div className="flex items-center gap-3">
           <button className="flex items-center gap-2 px-4 py-2 border border-[var(--nav-border)] rounded-xl text-sm font-medium text-[var(--text-app)] hover:border-primary/50 transition-colors">
             <Upload size={15} />
             Upload Proof
           </button>
-          <button className="flex items-center gap-2 px-4 py-2 bg-[var(--text-app)] text-[var(--bg-app)] rounded-xl text-sm font-bold hover:opacity-80 transition-opacity">
-            <GitBranch size={15} />
-            Import from GitHub
-          </button>
-          <div className="flex items-center gap-2 text-xs font-medium text-teal-500">
-            <span className="w-2 h-2 bg-teal-500 rounded-full animate-pulse"></span>
-            Senior Dev Online
-          </div>
         </div>
       </div>
 
-      {/* Main grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-        {/* LEFT — Code + Hypothesis */}
         <div className="flex flex-col gap-4">
 
-          {/* Breadcrumb */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1 text-xs text-[var(--text-app)]/40 font-medium uppercase tracking-widest">
-              <span>SRC</span>
-              <ChevronRight size={12} />
-              <span>SERVICES</span>
-              <ChevronRight size={12} />
-              <span className="text-primary">SCHEDULER.RS</span>
-            </div>
-
-            {/* Language selector */}
-            <select
-              value={language}
-              onChange={(e) => setLanguage(e.target.value as Language)}
-              className="text-xs bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-lg px-2 py-1 text-[var(--text-app)] outline-none cursor-pointer"
-            >
-              <option value="rust">Rust</option>
-              <option value="javascript">JavaScript</option>
-              <option value="typescript">TypeScript</option>
-              <option value="python">Python</option>
-            </select>
+          <div className="flex flex-col gap-2">
+            <label className="text-xs font-bold text-[var(--text-app)]/50 uppercase tracking-wide">Problem Statement</label>
+            <textarea
+              value={problemStatement}
+              onChange={e => setProblemStatement(e.target.value)}
+              placeholder="Describe the problem you're solving..."
+              className="w-full text-sm bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-xl p-3 resize-none outline-none text-[var(--text-app)] placeholder-[var(--text-app)]/30 h-20 focus:border-primary/50 transition-colors"
+            />
           </div>
 
-          {/* Code block */}
-          <div className="bg-gray-950 rounded-2xl overflow-hidden border border-white/10">
-            <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
-              <div className="flex items-center gap-2">
-                <Code2 size={14} className="text-orange-400" />
-                <span className="text-xs text-white/50 font-mono">scheduler.rs</span>
-              </div>
+          <div className="flex flex-col gap-2">
+            <label className="text-xs font-bold text-[var(--text-app)]/50 uppercase tracking-wide">Expected Answer / Output</label>
+            <input
+              type="text"
+              value={expectedAnswer}
+              onChange={e => setExpectedAnswer(e.target.value)}
+              placeholder="What should the correct output be?"
+              className="w-full text-sm bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-xl px-3 py-2.5 outline-none text-[var(--text-app)] placeholder-[var(--text-app)]/30 focus:border-primary/50 transition-colors"
+            />
+          </div>
+
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1 text-xs text-[var(--text-app)]/40 font-medium uppercase tracking-widest">
+              <span>Code</span>
+              <ChevronRight size={12} />
+              <span className="text-primary">{language.toUpperCase()}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <select
+                value={language}
+                onChange={e => setLanguage(e.target.value as SupportedLanguage)}
+                className="text-xs bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-lg px-2 py-1 text-[var(--text-app)] outline-none cursor-pointer"
+              >
+                {LANGUAGES.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
+              </select>
               <button
                 onClick={() => setIsEditing(!isEditing)}
                 className="text-xs font-bold text-orange-400 hover:text-orange-300 transition-colors"
@@ -136,12 +151,25 @@ function AIReviewLab() {
                 {isEditing ? 'Preview' : 'Edit Code'}
               </button>
             </div>
+          </div>
 
+          <div className="bg-gray-950 rounded-2xl overflow-hidden border border-white/10">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
+              <div className="flex items-center gap-2">
+                <Code2 size={14} className="text-orange-400" />
+                <span className="text-xs text-white/50 font-mono">solution.{language === 'typescript' ? 'ts' : language === 'javascript' ? 'js' : language === 'python' ? 'py' : language === 'csharp' ? 'cs' : language}</span>
+              </div>
+              {result && (
+                <span className={`text-xs font-bold ${routeConfig?.color}`}>
+                  Attempt #{result.attemptNumber}
+                </span>
+              )}
+            </div>
             {isEditing ? (
               <textarea
                 value={code}
-                onChange={(e) => setCode(e.target.value)}
-                className="w-full bg-gray-950 text-gray-300 font-mono text-sm p-5 outline-none resize-none h-72 leading-relaxed"
+                onChange={e => setCode(e.target.value)}
+                className="w-full bg-gray-950 text-gray-300 font-mono text-sm p-5 outline-none resize-none h-64 leading-relaxed"
                 spellCheck={false}
                 placeholder="Paste or type your code here..."
               />
@@ -150,14 +178,7 @@ function AIReviewLab() {
                 language={language}
                 style={atomOneDark}
                 showLineNumbers
-                customStyle={{
-                  background: 'transparent',
-                  padding: '20px',
-                  margin: 0,
-                  fontSize: '13px',
-                  maxHeight: '300px',
-                  overflowY: 'auto',
-                }}
+                customStyle={{ background: 'transparent', padding: '20px', margin: 0, fontSize: '13px', maxHeight: '280px', overflowY: 'auto' }}
                 lineNumberStyle={{ color: 'rgba(255,255,255,0.15)', minWidth: '2em' }}
               >
                 {code}
@@ -165,45 +186,35 @@ function AIReviewLab() {
             )}
           </div>
 
-          {/* Student Hypothesis */}
-          <div className="bg-orange-50 border border-orange-200 rounded-2xl p-5">
-            <div className="flex items-center gap-2 mb-3">
-              <Lightbulb size={16} className="text-orange-500" />
-              <h3 className="font-bold text-orange-700 text-sm">Student Hypothesis</h3>
+          {error && (
+            <div className="flex items-center gap-2 px-3 py-2 bg-red-50 border border-red-200 rounded-xl text-xs text-red-600">
+              <XCircle size={13} />
+              {error}
             </div>
-            {submitted ? (
-              <div className="space-y-3">
-                <p className="text-sm text-orange-800">{hypothesis}</p>
-                <button
-                  onClick={() => setSubmitted(false)}
-                  className="flex items-center gap-1 text-xs text-orange-500 font-bold hover:underline"
-                >
-                  <RefreshCw size={12} />
-                  Edit hypothesis
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <textarea
-                  value={hypothesis}
-                  onChange={(e) => setHypothesis(e.target.value)}
-                  placeholder="Write what you think this code does, what problems it might have, and why..."
-                  className="w-full text-sm bg-white/60 border border-orange-200 rounded-xl p-3 resize-none outline-none text-orange-900 placeholder-orange-300 h-24"
-                />
-                <button
-                  onClick={handleSubmitHypothesis}
-                  disabled={!hypothesis.trim()}
-                  className="px-4 py-2 bg-orange-500 text-white rounded-lg text-xs font-bold hover:bg-orange-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  Submit Hypothesis
-                </button>
-              </div>
+          )}
+
+          <div className="flex gap-3">
+            <button
+              onClick={handleSubmit}
+              disabled={submitting || !code.trim() || !problemStatement.trim() || !expectedAnswer.trim()}
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-orange-500 text-white rounded-xl text-sm font-bold hover:bg-orange-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              {submitting ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
+              {submitting ? 'Submitting...' : 'Submit for Review'}
+            </button>
+            {result && (
+              <button
+                onClick={handleAbandon}
+                className="flex items-center gap-2 px-4 py-2.5 border border-[var(--nav-border)] rounded-xl text-xs font-bold text-[var(--text-app)]/60 hover:border-red-300 hover:text-red-500 transition-colors"
+              >
+                <RefreshCw size={13} />
+                Abandon & Restart
+              </button>
             )}
           </div>
 
-          {/* Tab bar */}
           <div className="flex gap-2">
-            {(['review', 'lecture'] as Tab[]).map((tab) => (
+            {(['review', 'lecture'] as Tab[]).map(tab => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
@@ -213,16 +224,14 @@ function AIReviewLab() {
                     : 'bg-[var(--card-bg)] border border-[var(--nav-border)] text-[var(--text-app)]/50 hover:text-primary'
                 }`}
               >
-                {tab === 'review' ? '📋 Review' : '📖 Lecture Note'}
+                {tab === 'review' ? 'ðŸ“‹ Review' : 'ðŸ“– Lecture Note'}
               </button>
             ))}
           </div>
         </div>
 
-        {/* RIGHT — AI Feedback */}
         <div className="flex flex-col gap-4">
 
-          {/* Forge AI panel */}
           <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-5 shadow-[var(--card-shadow)]">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">
@@ -231,52 +240,37 @@ function AIReviewLab() {
                 </div>
                 <div>
                   <p className="font-bold text-sm text-[var(--text-app)]">Forge AI</p>
-                  <p className="text-[10px] uppercase tracking-widest text-[var(--text-app)]/40 font-bold">Senior Infrastructure Engineer Mode</p>
+                  <p className="text-[10px] uppercase tracking-widest text-[var(--text-app)]/40 font-bold">Code Review Engine</p>
                 </div>
               </div>
-              <button className="text-[var(--text-app)]/30 hover:text-[var(--text-app)] transition-colors">•••</button>
             </div>
 
-            {submitted ? (
-              <div className="space-y-4">
-                <p className="text-sm text-[var(--text-app)] leading-relaxed whitespace-pre-line">
-                  {mockFeedback.main}
+            {result && routeConfig ? (
+              <div className={`rounded-xl border p-4 space-y-3 ${routeConfig.bg}`}>
+                <div className="flex items-center gap-2">
+                  <routeConfig.icon size={16} className={routeConfig.color} />
+                  <p className={`font-bold text-sm ${routeConfig.color}`}>{routeConfig.label}</p>
+                </div>
+                <p className="text-xs text-[var(--text-app)]/70 leading-relaxed">
+                  {result.route === 'correct' && 'Your solution is correct. The AI verified it against the expected answer.'}
+                  {result.route === 'syntax_error' && 'Your code has a syntax error. Check the structure and try again.'}
+                  {result.route === 'runtime_error' && 'Your code ran but produced an error at runtime. Review your logic.'}
+                  {result.route === 'needs_diagnosis' && 'Your solution ran without errors but produced the wrong result. A deeper diagnosis will help identify the misconception.'}
+                  {result.route === 'unparseable' && 'The submission could not be parsed. Make sure the code is valid.'}
                 </p>
-
-                <div className="bg-orange-50 border border-orange-200 rounded-xl p-4">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-orange-500 mb-2">⚡ Pro Architect Insight</p>
-                  <p className="text-xs text-orange-700 italic leading-relaxed">{mockFeedback.insight}</p>
-                  <div className="flex gap-2 mt-3 flex-wrap">
-                    {mockFeedback.sources.map((s, i) => (
-                      <span key={i} className="text-[10px] font-bold text-orange-500 underline cursor-pointer hover:text-orange-700">
-                        {s}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <p className="text-xs font-bold text-[var(--text-app)]/50 uppercase tracking-wide">Grounding Questions</p>
-                  {socraticQuestions.slice(0, 2).map((q, i) => (
-                    <div key={i} className="flex items-start gap-2 p-3 bg-[var(--bg-app)] rounded-xl border border-[var(--nav-border)]">
-                      <span className="text-primary font-bold text-xs mt-0.5">Q{i + 1}</span>
-                      <p className="text-xs text-[var(--text-app)]/70 leading-relaxed">{q}</p>
-                    </div>
-                  ))}
-                </div>
+                <p className="text-[10px] text-[var(--text-app)]/40 font-mono">Submission ID: {result.submissionId.slice(0, 8)}â€¦</p>
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center py-10 gap-3 text-center">
                 <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
                   <Lightbulb size={22} className="text-primary" />
                 </div>
-                <p className="text-sm font-semibold text-[var(--text-app)]">Submit your hypothesis first</p>
-                <p className="text-xs text-[var(--text-app)]/40">Forge AI will review your thinking and provide Socratic feedback</p>
+                <p className="text-sm font-semibold text-[var(--text-app)]">Submit your code to get feedback</p>
+                <p className="text-xs text-[var(--text-app)]/40">Forge AI will route your submission and diagnose any errors</p>
               </div>
             )}
           </div>
 
-          {/* Chat */}
           <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-4 shadow-[var(--card-shadow)]">
             <div className="flex flex-col gap-3 max-h-40 overflow-y-auto mb-3">
               {chatMessages.map((msg, i) => (
@@ -290,14 +284,17 @@ function AIReviewLab() {
                   </div>
                 </div>
               ))}
+              {chatMessages.length === 0 && (
+                <p className="text-xs text-[var(--text-app)]/30 text-center py-4">Ask your mentor a question about the problem...</p>
+              )}
             </div>
             <div className="flex items-center gap-2 border-t border-[var(--nav-border)] pt-3">
               <Paperclip size={15} className="text-[var(--text-app)]/30 cursor-pointer hover:text-primary transition-colors" />
               <input
                 type="text"
                 value={chatInput}
-                onChange={(e) => setChatInput(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleSendChat()}
+                onChange={e => setChatInput(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && handleSendChat()}
                 placeholder="Ask your Senior Mentor a question..."
                 className="flex-1 text-xs outline-none bg-transparent text-[var(--text-app)] placeholder-[var(--text-app)]/30"
               />
@@ -309,18 +306,6 @@ function AIReviewLab() {
               </button>
             </div>
           </div>
-
-          {/* Action buttons */}
-          <div className="flex gap-3">
-            <button className="flex items-center gap-2 px-4 py-2.5 border border-[var(--nav-border)] rounded-xl text-xs font-bold text-[var(--text-app)]/60 hover:border-primary/50 hover:text-primary transition-colors">
-              <RefreshCw size={13} />
-              Rewrite My Code
-            </button>
-            <button className="flex items-center gap-2 px-4 py-2.5 border border-[var(--nav-border)] rounded-xl text-xs font-bold text-[var(--text-app)]/60 hover:border-primary/50 hover:text-primary transition-colors">
-              <FileText size={13} />
-              Generate Technical Summary
-            </button>
-          </div>
         </div>
       </div>
     </div>
@@ -328,3 +313,4 @@ function AIReviewLab() {
 }
 
 export default AIReviewLab
+

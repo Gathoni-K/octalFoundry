@@ -1,7 +1,7 @@
 import { AlertTriangle } from 'lucide-react'
 
 interface Concept {
-  id: number
+  id: number | string
   name: string
   mastery: number
 }
@@ -18,7 +18,7 @@ const getBarColor = (mastery: number) => {
 }
 
 function ConceptMasteryWidget({ concepts, warningText }: Props) {
-  const lowest = concepts.reduce((min, c) => (c.mastery < min.mastery ? c : min), concepts[0])
+  const lowest = concepts.length > 0 ? concepts.reduce((min, c) => (c.mastery < min.mastery ? c : min), concepts[0]) : null
   const hasWarning = lowest && lowest.mastery < 50
 
   return (
