@@ -1,9 +1,10 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { Upload, Code2, Lightbulb, ChevronRight, Send, Paperclip, RefreshCw, CheckCircle2, XCircle, AlertTriangle, Loader2 } from 'lucide-react'
 import { Light as SyntaxHighlighter } from 'react-syntax-highlighter'
 import { atomOneDark } from 'react-syntax-highlighter/dist/esm/styles/hljs'
 import rust from 'react-syntax-highlighter/dist/esm/languages/hljs/rust'
 import { submitSubmission, abandonProblemAttempt, type SupportedLanguage, type SubmitResult } from '../api/submissions'
+import { createDiagnosis, type DiagnosisResult } from '../api/diagnosis'
 
 SyntaxHighlighter.registerLanguage('rust', rust)
 
@@ -36,6 +37,9 @@ function AIReviewLab() {
   const [submitting, setSubmitting] = useState(false)
   const [result, setResult] = useState<SubmitResult | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [diagnosing, setDiagnosing] = useState(false)
+  const [diagnosisResult, setDiagnosisResult] = useState<DiagnosisResult | null>(null)
+  const [diagnosisError, setDiagnosisError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<Tab>('review')
   const [chatInput, setChatInput] = useState('')
   const [chatMessages, setChatMessages] = useState<{ role: 'user' | 'ai', text: string }[]>([])
@@ -45,6 +49,8 @@ function AIReviewLab() {
     setSubmitting(true)
     setError(null)
     setResult(null)
+    setDiagnosisResult(null)
+    setDiagnosisError(null)
     try {
       const res = await submitSubmission({
         submissionType: 'code',
@@ -55,6 +61,13 @@ function AIReviewLab() {
       })
       setResult(res)
       setIsEditing(false)
+      if (res.route === 'needs_diagnosis') {
+        setDiagnosing(true)
+        createDiagnosis(res.submissionId, res.problemAttemptId)
+          .then(setDiagnosisResult)
+          .catch(() => setDiagnosisError('The deeper explanation could not be generated right now — try again later.'))
+          .finally(() => setDiagnosing(false))
+      }
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Submission failed.')
     } finally {
@@ -255,9 +268,25 @@ function AIReviewLab() {
                   {result.route === 'correct' && 'Your solution is correct. The AI verified it against the expected answer.'}
                   {result.route === 'syntax_error' && 'Your code has a syntax error. Check the structure and try again.'}
                   {result.route === 'runtime_error' && 'Your code ran but produced an error at runtime. Review your logic.'}
-                  {result.route === 'needs_diagnosis' && 'Your solution ran without errors but produced the wrong result. A deeper diagnosis will help identify the misconception.'}
+                  {result.route === 'needs_diagnosis' && 'Your solution ran without errors but produced the wrong result.'}
                   {result.route === 'unparseable' && 'The submission could not be parsed. Make sure the code is valid.'}
                 </p>
+                {result.route === 'needs_diagnosis' && (
+                  <div className="mt-1 pt-3 border-t border-orange-200">
+                    {diagnosing && (
+                      <div className="flex items-center gap-2 text-xs text-[var(--text-app)]/50">
+                        <Loader2 size={12} className="animate-spin" />
+                        Generating deeper diagnosis...
+                      </div>
+                    )}
+                    {diagnosisResult && !diagnosing && (
+                      <p className="text-xs text-[var(--text-app)]/80 leading-relaxed">{diagnosisResult.message}</p>
+                    )}
+                    {diagnosisError && !diagnosing && (
+                      <p className="text-xs text-orange-400/80 leading-relaxed">{diagnosisError}</p>
+                    )}
+                  </div>
+                )}
                 <p className="text-[10px] text-[var(--text-app)]/40 font-mono">Submission ID: {result.submissionId.slice(0, 8)}â€¦</p>
               </div>
             ) : (
