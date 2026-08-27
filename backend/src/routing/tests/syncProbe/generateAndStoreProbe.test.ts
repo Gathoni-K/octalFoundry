@@ -39,9 +39,9 @@ describe("generateAndStoreProbe", () => {
             { window: "midweek", milestone: { id: "m1", title: "T1", order: 1 } } as any
         ]);
 
-        vi.mocked(db.where).mockResolvedValueOnce([{ description: "D1", title: "T1" }]);
+        vi.mocked((db as any).where).mockResolvedValueOnce([{ description: "D1", title: "T1" }]);
         vi.mocked(generateProbingQuestion).mockResolvedValueOnce({ question: "Q1" });
-        vi.mocked(db.returning).mockResolvedValueOnce([{ id: "p1", question: "Q1" }]);
+        vi.mocked((db as any).returning).mockResolvedValueOnce([{ id: "p1", question: "Q1" }]);
 
         const result = await generateAndStoreProbe("user1");
         expect(result).toEqual([{ id: "p1", question: "Q1" }]);
@@ -51,7 +51,7 @@ describe("generateAndStoreProbe", () => {
         vi.mocked(getTodaysSyncContent).mockResolvedValueOnce([
             { window: "midweek", milestone: { id: "m1", title: "T1", order: 1 } } as any
         ]);
-        vi.mocked(db.where).mockResolvedValueOnce([{ description: "D1", title: "T1" }]);
+        vi.mocked((db as any).where).mockResolvedValueOnce([{ description: "D1", title: "T1" }]);
         vi.mocked(generateProbingQuestion).mockRejectedValueOnce(new Error("AI_ERROR"));
 
         await expect(generateAndStoreProbe("user1")).rejects.toThrow("AI_ERROR");

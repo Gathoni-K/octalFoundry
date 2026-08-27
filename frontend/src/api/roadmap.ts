@@ -46,3 +46,7 @@ export async function getPaceCheckpoint(roadmapId: string): Promise<PaceCheckpoi
 export async function setPaceCheckpoint(roadmapId: string, checkpointMilestoneId: string): Promise<void> {
     await apiClient.post("/api/pace-checkpoint/pace-checkpoints", { roadmapId, checkpointMilestoneId });
 }
+
+export async function createRoadmap(topic: string): Promise<{ roadmapId: string }> {
+    return apiClient.post<{ roadmapId: string }>("/api/roadmap/roadmaps", { topic });
+}
