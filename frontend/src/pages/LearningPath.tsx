@@ -5,6 +5,7 @@ import {
   getMilestones,
   getPaceCheckpoint,
   setPaceCheckpoint,
+  createRoadmap,
   type Roadmap,
   type Milestone,
   type PaceCheckpoint,
@@ -110,6 +111,8 @@ function LearningPath() {
   const [checkpoint, setCheckpoint] = useState<PaceCheckpoint | null>(null)
   const [loading, setLoading] = useState(true)
   const [settingCheckpoint, setSettingCheckpoint] = useState(false)
+  const [creatingRoadmap, setCreatingRoadmap] = useState(false)
+  const [topic, setTopic] = useState('')
 
   const fetchAll = useCallback(async () => {
     setLoading(true)
@@ -147,6 +150,19 @@ function LearningPath() {
     }
   }
 
+  const handleCreateRoadmap = async () => {
+    if (!topic.trim()) return
+    setCreatingRoadmap(true)
+    try {
+      await createRoadmap(topic.trim())
+      await fetchAll()
+    } catch (error) {
+      console.error('Failed to create roadmap:', error)
+    } finally {
+      setCreatingRoadmap(false)
+    }
+  }
+
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
       <header>
@@ -171,10 +187,23 @@ function LearningPath() {
             <h3 className="text-lg font-semibold text-[var(--text-app)]">No active roadmap yet!</h3>
             <p className="text-[var(--text-app)]/40 text-sm mt-1">Generate a roadmap to start tracking your milestones.</p>
           </div>
-          <button className="flex items-center gap-2 px-4 py-2 bg-orange-500 text-white rounded-lg text-sm font-medium cursor-pointer hover:bg-orange-600 transition">
-            <Plus className="w-4 h-4" />
-            Create Roadmap
-          </button>
+          <div className="flex flex-col gap-2 items-center">
+            <input
+              type="text"
+              placeholder="e.g. Machine Learning"
+              value={topic}
+              onChange={(e) => setTopic(e.target.value)}
+              className="px-3 py-2 bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-lg text-sm text-[var(--text-app)] focus:outline-none focus:border-orange-500 transition-colors w-64"
+            />
+            <button
+              onClick={handleCreateRoadmap}
+              disabled={creatingRoadmap || !topic.trim()}
+              className="flex items-center gap-2 px-4 py-2 bg-orange-500 text-white rounded-lg text-sm font-medium cursor-pointer hover:bg-orange-600 transition disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {creatingRoadmap ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+              Create Roadmap
+            </button>
+          </div>
         </div>
       ) : milestones.length === 0 ? (
         <div className="text-center py-12 text-sm text-[var(--text-app)]/40">
