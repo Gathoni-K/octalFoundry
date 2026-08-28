@@ -10,11 +10,7 @@ import { getTodaysProbes, getConceptMastery } from '../api/probes';
 import type { Probe, ConceptMastery } from '../api/probes'
 import { DailyProbeWidget } from '../components/DailyProbeWidget';
 
-const modules = [
-  { id: 1, lessonName: "Computer Architecture", progress: 65, locked: false },
-  { id: 2, lessonName: "Data Structures", progress: 42, locked: false },
-  { id: 3, lessonName: "Operating Systems", progress: 12, locked: true },
-]
+import { getActiveRoadmap, getMilestones } from '../api/roadmap';
 
 
 
@@ -34,7 +30,35 @@ const Dashboard: React.FC = () => {
   const [concepts, setConcepts] = useState<ConceptMastery[]>([]);
   const [conceptsLoading, setConceptsLoading] = useState(true);
 
+  const [activeModules, setActiveModules] = useState<{id: string, lessonName: string, progress: number, locked: boolean}[]>([]);
+  const [modulesLoading, setModulesLoading] = useState(true);
+
   useEffect(() => {
+    getActiveRoadmap()
+      .then(async (roadmap) => {
+        if (!roadmap) {
+          setActiveModules([]);
+          return;
+        }
+        const milestones = await getMilestones(roadmap.id);
+        const total = milestones.length;
+        const completed = milestones.filter(m => m.progress === 'completed').length;
+        const inProgress = milestones.filter(m => m.progress === 'inProgress').length;
+        
+        let progress = 0;
+        if (total > 0) {
+          progress = Math.round(((completed + (inProgress * 0.5)) / total) * 100);
+        }
+        
+        setActiveModules([{
+          id: roadmap.id,
+          lessonName: roadmap.topic || 'Your Roadmap',
+          progress,
+          locked: false
+        }]);
+      })
+      .catch(() => setActiveModules([]))
+      .finally(() => setModulesLoading(false));
     getTodaysSyncContent()
       .then((items) => {
         setSyncItems(
@@ -153,14 +177,24 @@ const Dashboard: React.FC = () => {
       )}
 
       <section>
-        {modules.length > 0 ? (
+        {modulesLoading ? (
           <>
             <h2 className="text-xl font-semibold mb-6 flex items-center gap-2 text-[var(--text-app)]">
               <span className="w-2 h-6 bg-orange-500 rounded-full"></span>
               Active Modules
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {modules.map((module) => (
+              <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl h-40 animate-pulse" />
+            </div>
+          </>
+        ) : activeModules.length > 0 ? (
+          <>
+            <h2 className="text-xl font-semibold mb-6 flex items-center gap-2 text-[var(--text-app)]">
+              <span className="w-2 h-6 bg-orange-500 rounded-full"></span>
+              Active Modules
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {activeModules.map((module) => (
                 <ModuleCard
                   key={module.id}
                   lessonName={module.lessonName}
