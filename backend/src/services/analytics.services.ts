@@ -3,7 +3,7 @@ import { submissions } from "../db/schema/conceptDiagnosis/submission.js";
 import { problemAttempts } from "../db/schema/conceptDiagnosis/problemAttempts.js";
 import { milestones } from "../db/schema/roadmap/milestones.js";
 import { roadmap } from "../db/schema/roadmap/roadmap.js";
-import { eq, and, gte } from "drizzle-orm";
+import { eq, and, gte, inArray } from "drizzle-orm";
 
 export type GridCell = 0 | 1;
 
@@ -84,9 +84,9 @@ export async function getAnalyticsSummary(userId: string): Promise<AnalyticsSumm
 
     if (roadmapIds.length > 0) {
         const allMilestones = await db
-            .select({ progress: milestones.progress, roadmapId: milestones.roadmapId })
+            .select({ progress: milestones.progress })
             .from(milestones)
-            .where(eq(milestones.roadmapId, roadmapIds[0]));
+            .where(inArray(milestones.roadmapId, roadmapIds));
 
         for (const m of allMilestones) {
             if (m.progress === "completed") completed++;

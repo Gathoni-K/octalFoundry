@@ -27,12 +27,19 @@ function makeMilestoneChain(rows: any[]) {
     };
 }
 
+function daysAgoISO(n: number): string {
+    const d = new Date();
+    d.setDate(d.getDate() - n);
+    d.setHours(12, 0, 0, 0);
+    return d.toISOString();
+}
+
 describe("getAnalyticsSummary", () => {
     beforeEach(() => {
         vi.mocked(db.select).mockReset();
     });
 
-    it("returns zero streak when there are no submissions", async () => {
+    it("returns zero streak and empty mastery when there are no submissions", async () => {
         vi.mocked(db.select)
             .mockReturnValueOnce(makeSelectChain([]) as any)
             .mockReturnValueOnce(makeMilestoneChain([]) as any);
@@ -54,10 +61,10 @@ describe("getAnalyticsSummary", () => {
             )
             .mockReturnValueOnce(
                 makeMilestoneChain([
-                    { progress: "completed", roadmapId: "rm-1" },
-                    { progress: "completed", roadmapId: "rm-1" },
-                    { progress: "inProgress", roadmapId: "rm-1" },
-                    { progress: "notStarted", roadmapId: "rm-1" },
+                    { progress: "completed" },
+                    { progress: "completed" },
+                    { progress: "inProgress" },
+                    { progress: "notStarted" },
                 ]) as any
             );
 
@@ -94,6 +101,78 @@ describe("getAnalyticsSummary", () => {
         const lastRow = result.grid[6];
         const lastCell = lastRow[lastRow.length - 1];
         expect(lastCell).toBe(1);
+    });
+
+    it("counts a multi-day streak correctly when submissions span consecutive days", async () => {
+        const submissions = [
+            { createdAt: daysAgoISO(0) },
+            { createdAt: daysAgoISO(1) },
+            { createdAt: daysAgoISO(2) },
+        ];
+
+        vi.mocked(db.select)
+            .mockReturnValueOnce(makeSelectChain(submissions) as any)
+            .mockReturnValueOnce(makeMilestoneChain([]) as any);
+
+        const result = await getAnalyticsSummary("user-1");
+
+        expect(result.streakDays).toBe(3);
+    });
+
+    it("stops the streak at a gap day and does not count all-time activity as one streak", async () => {
+        const submissions = [
+            { createdAt: daysAgoISO(0) },
+            { createdAt: daysAgoISO(2) },
+        ];
+
+        vi.mocked(db.select)
+            .mockReturnValueOnce(makeSelectChain(submissions) as any)
+            .mockReturnValueOnce(makeMilestoneChain([]) as any);
+
+        const result = await getAnalyticsSummary("user-1");
+
+        expect(result.streakDays).toBe(1);
+    });
+
+    it("aggregates milestones across multiple active roadmaps", async () => {
+        const today = new Date().toISOString();
+
+        vi.mocked(db.select)
+            .mockReturnValueOnce(makeSelectChain([{ createdAt: today }]) as any)
+            .mockReturnValueOnce(
+                makeMilestoneChain([{ id: "rm-1" }, { id: "rm-2" }]) as any
+            )
+            .mockReturnValueOnce(
+                makeMilestoneChain([
+                    { progress: "completed" },
+                    { progress: "completed" },
+                    { progress: "notStarted" },
+                    { progress: "inProgress" },
+                    { progress: "completed" },
+                ]) as any
+            );
+
+        const result = await getAnalyticsSummary("user-1");
+
+        expect(result.mastery.totalMilestones).toBe(5);
+        expect(result.mastery.completed).toBe(3);
+        expect(result.mastery.inProgress).toBe(1);
+        expect(result.mastery.notStarted).toBe(1);
+        expect(result.mastery.completionPercent).toBe(60);
+    });
+
+    it("returns zero mastery gracefully when user has no active roadmaps", async () => {
+        vi.mocked(db.select)
+            .mockReturnValueOnce(makeSelectChain([]) as any)
+            .mockReturnValueOnce(makeMilestoneChain([]) as any);
+
+        const result = await getAnalyticsSummary("user-1");
+
+        expect(result.mastery.totalMilestones).toBe(0);
+        expect(result.mastery.completed).toBe(0);
+        expect(result.mastery.inProgress).toBe(0);
+        expect(result.mastery.notStarted).toBe(0);
+        expect(result.mastery.completionPercent).toBe(0);
     });
 
     it("forwards db errors without swallowing them", async () => {
