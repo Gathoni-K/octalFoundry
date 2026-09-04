@@ -24,6 +24,5 @@ export const reviewComments = pgTable("review_comments", {
             WHERE submissions.id = ${t.submissionId} AND problem_attempts.user_id = auth.uid()
         )`,
     }),
-    // Known gap: no student insert/update/delete policies — deferred to the
-    // AI write-back service pass.
+
 ]).enableRLS();
