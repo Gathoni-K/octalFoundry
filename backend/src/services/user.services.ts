@@ -21,7 +21,7 @@ export const getUserById = async (id: string) => {
 
 export const updateUser = async (id: string, data: Partial<typeof users.$inferInsert>) => {
     const result = await db.update(users)
-    .set({...data, updated_at: new Date().toISOString() })
+    .set({...data, updatedAt: new Date().toISOString() })
     .where(eq(users.id, id))
     .returning();
 

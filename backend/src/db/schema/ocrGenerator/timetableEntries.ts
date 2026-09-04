@@ -20,7 +20,6 @@ export const timetableEntries = pgTable("timetable_entries", {
     unitName: text("unit_name").notNull(),
     location: text("location"),
     instructor: text("instructor"),
-    matchConfidence: certaintyEnum("match_confidence"),
     matchStatus: matchStatusEnum("match_status").notNull().default("unmatched"),
     roadmapId: uuid("roadmap_id").references(() => roadmap.id, { onDelete: "set null" }), 
     moduleType: moduleTypeEnum("module_type").notNull(),
