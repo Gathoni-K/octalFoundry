@@ -53,8 +53,7 @@ export const createUser = async (req: Request, res: Response, next: NextFunction
             return res.status(404).json({ error: "User not found" });
         }
         
-        const { password_hash, ...safeResult } = result;
-        return res.status(200).json(safeResult);
+        return res.status(200).json(result);
     } catch (error) {
         next(error);
     }
