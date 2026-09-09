@@ -103,7 +103,7 @@ describe("submitForRouting", () => {
             existingAttempt: [],
             newAttempt: [{ id: "attempt-2" }],
             existingCount: 0,
-            newSubmission: [{ id: "sub-2", route: "unparseable" }],
+            newSubmission: [{ id: "sub-2", route: "processing" }],
         });
         vi.mocked(db.transaction).mockImplementationOnce(async (cb: any) => cb(tx));
 
@@ -126,7 +126,7 @@ describe("submitForRouting", () => {
             existingAttempt: [],
             newAttempt: [{ id: "attempt-2" }],
             existingCount: 0,
-            newSubmission: [{ id: "sub-2", route: "unparseable" }],
+            newSubmission: [{ id: "sub-2", route: "processing" }],
         });
         vi.mocked(db.transaction).mockImplementationOnce(async (cb: any) => cb(tx));
 

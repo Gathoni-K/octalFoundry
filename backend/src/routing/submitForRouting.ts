@@ -133,7 +133,7 @@ export async function submitForRouting(input: SubmitInput): Promise<SubmitResult
                         content: null,
                         submissionType: "math",
                         language: null,
-                        route: "unparseable", // temporary placeholder
+                        route: "processing", // temporary placeholder
                     })
                     .returning();
 

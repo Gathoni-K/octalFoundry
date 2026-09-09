@@ -6,7 +6,7 @@ export type SupportedLanguage =
 
 export type SubmissionRoute =
     | "syntax_error" | "runtime_error" | "correct"
-    | "needs_diagnosis" | "unparseable";
+    | "needs_diagnosis" | "unparseable" | "processing";
 
 export interface SubmitCodePayload {
     submissionType: "code";
