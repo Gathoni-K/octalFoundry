@@ -100,4 +100,26 @@ export async function getMilestonesHandler(
     } catch (err) {
         next(err);
     }
+}
+
+export async function retryRoadmapHandler(
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction
+): Promise<void> {
+    const parsed = roadmapParamsSchema.safeParse(req.params);
+    if (!parsed.success) {
+        next(new ValidationError("Invalid roadmap id"));
+        return;
+    }
+
+    const userId = req.user!.id;
+
+    try {
+        const { retryRoadmap } = await import("../features/ai/roadmap/createRoadmap.js");
+        const roadmapId = await retryRoadmap(userId, parsed.data.roadmapId);
+        res.status(200).json({ roadmapId });
+    } catch (err) {
+        next(err);
+    }
 }

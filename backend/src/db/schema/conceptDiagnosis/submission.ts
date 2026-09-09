@@ -8,7 +8,7 @@ export const languageEnum = pgEnum("language", [
     "javascript", "typescript", "python", "java", "php", "c", "cpp", "csharp",
 ]);
 export const routeEnum = pgEnum("route", [
-    "syntax_error", "runtime_error", "correct", "needs_diagnosis", "unparseable",
+    "syntax_error", "runtime_error", "correct", "needs_diagnosis", "unparseable", "processing"
 ]);
 
 export const submissions = pgTable("submissions", {

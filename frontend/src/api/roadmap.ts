@@ -50,3 +50,7 @@ export async function setPaceCheckpoint(roadmapId: string, checkpointMilestoneId
 export async function createRoadmap(topic: string): Promise<{ roadmapId: string }> {
     return apiClient.post<{ roadmapId: string }>("/api/roadmap/roadmaps", { topic });
 }
+
+export async function retryRoadmap(roadmapId: string): Promise<{ roadmapId: string }> {
+    return apiClient.post<{ roadmapId: string }>(`/api/roadmap/roadmaps/${roadmapId}/retry`);
+}
