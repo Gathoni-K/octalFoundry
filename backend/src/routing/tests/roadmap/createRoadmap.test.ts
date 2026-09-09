@@ -12,6 +12,7 @@ vi.mock("../../../db/client.js", () => ({
     db: {
         insert: vi.fn(),
         update: vi.fn(),
+        select: vi.fn(),
     },
     }));
 
@@ -166,5 +167,95 @@ vi.mock("../../../db/client.js", () => ({
 
         // only the roadmap insert happened — milestones insert never ran
         expect(vi.mocked(db.insert)).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("retryRoadmap", () => {
+    beforeEach(() => {
+        vi.mocked(generateObject).mockReset();
+        vi.mocked(db.insert).mockReset();
+        vi.mocked(db.update).mockReset();
+        vi.mocked(db.select).mockReset();
+    });
+
+    const mockSelectChain = (rows: any[]) => ({
+        from: vi.fn().mockReturnValue({
+            where: vi.fn().mockResolvedValue(rows)
+        })
+    });
+
+    it("successfully retries a failed roadmap", async () => {
+        const { retryRoadmap } = await import("../../../features/ai/roadmap/createRoadmap.js");
+        const fakeRoadmap = { id: "roadmap-1", userId: "user-1", status: "failed", topic: "Some Topic" };
+        vi.mocked(db.select).mockReturnValue(mockSelectChain([fakeRoadmap]) as any);
+
+        vi.mocked(db.insert)
+            .mockReturnValueOnce(fakeInsertChain([
+                { id: "m1", order: 1 },
+            ]) as any)
+            .mockReturnValueOnce(fakeInsertChain([]) as any);
+        
+        const updateChainGenerating = fakeUpdateChain();
+        const updateChainActive = fakeUpdateChain();
+        vi.mocked(db.update)
+            .mockReturnValueOnce(updateChainGenerating as any)
+            .mockReturnValueOnce(updateChainActive as any);
+        
+        vi.mocked(generateObject).mockResolvedValueOnce({
+            object: { milestones: [{ title: "Step 1", description: "d", order: 1, dependsOnOrder: [] }] },
+        } as any);
+
+        const roadmapId = await retryRoadmap("user-1", "roadmap-1");
+        expect(roadmapId).toBe("roadmap-1");
+        expect(updateChainGenerating.set).toHaveBeenCalledWith(
+            expect.objectContaining({ status: "generating" })
+        );
+        expect(updateChainActive.set).toHaveBeenCalledWith(
+            expect.objectContaining({ status: "active" })
+        );
+    });
+
+    it("rejects retry if roadmap is not in failed state", async () => {
+        const { retryRoadmap } = await import("../../../features/ai/roadmap/createRoadmap.js");
+        const fakeRoadmap = { id: "roadmap-1", userId: "user-1", status: "active", topic: "Some Topic" };
+        vi.mocked(db.select).mockReturnValue(mockSelectChain([fakeRoadmap]) as any);
+
+        await expect(retryRoadmap("user-1", "roadmap-1")).rejects.toMatchObject({
+            code: "INVALID_STATE"
+        });
+    });
+
+    it("rejects retry by a non-owning user", async () => {
+        const { retryRoadmap } = await import("../../../features/ai/roadmap/createRoadmap.js");
+        const fakeRoadmap = { id: "roadmap-1", userId: "user-2", status: "failed", topic: "Some Topic" };
+        vi.mocked(db.select).mockReturnValue(mockSelectChain([fakeRoadmap]) as any);
+
+        await expect(retryRoadmap("user-1", "roadmap-1")).rejects.toMatchObject({
+            code: "FORBIDDEN"
+        });
+    });
+
+    it("fails again and updates status consistently", async () => {
+        const { retryRoadmap } = await import("../../../features/ai/roadmap/createRoadmap.js");
+        const fakeRoadmap = { id: "roadmap-1", userId: "user-1", status: "failed", topic: "Some Topic" };
+        vi.mocked(db.select).mockReturnValue(mockSelectChain([fakeRoadmap]) as any);
+        
+        const updateChainGenerating = fakeUpdateChain();
+        const updateChainFailed = fakeUpdateChain();
+        vi.mocked(db.update)
+            .mockReturnValueOnce(updateChainGenerating as any)
+            .mockReturnValueOnce(updateChainFailed as any);
+        
+        vi.mocked(generateObject).mockRejectedValueOnce(
+            new NoObjectGeneratedError({ message: "bad shape" } as any)
+        );
+
+        await expect(retryRoadmap("user-1", "roadmap-1")).rejects.toMatchObject({
+            code: "AI_PROVIDER_ERROR",
+        });
+
+        expect(updateChainFailed.set).toHaveBeenCalledWith(
+            expect.objectContaining({ status: "failed" })
+        );
     });
 });
