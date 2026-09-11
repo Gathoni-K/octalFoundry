@@ -9,10 +9,7 @@ import { getTodaysSyncContent } from '../api/syncContent';
 import { getTodaysProbes, getConceptMastery } from '../api/probes';
 import type { Probe, ConceptMastery } from '../api/probes'
 import { DailyProbeWidget } from '../components/DailyProbeWidget';
-
 import { getActiveRoadmap, getMilestones } from '../api/roadmap';
-
-
 
 interface SyncWidgetItem {
   id: number;
@@ -22,18 +19,19 @@ interface SyncWidgetItem {
 }
 
 const Dashboard: React.FC = () => {
-  const { mode } = useModeStore();
+  const { mode, initMode } = useModeStore();
   const [syncItems, setSyncItems] = useState<SyncWidgetItem[]>([]);
+  const [syncWindow, setSyncWindow] = useState<'midweek' | 'weekend' | null>(null);
   const [syncLoading, setSyncLoading] = useState(true);
   const [probes, setProbes] = useState<Probe[]>([]);
   const [probesLoading, setProbesLoading] = useState(true);
   const [concepts, setConcepts] = useState<ConceptMastery[]>([]);
   const [conceptsLoading, setConceptsLoading] = useState(true);
-
   const [activeModules, setActiveModules] = useState<{id: string, lessonName: string, progress: number, locked: boolean}[]>([]);
   const [modulesLoading, setModulesLoading] = useState(true);
 
   useEffect(() => {
+    initMode();
     getActiveRoadmap()
       .then(async (roadmap) => {
         if (!roadmap) {
@@ -44,12 +42,10 @@ const Dashboard: React.FC = () => {
         const total = milestones.length;
         const completed = milestones.filter(m => m.progress === 'completed').length;
         const inProgress = milestones.filter(m => m.progress === 'inProgress').length;
-        
         let progress = 0;
         if (total > 0) {
           progress = Math.round(((completed + (inProgress * 0.5)) / total) * 100);
         }
-        
         setActiveModules([{
           id: roadmap.id,
           lessonName: roadmap.topic || 'Your Roadmap',
@@ -59,8 +55,10 @@ const Dashboard: React.FC = () => {
       })
       .catch(() => setActiveModules([]))
       .finally(() => setModulesLoading(false));
+
     getTodaysSyncContent()
       .then((items) => {
+        if (items.length > 0) setSyncWindow(items[0].window);
         setSyncItems(
           items.map((item, idx) => ({
             id: idx + 1,
@@ -113,12 +111,22 @@ const Dashboard: React.FC = () => {
           </h2>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2">
-              <WeekendSprintCard
-                tag="Weekend Sprints"
-                title="Deep Dive: Advanced Thermodynamics"
-                description="Structured 4-hour high-intensity module synthesized from OCR lecture notes. No distractions."
-                ctaLabel="Prepare Setup"
-              />
+              {syncLoading ? (
+                <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 animate-pulse h-64" />
+              ) : syncItems.length > 0 && syncWindow === 'weekend' ? (
+                <WeekendSprintCard
+                  tag="Weekend Foundry Sprint"
+                  title={syncItems[0].label}
+                  description="Structured deep-dive for your hardest milestone. No distractions."
+                  ctaLabel="Begin Sprint"
+                />
+              ) : syncItems.length > 0 && syncWindow === 'midweek' ? (
+                <MidWeekSyncWidget items={syncItems} />
+              ) : (
+                <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 text-center text-sm text-[var(--text-app)]/40">
+                  No sync items for today — check back tomorrow.
+                </div>
+              )}
             </div>
             {conceptsLoading ? (
               <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 animate-pulse h-48" />
@@ -129,28 +137,15 @@ const Dashboard: React.FC = () => {
                 No active concepts to diagnose right now. Great job!
               </div>
             )}
-            <div className="lg:col-span-2">
-              {syncLoading ? (
-                <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 animate-pulse h-32" />
-              ) : syncItems.length > 0 ? (
-                <MidWeekSyncWidget items={syncItems} />
-              ) : (
-                <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 text-center text-sm text-[var(--text-app)]/40">
-                  No sync items for today — check back tomorrow.
-                </div>
-              )}
-            </div>
-            
-            {/* Daily Probes */}
             {probesLoading ? (
-            <div className="lg:col-span-1 bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 animate-pulse h-32" />
+              <div className="lg:col-span-1 bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 animate-pulse h-32" />
             ) : probes.length > 0 ? (
               <div className="lg:col-span-1 space-y-4">
                 {probes.map(probe => (
-                  <DailyProbeWidget 
-                    key={probe.id} 
-                    probe={probe} 
-                    onUpdate={(updated) => setProbes(probes.map(p => p.id === updated.id ? updated : p))} 
+                  <DailyProbeWidget
+                    key={probe.id}
+                    probe={probe}
+                    onUpdate={(updated) => setProbes(probes.map(p => p.id === updated.id ? updated : p))}
                   />
                 ))}
               </div>

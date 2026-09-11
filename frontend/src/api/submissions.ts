@@ -41,3 +41,15 @@ export async function submitSubmission(
 export async function abandonProblemAttempt(problemAttemptId: string): Promise<void> {
     return apiClient.patch(`/api/submission/problem-attempts/${problemAttemptId}/abandon`);
 }
+
+export interface ConfirmMathStepPayload {
+    content?: string;
+    confidence?: "low" | "medium" | "high";
+}
+
+export async function confirmMathSubmissionStep(
+    stepId: string,
+    payload: ConfirmMathStepPayload
+): Promise<void> {
+    return apiClient.patch(`/api/submission/math-submission-steps/${stepId}/confirm`, payload);
+}

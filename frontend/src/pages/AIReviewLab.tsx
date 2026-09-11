@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
+import { supabase } from '../lib/supabaseClient'
 import { Upload, Code2, Lightbulb, ChevronRight, Send, Paperclip, RefreshCw, CheckCircle2, XCircle, AlertTriangle, Loader2 } from 'lucide-react'
 import { Light as SyntaxHighlighter } from 'react-syntax-highlighter'
 import { atomOneDark } from 'react-syntax-highlighter/dist/esm/styles/hljs'
@@ -43,6 +44,63 @@ function AIReviewLab() {
   const [activeTab, setActiveTab] = useState<Tab>('review')
   const [chatInput, setChatInput] = useState('')
   const [chatMessages, setChatMessages] = useState<{ role: 'user' | 'ai', text: string }[]>([])
+
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    if (!file.type.startsWith("image/")) {
+      setError("Only image files are supported for Math proofs right now.")
+      return
+    }
+
+    if (!problemStatement.trim() || !expectedAnswer.trim()) {
+      setError("Please fill out Problem Statement and Expected Answer before uploading.")
+      return
+    }
+
+    setSubmitting(true)
+    setError(null)
+    setResult(null)
+    setDiagnosisResult(null)
+    setDiagnosisError(null)
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) throw new Error("You must be logged in to upload.")
+
+      const filePath = `${session.user.id}/${crypto.randomUUID()}-${file.name}`
+      
+      const { error: uploadError } = await supabase.storage
+        .from("math-submissions")
+        .upload(filePath, file)
+
+      if (uploadError) throw new Error(uploadError.message)
+
+      const res = await submitSubmission({
+        submissionType: 'math',
+        sourceImagePath: filePath,
+        problemStatement,
+        expectedAnswer,
+      })
+      setResult(res)
+      setIsEditing(false)
+      if (res.route === 'needs_diagnosis') {
+        setDiagnosing(true)
+        createDiagnosis(res.submissionId, res.problemAttemptId)
+          .then(setDiagnosisResult)
+          .catch(() => setDiagnosisError('The deeper explanation could not be generated right now — try again later.'))
+          .finally(() => setDiagnosing(false))
+      }
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Submission failed.')
+    } finally {
+      setSubmitting(false)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
 
   const handleSubmit = async () => {
     if (!code.trim() || !problemStatement.trim() || !expectedAnswer.trim()) return
@@ -96,7 +154,7 @@ function AIReviewLab() {
     setChatMessages(prev => [
       ...prev,
       { role: 'user', text: question },
-      { role: 'ai', text: 'The AI mentor is not yet connected â€” chat will be live soon.' },
+      { role: 'ai', text: 'The AI mentor is not yet connected 2014 this feature is coming soon.' },
     ])
   }
 
@@ -111,8 +169,13 @@ function AIReviewLab() {
           <p className="text-xs text-[var(--text-app)]/40 mt-0.5">Submit your code for AI-powered feedback</p>
         </div>
         <div className="flex items-center gap-3">
-          <button className="flex items-center gap-2 px-4 py-2 border border-[var(--nav-border)] rounded-xl text-sm font-medium text-[var(--text-app)] hover:border-primary/50 transition-colors">
-            <Upload size={15} />
+          <input type="file" ref={fileInputRef} hidden accept="image/*" onChange={handleFileUpload} />
+          <button 
+            onClick={() => fileInputRef.current?.click()}
+            disabled={submitting}
+            className="flex items-center gap-2 px-4 py-2 border border-[var(--nav-border)] rounded-xl text-sm font-medium text-[var(--text-app)] hover:border-primary/50 transition-colors disabled:opacity-50"
+          >
+            {submitting ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
             Upload Proof
           </button>
         </div>
