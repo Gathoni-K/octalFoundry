@@ -29,7 +29,6 @@ describe("createTimetableHandler", () => {
   });
 
   it("returns 201 with the result on success", async () => {
-    it("returns 201 with the result on success", async () => {
     vi.mocked(createTimetable).mockResolvedValueOnce({
       timetableId: "tt-1",
       entries: [
@@ -38,16 +37,6 @@ describe("createTimetableHandler", () => {
         { id: "e3", dayOfWeek: "wednesday", startTime: "10:00", endTime: "12:00", unitName: "Physics", location: null, instructor: null, moduleType: "lab", certainty: "low", confirmed: false },
       ],
     });
-
-    const req = { body: { sourceImagePath: "user-1/img.jpg" }, user: { id: "user-1" } } as unknown as AuthenticatedRequest;
-    const res = mockRes();
-    const next = vi.fn() as NextFunction;
-
-    await createTimetableHandler(req, res, next);
-
-    expect(res.status).toHaveBeenCalledWith(201);
-    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ timetableId: "tt-1" }));
-});
 
     const req = { body: { sourceImagePath: "user-1/img.jpg" }, user: { id: "user-1" } } as unknown as AuthenticatedRequest;
     const res = mockRes();

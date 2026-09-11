@@ -1,4 +1,5 @@
-import { apiClient, ApiError } from "../../lib/apiClient";
+import { ApiError } from "../../lib/apiClient";
+import { confirmTimetableEntry } from "../../api/timetable";
 import { useModuleStore } from "../../store/StoreGlobleState";
 import type {  DayOfWeek } from "../../store/StoreGlobleState"
 
@@ -15,7 +16,7 @@ export const confirmModule = async (entryId: string, corrections?: ConfirmModule
     const { updateModule } = useModuleStore.getState();
 
     try {
-        await apiClient.patch(`/timetable-entries/${entryId}/confirm`, corrections ?? {});
+        await confirmTimetableEntry(entryId, corrections ?? {});
         updateModule(entryId, { ...corrections, confirmed: true });
     } catch (err) {
         if (err instanceof ApiError) {

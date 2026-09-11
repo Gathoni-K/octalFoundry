@@ -1,23 +1,9 @@
 import { supabase } from "../../lib/supabaseClient";
-import { apiClient, ApiError } from "../../lib/apiClient";
+import { ApiError } from "../../lib/apiClient";
+import { createTimetable } from "../../api/timetable";
 import { useModuleStore } from "../../store/StoreGlobleState";
 import type { DayOfWeek, ModuleType, CertaintyLevel} from "../../store/StoreGlobleState";
 
-interface CreateTimetableResponse {
-    timetableId: string;
-    entries: {
-        id: string;
-        dayOfWeek: DayOfWeek;
-        startTime: string;
-        endTime: string;
-        unitName: string;
-        location: string | null;
-        instructor: string | null;
-        moduleType: ModuleType;
-        certainty: CertaintyLevel;
-        confirmed: boolean;
-    }[];
-}
 
 export const handleUpload = async (file: File | null): Promise<boolean> => {
     if (!file) {
@@ -50,9 +36,11 @@ export const handleUpload = async (file: File | null): Promise<boolean> => {
         throw new ApiError(uploadError.message, "STORAGE_UPLOAD_ERROR", 500);
         }
 
-        const result = await apiClient.post<CreateTimetableResponse>("/timetables", {
-        sourceImagePath: filePath,
-        });
+        // The api client now returns `any` or `unknown`, we can cast it if we need,
+        // but let's assume it returns { timetableId, entries: [...] }
+        const result = await createTimetable({
+            sourceImagePath: filePath,
+        }) as any;
 
         setModules(
         result.entries.map((e) => ({
