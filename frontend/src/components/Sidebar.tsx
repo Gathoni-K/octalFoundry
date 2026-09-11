@@ -10,7 +10,7 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   }`
 
 const Sidebar = () => {
-  const { mode, toggleMode } = useModeStore()
+  const { mode } = useModeStore()
 
   return (
     <div className="w-64 bg-[var(--card-bg)] text-[var(--text-app)] p-6 flex flex-col border-r border-[var(--nav-border)] transition-colors duration-300 h-full overflow-y-auto">
@@ -49,8 +49,7 @@ const Sidebar = () => {
           <span>Settings</span>
         </div>
         <div
-          onClick={toggleMode}
-          className="flex items-center gap-3 cursor-pointer transition-all hover:opacity-100 opacity-80 hover:text-primary"
+          className="flex items-center gap-3 opacity-80"
         >
           <CalendarCheck size={16} />
           <div className="flex bg-[var(--bg-app)] border border-[var(--nav-border)] rounded-full p-0.5 text-[10px] font-bold">

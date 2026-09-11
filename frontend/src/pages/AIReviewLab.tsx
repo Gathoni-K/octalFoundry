@@ -154,7 +154,7 @@ function AIReviewLab() {
     setChatMessages(prev => [
       ...prev,
       { role: 'user', text: question },
-      { role: 'ai', text: 'The AI mentor is not yet connected â€” chat will be live soon.' },
+      { role: 'ai', text: 'The AI mentor is not yet connected 2014 this feature is coming soon.' },
     ])
   }
 

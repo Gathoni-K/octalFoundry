@@ -69,9 +69,9 @@ describe("createTimetable", () => {
     const result = await createTimetable("user-1", "https://example.com/image.jpg");
 
     expect(result.entries).toEqual([
-    { id: "e1", certainty: "high", confirmed: true },
-    { id: "e2", certainty: "medium", confirmed: false },
-    { id: "e3", certainty: "low", confirmed: false },
+    { id: "e1", dayOfWeek: "monday", startTime: "09:00", endTime: "11:00", unitName: "Calculus II", location: "B4", instructor: null, moduleType: "lecture", certainty: "high", confirmed: true },
+    { id: "e2", dayOfWeek: "tuesday", startTime: "13:00", endTime: "15:00", unitName: "Linear Algebra", location: null, instructor: null, moduleType: "lecture", certainty: "medium", confirmed: false },
+    { id: "e3", dayOfWeek: "wednesday", startTime: "10:00", endTime: "12:00", unitName: "Physics", location: null, instructor: null, moduleType: "lab", certainty: "low", confirmed: false },
     ]);
 });
 

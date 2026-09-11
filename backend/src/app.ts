@@ -12,6 +12,7 @@ import probeRouter from "./routes/probeRoutes.js";
 import paceCheckpointRouter from "./routes/paceCheckpointRoutes.js";
 import analyticsRouter from "./routes/analyticsRoutes.js";
 import usersRouter from "./routes/users.routes.js";
+import calendarRouter from "./routes/calendarRoutes.js";
 
 export function createApp(): Express {
     const app = express();
@@ -33,6 +34,7 @@ export function createApp(): Express {
     app.use("/api/pace-checkpoint", paceCheckpointRouter);
     app.use("/api/analytics", analyticsRouter);
     app.use("/api/users", usersRouter);
+    app.use("/api/calendar", calendarRouter);
 
     app.use(errorHandler);
 

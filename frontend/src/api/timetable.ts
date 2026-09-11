@@ -17,6 +17,22 @@ export interface TimetableImageUrlResponse {
     expiresIn: number;
 }
 
+export interface TodayEntry {
+    id: string;
+    dayOfWeek: string;
+    startTime: string;
+    endTime: string;
+    unitName: string;
+    location: string | null;
+    instructor: string | null;
+    moduleType: "lecture" | "lab" | "seminar" | "other";
+}
+
+export interface TodaysTimetableResponse {
+    day: string;
+    entries: TodayEntry[];
+}
+
 export async function createTimetable(
     payload: CreateTimetablePayload
 ): Promise<unknown> {
@@ -34,4 +50,8 @@ export async function getTimetableImageUrl(
     id: string
 ): Promise<TimetableImageUrlResponse> {
     return apiClient.get<TimetableImageUrlResponse>(`/api/timetable/timetables/${id}/image-url`);
+}
+
+export async function getTodaysTimetable(): Promise<TodaysTimetableResponse> {
+    return apiClient.get<TodaysTimetableResponse>("/api/timetable/today");
 }
