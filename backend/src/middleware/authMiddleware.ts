@@ -45,7 +45,11 @@ const { payload } = await jwtVerify(token, secretKey);
     req.user = {
     id: payload.sub,
     email: typeof payload.email === 'string' ? payload.email : undefined,
-    role: (typeof payload.role === 'string' ? payload.role : 'student') as 'student' | 'admin' | 'publicViewer',
+    role: (
+        (typeof payload.app_metadata === 'object' && payload.app_metadata !== null && 'role' in payload.app_metadata ? (payload.app_metadata as any).role : undefined)
+        || (typeof payload.user_metadata === 'object' && payload.user_metadata !== null && 'role' in payload.user_metadata ? (payload.user_metadata as any).role : undefined)
+        || 'student'
+    ) as 'student' | 'admin' | 'publicViewer',
     };
 
         next();

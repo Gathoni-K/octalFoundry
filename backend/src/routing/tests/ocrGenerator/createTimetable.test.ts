@@ -55,6 +55,8 @@ describe("createTimetable", () => {
         { id: "e2", dayOfWeek: "tuesday", startTime: "13:00", endTime: "15:00", unitName: "Linear Algebra", location: null, instructor: null, moduleType: "lecture", certainty: "medium", confirmed: false },
         { id: "e3", dayOfWeek: "wednesday", startTime: "10:00", endTime: "12:00", unitName: "Physics", location: null, instructor: null, moduleType: "lab", certainty: "low", confirmed: false },
     ]) as any);
+    
+    vi.mocked(db.update).mockReturnValue(updateChain() as any);
 
     vi.mocked(extractTimetable).mockResolvedValueOnce({
     entries: [
