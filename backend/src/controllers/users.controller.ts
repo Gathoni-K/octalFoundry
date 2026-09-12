@@ -7,6 +7,18 @@ import { z } from 'zod';
 const uuidSchema = z.string().uuid();
 const emailSchema = z.string().email();
 
+import { AuthenticatedRequest } from '../middleware/authMiddleware.js';
+
+export const getMe = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+        const userId = req.user!.id;
+        const result = await service.getUserById(userId);
+        res.status(200).json(result);
+    } catch (error) {
+        next(error);
+    }
+}
+
 export const getAllUsers = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const result = await service.getAllUsers();

@@ -1,10 +1,14 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, Link } from 'react-router-dom';
 import { Sun, Moon, LayoutDashboard, Calendar, Target, BarChart3, GraduationCap, User } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
+import { useAuth } from '../contexts/AuthContext';
 
 const Navbar: React.FC = () => {
   const { theme, toggleTheme } = useTheme();
+  const { userProfile } = useAuth();
+  
+  const displayName = userProfile?.displayName || userProfile?.email?.split('@')[0] || 'Student';
 
   return (
     <nav className="sticky top-0 z-50 w-full bg-[var(--nav-bg)] backdrop-blur-md border-b border-[var(--nav-border)] px-6 py-4 flex items-center justify-between">
@@ -39,13 +43,7 @@ const Navbar: React.FC = () => {
           <Target size={18} />
           Focus
         </NavLink>
-        <NavLink 
-          to="/analytics" 
-          className={({ isActive }) => `flex items-center gap-2 text-sm font-medium transition-colors hover:text-primary ${isActive ? 'text-primary' : 'text-[var(--text-app)]/70'}`}
-        >
-          <BarChart3 size={18} />
-          Analytics
-        </NavLink>
+
         <NavLink 
           to="/learning" 
           className={({ isActive }) => `flex items-center gap-2 text-sm font-medium transition-colors hover:text-primary ${isActive ? 'text-primary' : 'text-[var(--text-app)]/70'}`}
@@ -66,15 +64,15 @@ const Navbar: React.FC = () => {
         
         <div className="h-8 w-[1px] bg-[var(--nav-border)] mx-2"></div>
         
-        <div className="flex items-center gap-3 pl-2">
+        <Link to="/analytics" className="flex items-center gap-3 pl-2 cursor-pointer hover:opacity-80 transition-opacity">
           <div className="flex flex-col items-end hidden sm:flex">
-            <span className="text-sm font-semibold text-[var(--text-app)]">Alex Johnson</span>
+            <span className="text-sm font-semibold text-[var(--text-app)]">{displayName}</span>
             <span className="text-xs text-[var(--text-app)]/50">Pro Student</span>
           </div>
           <div className="w-10 h-10 rounded-full bg-tertiary/10 border border-tertiary/20 flex items-center justify-center overflow-hidden">
             <User className="text-tertiary w-6 h-6" />
           </div>
-        </div>
+        </Link>
       </div>
     </nav>
   );
