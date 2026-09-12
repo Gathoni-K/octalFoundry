@@ -26,8 +26,11 @@ function AppLayout({ children }: { children: React.ReactNode }) {
   );
 }
 
+import { AuthProvider } from "./contexts/AuthContext";
+
 export default function App() {
   return (
+    <AuthProvider>
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
@@ -86,5 +89,6 @@ export default function App() {
         />
       </Routes>
     </BrowserRouter>
+    </AuthProvider>
   );
 }

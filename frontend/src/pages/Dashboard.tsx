@@ -11,6 +11,8 @@ import type { Probe, ConceptMastery } from '../api/probes'
 import { DailyProbeWidget } from '../components/DailyProbeWidget';
 import { getActiveRoadmap, getMilestones } from '../api/roadmap';
 
+import { useAuth } from '../contexts/AuthContext';
+
 interface SyncWidgetItem {
   id: number;
   label: string;
@@ -20,6 +22,9 @@ interface SyncWidgetItem {
 
 const Dashboard: React.FC = () => {
   const { mode, initMode } = useModeStore();
+  const { userProfile } = useAuth();
+  
+  const displayName = userProfile?.displayName || userProfile?.email?.split('@')[0] || 'Student';
   const [syncItems, setSyncItems] = useState<SyncWidgetItem[]>([]);
   const [syncWindow, setSyncWindow] = useState<'midweek' | 'weekend' | null>(null);
   const [syncLoading, setSyncLoading] = useState(true);
@@ -87,7 +92,7 @@ const Dashboard: React.FC = () => {
       <header>
         <h1 className="text-3xl font-bold text-[var(--text-app)] flex items-center gap-3">
           {mode === 'Holiday' && <Home size={28} className="text-tertiary" />}
-          {mode === 'Holiday' ? 'Working from home, Alex!' : 'Welcome back, Alex!'}
+          {mode === 'Holiday' ? `Working from home, ${displayName}!` : `Welcome back, ${displayName}!`}
         </h1>
         <p className="text-[var(--text-app)]/60 mt-2">
           {mode === 'Holiday'
@@ -205,7 +210,7 @@ const Dashboard: React.FC = () => {
               <BookOpen className="w-8 h-8 text-gray-400" />
             </div>
             <div className="text-center">
-              <h3 className="text-lg font-semibold text-gray-700">Hey Alex, want to hit that project?</h3>
+              <h3 className="text-lg font-semibold text-gray-700">Hey {displayName}, want to hit that project?</h3>
               <p className="text-gray-400 text-sm mt-1">Your modules will show up here once you're enrolled.</p>
             </div>
             <button className="flex items-center gap-2 px-4 py-2 bg-orange-500 text-white rounded-lg text-sm font-medium cursor-pointer hover:bg-orange-600 transition">
