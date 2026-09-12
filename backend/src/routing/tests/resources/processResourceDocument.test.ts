@@ -46,7 +46,7 @@ vi.mock("pdf-parse", () => ({
 }));
 
 // Mock pdf-parse directly
-import pdf from "pdf-parse";
+import * as pdfModule from "pdf-parse";
 
 describe("processResourceDocument", () => {
     const mockUserId = "user-123";
@@ -161,7 +161,7 @@ describe("processResourceDocument", () => {
             error: null,
         });
 
-        vi.mocked(pdf).mockResolvedValueOnce({ text: "Extracted PDF content" } as any);
+        vi.mocked((pdfModule as any).default).mockResolvedValueOnce({ text: "Extracted PDF content" } as any);
 
         vi.mocked(embedMany).mockResolvedValueOnce({
             embeddings: [Array(768).fill(0.1)],
@@ -171,6 +171,6 @@ describe("processResourceDocument", () => {
         const resultId = await processResourceDocument(mockUserId, "Test PDF", "test.pdf");
 
         expect(resultId).toBe(mockDocumentId);
-        expect(pdf).toHaveBeenCalledTimes(1);
+        expect((pdfModule as any).default).toHaveBeenCalledTimes(1);
     });
 });

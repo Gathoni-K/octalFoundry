@@ -13,7 +13,6 @@ import Signup from "./pages/Signup";
 import AuthCallback from "./pages/AuthCallback";
 // import AIReviewLab from "./pages/AIReviewLab";
 import "./App.css";
-import ChatWindow from "./components/ChatWindow";
 
 function AppLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -23,7 +22,6 @@ function AppLayout({ children }: { children: React.ReactNode }) {
         <Sidebar />
         <div className="content">{children}</div>
       </div>
-      <ChatWindow />
     </div>
   );
 }
