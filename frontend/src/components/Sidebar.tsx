@@ -33,10 +33,6 @@ const Sidebar = () => {
           <Target size={18} />
           Focus Sessions
         </NavLink>
-        <NavLink to="/analytics" className={navLinkClass}>
-          <BarChart3 size={18} />
-          Analytics
-        </NavLink>
       </nav>
 
       <button className="mt-10 p-3 bg-tertiary text-white rounded-xl font-bold transition-all hover:translate-y-[-2px] hover:shadow-lg hover:shadow-tertiary/20 active:scale-95">
