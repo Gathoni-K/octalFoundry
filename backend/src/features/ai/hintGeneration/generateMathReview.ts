@@ -1,6 +1,8 @@
 import { generateObject, NoObjectGeneratedError } from "ai";
 import { mathReviewSchema, type MathReviewGeneration } from "./mathReviewSchema.js";
 import { AIProviderError } from "../../../middleware/errorHandler.js";
+import { models } from "../../../lib/ai/modelConfig.js";
+import { withRetry } from "../../../lib/ai/withRetry.js";
 
 export async function generateMathReview(
     steps: Array<{ stepNumber: number; content: string }>
@@ -10,8 +12,8 @@ export async function generateMathReview(
         .join("\n");
 
     try {
-        const { object } = await generateObject({
-            model: "google/gemini-2.5-flash",
+        const { object } = await withRetry(() => generateObject({
+            model: models.fastInstruct,
             schema: mathReviewSchema,
             prompt: `You are a supportive mathematics mentor reviewing a student's step-by-step math submission.
 
@@ -26,7 +28,7 @@ Rules:
 
 Student's steps:
 ${stepsBlock}`,
-        });
+        }));
         return object;
     } catch (err) {
         if (NoObjectGeneratedError.isInstance(err)) {

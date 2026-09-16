@@ -3,7 +3,8 @@ import { resourceDocuments, resourceChunks } from "../../../db/schema/resources/
 import { extractDocumentContent } from "./extractDocumentContent.js";
 import { chunkText } from "./chunkText.js";
 import { embedMany } from "ai";
-import { google } from "@ai-sdk/google";
+import { models } from "../../../lib/ai/modelConfig.js";
+import { withRetry } from "../../../lib/ai/withRetry.js";
 import { AppError, AIProviderError } from "../../../middleware/errorHandler.js";
 import { eq } from "drizzle-orm";
 
@@ -24,10 +25,10 @@ export async function processResourceDocument(
             throw new AppError("No extractable text found in document", 400, "EMPTY_DOCUMENT");
         }
 
-        const { embeddings } = await embedMany({
-            model: google.textEmbeddingModel('text-embedding-004'),
+        const { embeddings } = await withRetry(() => embedMany({
+            model: models.embeddings,
             values: chunks,
-        }).catch((err) => {
+        })).catch((err) => {
             throw new AIProviderError("Failed to generate embeddings for document chunks");
         });
 

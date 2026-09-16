@@ -1,14 +1,16 @@
 import { generateObject, NoObjectGeneratedError } from "ai";
 import { codeReviewSchema, type CodeReviewGeneration } from "./codeReviewSchema.js";
 import { AIProviderError } from "../../../middleware/errorHandler.js";
+import { models } from "../../../lib/ai/modelConfig.js";
+import { withRetry } from "../../../lib/ai/withRetry.js";
 
 export async function generateCodeReview(
     content: string,
     language: string
 ): Promise<CodeReviewGeneration> {
     try {
-        const { object } = await generateObject({
-            model: "google/gemini-2.5-flash",
+        const { object } = await withRetry(() => generateObject({
+            model: models.fastInstruct,
             schema: codeReviewSchema,
             prompt: `You are a supportive engineering mentor reviewing a student's ${language} code submission.
 
@@ -25,7 +27,7 @@ Student's ${language} code:
 \`\`\`${language}
 ${content}
 \`\`\``,
-        });
+        }));
         return object;
     } catch (err) {
         if (NoObjectGeneratedError.isInstance(err)) {

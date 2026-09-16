@@ -1,11 +1,13 @@
 import { generateObject, NoObjectGeneratedError } from "ai";
 import { mathExtractionSchema, type MathExtractionGeneration } from "./mathExtractionSchema.js";
 import { AIProviderError } from "../../../middleware/errorHandler.js";
+import { models } from "../../../lib/ai/modelConfig.js";
+import { withRetry } from "../../../lib/ai/withRetry.js";
 
 export async function extractMathSubmission(imageUrl: string): Promise<MathExtractionGeneration> {
     try {
-        const { object } = await generateObject({
-            model: 'google/gemini-2.5-flash',
+        const { object } = await withRetry(() => generateObject({
+            model: models.vision,
             schema: mathExtractionSchema,
             messages: [
                 {
@@ -19,7 +21,7 @@ export async function extractMathSubmission(imageUrl: string): Promise<MathExtra
                     ]
                 }
             ]
-        });
+        }));
         return object;
     } catch (err) {
         if (NoObjectGeneratedError.isInstance(err)) {

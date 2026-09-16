@@ -1,6 +1,14 @@
 import { z } from "zod";
 import { generateObject, NoObjectGeneratedError } from "ai";
 import { AIProviderError } from "../../../middleware/errorHandler.js";
+import { models } from "../../../lib/ai/modelConfig.js";
+import { withRetry } from "../../../lib/ai/withRetry.js";
+
+const NEGATIVE_PATTERNS = /\b(wrong|incorrect|bad|terrible|stupid|awful|never|always|fail|broken)\b/i;
+
+function quickToneCheck(commentsText: string): boolean {
+    return !NEGATIVE_PATTERNS.test(commentsText);
+}
 
 export const toneGuardrailSchema = z.object({
     passed: z.boolean().describe(
@@ -25,9 +33,13 @@ export async function checkReviewTone(
         .map((c) => `Line ${c.lineNumber}: ${c.comment}`)
         .join("\n");
 
+    if (quickToneCheck(commentBlock)) {
+        return { passed: true, reason: "Passed quick heuristic check." };
+    }
+
     try {
-        const { object } = await generateObject({
-            model: "google/gemini-2.5-flash",
+        const { object } = await withRetry(() => generateObject({
+            model: models.guardrail,
             schema: toneGuardrailSchema,
             prompt: `You are a tone safety reviewer for an educational coding platform aimed at learners.
 
@@ -41,7 +53,7 @@ If ANY comment is punitive, discouraging, or answer-revealing, set passed = fals
 
 Comments to evaluate:
 ${commentBlock}`,
-        });
+        }));
         return object;
     } catch (err) {
         if (NoObjectGeneratedError.isInstance(err)) {
@@ -62,9 +74,13 @@ export async function checkMathReviewTone(
         .map((c) => `Step ${c.stepNumber}: ${c.comment}`)
         .join("\n");
 
+    if (quickToneCheck(commentBlock)) {
+        return { passed: true, reason: "Passed quick heuristic check." };
+    }
+
     try {
-        const { object } = await generateObject({
-            model: "google/gemini-2.5-flash",
+        const { object } = await withRetry(() => generateObject({
+            model: models.guardrail,
             schema: toneGuardrailSchema,
             prompt: `You are a tone safety reviewer for an educational mathematics platform aimed at learners.
 
@@ -78,7 +94,7 @@ If ANY comment is punitive, discouraging, or answer-revealing, set passed = fals
 
 Comments to evaluate:
 ${commentBlock}`,
-        });
+        }));
         return object;
     } catch (err) {
         if (NoObjectGeneratedError.isInstance(err)) {
@@ -89,9 +105,13 @@ ${commentBlock}`,
 }
 
 export async function checkRemarkTone(remark: string): Promise<ToneGuardrailResult> {
+    if (quickToneCheck(remark)) {
+        return { passed: true, reason: "Passed quick heuristic check." };
+    }
+
     try {
-        const { object } = await generateObject({
-            model: "google/gemini-2.5-flash",
+        const { object } = await withRetry(() => generateObject({
+            model: models.guardrail,
             schema: toneGuardrailSchema,
             prompt: `You are a tone safety reviewer for an educational coding platform aimed at learners.
 
@@ -105,7 +125,7 @@ If the remark is punitive, discouraging, or answer-revealing, set passed = false
 
 Remark to evaluate:
 ${remark}`,
-        });
+        }));
         return object;
     } catch (err) {
         if (NoObjectGeneratedError.isInstance(err)) {

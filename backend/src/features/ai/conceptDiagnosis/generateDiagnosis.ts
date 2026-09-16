@@ -1,6 +1,8 @@
 import { generateObject, NoObjectGeneratedError } from "ai";
 import { diagnosisGenerationSchema, type DiagnosisGeneration } from "./diagnosisSchema.js";
 import { AIProviderError } from "../../../middleware/errorHandler.js";
+import { models } from "../../../lib/ai/modelConfig.js";
+import { withRetry } from "../../../lib/ai/withRetry.js";
 
 export interface PriorSubmission {
     attemptNumber: number;
@@ -34,11 +36,11 @@ export async function generateDiagnosis(
         : "No prior diagnoses for this problem.";
 
     try {
-        const { object } = await generateObject({
-        model: 'google/gemini-2.5-flash',
+        const { object } = await withRetry(() => generateObject({
+        model: models.reasoning,
         schema: diagnosisGenerationSchema,
         prompt: `A student is working on this problem:\n${problemStatement}\n\nTheir submission history (most recent ${recentSubmissions.length} attempts):\n${historyText}\n\n${priorDiagnosesText}\n\nDiagnose the specific conceptual misunderstanding causing their current mistake. Be precise about what they misunderstand, not just that they're wrong. If prior diagnoses exist, note whether this is a persisting or evolving issue.`,
-        });
+        }));
 
         return object;
     } catch (err) {

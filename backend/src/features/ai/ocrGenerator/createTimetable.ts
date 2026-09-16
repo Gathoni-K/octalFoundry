@@ -66,12 +66,23 @@ type NewTimetableEntry = InferInsertModel<typeof timetableEntries>;
         .set({ status: "active", updatedAt: new Date() })
         .where(eq(timetables.id, timetableRow.id));
 
-            // in createTimetable.ts, after the insert + status update, before returning:
+    // Execute roadmap resolutions in the background so the HTTP response is
+    // returned immediately. We don't await this — errors are logged but do not
+    // affect the upload result returned to the user.
+    // TODO: Eventually move this to a persistent queue (e.g. pg-boss or BullMQ).
     const autoConfirmedEntries = insertedEntries.filter((e) => e.confirmed);
+    setImmediate(async () => {
+        for (const e of autoConfirmedEntries) {
+            try {
+                await resolveTimetableEntryRoadmap(userId, e.id);
+                // 200ms breathing room between requests to reduce rate-limit pressure
+                await new Promise((resolve) => setTimeout(resolve, 200));
+            } catch (err) {
+                console.error(`Roadmap resolution failed for entry ${e.id}:`, err);
+            }
+        }
+    });
 
-    await Promise.allSettled(
-    autoConfirmedEntries.map((e) => resolveTimetableEntryRoadmap(userId, e.id))
-    );
     return {
         timetableId: timetableRow.id,
         entries: insertedEntries.map((e) => ({
