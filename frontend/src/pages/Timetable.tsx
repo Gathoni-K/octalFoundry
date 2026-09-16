@@ -133,11 +133,12 @@ const Timetable = () => {
               <p className="text-lg font-semibold mb-2">Drop your timetable here</p>
               <p className="text-sm text-[var(--text-app)]/40 mb-6">Supports PNG, JPEG (max 10MB)</p>
 
-              <label className="cursor-pointer">
+              <label htmlFor="timetable-file-input" className="cursor-pointer">
                 <span className="bg-primary text-white px-8 py-3 rounded-xl font-bold hover:brightness-110 transition-all inline-block shadow-lg shadow-primary/20 active:scale-95">
                   {file ? "Change File" : "Select File"}
                 </span>
                 <input
+                  id="timetable-file-input"
                   type="file"
                   accept=".png,.jpeg,.jpg"
                   onChange={handleFileChange}

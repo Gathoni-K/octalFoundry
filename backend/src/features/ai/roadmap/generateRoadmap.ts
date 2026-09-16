@@ -1,6 +1,8 @@
 import { generateObject, NoObjectGeneratedError } from "ai";
 import { roadmapGenerationSchema, type RoadmapGeneration } from "./roadmapSchema.js";
 import { AIProviderError } from "../../../middleware/errorHandler.js";
+import { models } from "../../../lib/ai/modelConfig.js";
+import { withRetry } from "../../../lib/ai/withRetry.js";
 
 const MAX_MILESTONES = 10;
 
@@ -9,11 +11,11 @@ export async function generateRoadmap(topic: string): Promise<{
     wasTruncated: boolean;
 }> {
     try {
-    const { object } = await generateObject({
-        model: 'gemini-2.5-flash',
+    const { object } = await withRetry(() => generateObject({
+        model: models.reasoning,
         schema: roadmapGenerationSchema,
         prompt: `Break down this learning goal into a chronological list of milestones with dependencies, no more than ${MAX_MILESTONES} milestones: ${topic}`,
-    });
+    }));
 
     const wasTruncated = object.milestones.length > MAX_MILESTONES;
         const milestones = wasTruncated
