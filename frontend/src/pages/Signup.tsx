@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { signUp } from "../lib/authClient";
+import { supabase } from "../lib/supabaseClient";
 
 const Signup = () => {
   const [fullName, setFullName] = useState("");
@@ -19,6 +20,8 @@ const Signup = () => {
     }
 
     setLoading(true);
+    // Clear any stale session to prevent race conditions during auth context hydration
+    await supabase.auth.signOut();
     const result = await signUp(email, password, fullName);
     setLoading(false);
 
