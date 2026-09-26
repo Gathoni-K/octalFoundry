@@ -2,6 +2,8 @@ import { supabase } from "./supabaseClient";
 
 export interface AuthResult {
   success: boolean;
+  /** true when signUp succeeded but Supabase requires email confirmation before login */
+  requiresEmailConfirmation?: boolean;
   errorMessage?: string;
 }
 
@@ -33,5 +35,9 @@ export async function signUp(email: string, password: string, fullName: string):
     return { success: false, errorMessage: "Sign up succeeded but no user was returned." };
   }
 
-  return { success: true };
+  // data.session is null when Supabase's "Confirm email" setting is ON.
+  // data.session is populated when it is OFF (user is immediately signed in).
+  const requiresEmailConfirmation = data.session === null;
+
+  return { success: true, requiresEmailConfirmation };
 }

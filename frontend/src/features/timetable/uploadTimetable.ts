@@ -2,7 +2,6 @@ import { supabase } from "../../lib/supabaseClient";
 import { ApiError } from "../../lib/apiClient";
 import { createTimetable } from "../../api/timetable";
 import { useModuleStore } from "../../store/StoreGlobleState";
-import type { DayOfWeek, ModuleType, CertaintyLevel} from "../../store/StoreGlobleState";
 
 
 export const handleUpload = async (file: File | null): Promise<boolean> => {
@@ -33,41 +32,46 @@ export const handleUpload = async (file: File | null): Promise<boolean> => {
         .upload(filePath, file);
 
         if (uploadError) {
-        throw new ApiError(uploadError.message, "STORAGE_UPLOAD_ERROR", 500);
+            console.error("Supabase Storage Upload Error:", uploadError);
+            throw new ApiError(uploadError.message, "STORAGE_UPLOAD_ERROR", 500);
         }
 
-        // The api client now returns `any` or `unknown`, we can cast it if we need,
-        // but let's assume it returns { timetableId, entries: [...] }
         const result = await createTimetable({
             sourceImagePath: filePath,
-        }) as any;
+        });
+
+        if (!result || !result.entries) {
+            console.error("Invalid API response format from createTimetable:", result);
+            throw new ApiError("Failed to parse timetable entries from server.", "INVALID_RESPONSE", 500);
+        }
 
         setModules(
-        result.entries.map((e) => ({
-            id: e.id,
-            dayOfWeek: e.dayOfWeek, 
-            startTime: e.startTime, 
-            endTime: e.endTime,
-            unitName: e.unitName, 
-            location: e.location, 
-            instructor: e.instructor,
-            moduleType: e.moduleType, 
-            certainty: e.certainty, 
-            confirmed: e.confirmed,
-        }))
+            result.entries.map((e) => ({
+                id: e.id,
+                dayOfWeek: e.dayOfWeek, 
+                startTime: e.startTime, 
+                endTime: e.endTime,
+                unitName: e.unitName, 
+                location: e.location, 
+                instructor: e.instructor,
+                moduleType: e.moduleType, 
+                certainty: e.certainty, 
+                confirmed: e.confirmed,
+            }))
         );
 
         return true;
     } catch (err) {
+        console.error("Timetable Upload Failure:", err);
         if (err instanceof ApiError) {
-        if (err.code === "RATE_LIMIT") {
-            alert("You've uploaded too many timetables recently. Please wait before trying again.");
+            if (err.code === "RATE_LIMIT") {
+                alert("You've uploaded too many timetables recently. Please wait before trying again.");
+            } else {
+                alert(`Upload failed: ${err.message}`);
+            }
         } else {
-            alert(`Upload failed: ${err.message}`);
-        }
-        } else {
-        alert("Something went wrong uploading your timetable. Please try again.");
+            alert("Something went wrong uploading your timetable. Please try again.");
         }
         return false;
     }
-    };
+};

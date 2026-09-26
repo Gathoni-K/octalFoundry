@@ -24,7 +24,7 @@ export type ToneGuardrailResult = z.infer<typeof toneGuardrailSchema>;
 export async function checkReviewTone(
     comments: Array<{ lineNumber: number; comment: string }>
 ): Promise<ToneGuardrailResult> {
-    // An empty comment set is trivially safe — no AI call needed.
+    // An empty comment set is trivially safe, no AI call needed.
     if (comments.length === 0) {
         return { passed: true, reason: "No comments to evaluate." };
     }

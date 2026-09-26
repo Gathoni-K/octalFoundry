@@ -60,6 +60,7 @@ import { Request, Response, NextFunction } from "express";
     _next: NextFunction
     ): void {
     if (err instanceof AppError) {
+        console.error(`[AppError: ${err.code}] ${err.message}`);
         res.status(err.statusCode).json({ error: { message: err.message, code: err.code } });
         return;
     }

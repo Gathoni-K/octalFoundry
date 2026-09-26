@@ -4,7 +4,7 @@ export type ModuleType = "lecture" | "lab" | "seminar" | "other";
 export type DayOfWeek = "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
 export type CertaintyLevel = "low" | "medium" | "high";
 
-interface Module {
+export interface Module {
   id: string;
   dayOfWeek: DayOfWeek;
   startTime: string;
