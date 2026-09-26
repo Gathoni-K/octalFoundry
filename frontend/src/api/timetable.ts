@@ -1,4 +1,5 @@
 import { apiClient } from "../lib/apiClient";
+import type { Module } from "../store/StoreGlobleState";
 
 export interface CreateTimetablePayload {
     sourceImagePath: string;
@@ -33,10 +34,16 @@ export interface TodaysTimetableResponse {
     entries: TodayEntry[];
 }
 
+export interface CreateTimetableResponse {
+    id: string;
+    sourceImagePath: string;
+    entries: Module[];
+}
+
 export async function createTimetable(
     payload: CreateTimetablePayload
-): Promise<unknown> {
-    return apiClient.post("/api/timetable/timetables", payload);
+): Promise<CreateTimetableResponse> {
+    return apiClient.post<CreateTimetableResponse>("/api/timetable/timetables", payload);
 }
 
 export async function confirmTimetableEntry(

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { getMyProfile } from '../api/users';
 import type { UserProfile } from '../api/users';
@@ -16,16 +16,24 @@ const AuthContext = createContext<AuthContextType>({
     loading: true,
 });
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => useContext(AuthContext);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const [session, setSession] = useState<Session | null>(null);
     const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
     const [loading, setLoading] = useState(true);
+    // Track current user ID via ref so the auth-state listener can guard against
+    // silent token refreshes without reading stale state from a closure.
+    const currentUserIdRef = useRef<string | null>(null);
 
     useEffect(() => {
-        const fetchSessionAndProfile = async (currentSession: Session | null) => {
+        // Phase 1: Hydrate session once on mount.
+        supabase.auth.getSession().then(async ({ data }) => {
+            const currentSession = data.session ?? null;
+            currentUserIdRef.current = currentSession?.user.id ?? null;
             setSession(currentSession);
+
             if (currentSession) {
                 try {
                     const profile = await getMyProfile();
@@ -34,26 +42,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     console.error('Failed to fetch user profile:', error);
                     setUserProfile(null);
                 }
-            } else {
-                setUserProfile(null);
             }
             setLoading(false);
-        };
-
-        supabase.auth.getSession().then(({ data }) => {
-            fetchSessionAndProfile(data.session);
         });
 
-        const { data: listener } = supabase.auth.onAuthStateChange((_event, newSession) => {
-            // Only refetch profile if session actually changes from null to valid or vice versa
-            if (!!newSession !== !!session) {
+        // Phase 2: Subscribe to future auth changes — registered once, never re-registered.
+        const { data: listener } = supabase.auth.onAuthStateChange(async (_event, newSession) => {
+            const newUserId = newSession?.user.id ?? null;
+            // Guard: skip silent token refreshes where the user identity hasn't changed.
+            if (newUserId === currentUserIdRef.current) return;
+
+            currentUserIdRef.current = newUserId;
+            setSession(newSession);
+
+            if (newSession) {
                 setLoading(true);
-                fetchSessionAndProfile(newSession);
+                try {
+                    const profile = await getMyProfile();
+                    setUserProfile(profile);
+                } catch (error) {
+                    console.error('Failed to fetch user profile:', error);
+                    setUserProfile(null);
+                } finally {
+                    setLoading(false);
+                }
+            } else {
+                setUserProfile(null);
+                setLoading(false);
             }
         });
 
         return () => listener.subscription.unsubscribe();
-    }, [session]);
+    }, []); // ← Empty deps: this effect runs exactly once. DO NOT add `session` here.
 
     return (
         <AuthContext.Provider value={{ session, userProfile, loading }}>

@@ -7,48 +7,65 @@ const AuthCallback = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Supabase automatically detects the `code` in the URL and exchanges it in the background.
-    // We need to listen for the SIGNED_IN event to know when this async process finishes.
-    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN" && session) {
-        navigate("/dashboard");
-      }
-    });
-
-    const checkSession = async () => {
-      // Check if the URL contains an explicit error (e.g., expired token)
+    const handleCallback = async () => {
       const url = new URL(window.location.href);
-      const errorDescription = url.searchParams.get("error_description") || url.hash.match(/error_description=([^&]+)/)?.[1];
-      
-      if (errorDescription) {
-        setError(decodeURIComponent(errorDescription.replace(/\+/g, ' ')));
+
+      // Step 1: Check if Supabase redirected back with an error in the URL.
+      const errorCode = url.searchParams.get("error");
+      const errorDescription =
+        url.searchParams.get("error_description") ||
+        url.hash.match(/error_description=([^&]+)/)?.[1];
+
+      if (errorCode || errorDescription) {
+        setError(
+          errorDescription
+            ? decodeURIComponent(errorDescription.replace(/\+/g, " "))
+            : "An unknown authentication error occurred."
+        );
         return;
       }
 
-      // Check if we already have a session (e.g. they clicked the link but were already logged in)
+      // Step 2: supabase-js v2 uses PKCE by default.
+      // The email link contains a one-time `?code=` param that MUST be
+      // explicitly exchanged for a session. Without this call, getSession()
+      // returns null and onAuthStateChange never fires — causing the
+      // "invalid or expired" error shown to the user.
+      const code = url.searchParams.get("code");
+
+      if (code) {
+        const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+
+        if (exchangeError) {
+          setError(exchangeError.message);
+          return;
+        }
+
+        // Exchange succeeded — session is now active, navigate to dashboard.
+        navigate("/dashboard", { replace: true });
+        return;
+      }
+
+      // Step 3: Fallback — no code in URL. Check for a pre-existing session
+      // (e.g., user clicked the link from the same tab that was already signed in).
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-      
+
       if (sessionError) {
         setError(sessionError.message);
         return;
       }
 
       if (session) {
-        navigate("/dashboard");
-      } else {
-        // If there's no session yet, we wait for the onAuthStateChange listener.
-        // We set a fallback timeout just in case the link was genuinely invalid and no event fires.
-        setTimeout(() => {
-          setError("The confirmation link is invalid or has expired. Please try signing up again or logging in.");
-        }, 3000);
+        navigate("/dashboard", { replace: true });
+        return;
       }
+
+      // No code, no session, no error — the link is genuinely malformed or expired.
+      setError(
+        "The confirmation link is invalid or has expired. Please try signing up again."
+      );
     };
 
-    checkSession();
-
-    return () => {
-      authListener.subscription.unsubscribe();
-    };
+    handleCallback();
   }, [navigate]);
 
   return (
@@ -58,17 +75,26 @@ const AuthCallback = () => {
           <>
             <h2 className="text-2xl font-bold text-red-600 mb-4">Authentication Error</h2>
             <p className="text-gray-700 mb-6">{error}</p>
-            <button 
+            <button
+              onClick={() => navigate("/signup")}
+              className="bg-orange-500 text-white px-6 py-2 rounded hover:bg-orange-600 transition mr-3"
+            >
+              Try Again
+            </button>
+            <button
               onClick={() => navigate("/login")}
-              className="bg-orange-500 text-white px-6 py-2 rounded hover:bg-orange-600 transition"
+              className="border border-gray-300 text-gray-600 px-6 py-2 rounded hover:bg-gray-100 transition"
             >
               Go to Login
             </button>
           </>
         ) : (
           <>
-            <h2 className="text-2xl font-bold text-gray-800 mb-4">Verifying...</h2>
+            <h2 className="text-2xl font-bold text-gray-800 mb-4">Verifying your email...</h2>
             <p className="text-gray-600">Please wait while we confirm your account.</p>
+            <div className="mt-4 flex justify-center">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
+            </div>
           </>
         )}
       </div>
@@ -77,3 +103,4 @@ const AuthCallback = () => {
 };
 
 export default AuthCallback;
+
