@@ -3,6 +3,27 @@ import { ApiError } from "../../lib/apiClient";
 import { createTimetable } from "../../api/timetable";
 import { useModuleStore } from "../../store/StoreGlobleState";
 
+/**
+ * Sanitizes a raw filename into a safe Supabase Storage object key segment.
+ * Supabase Storage writes the object path into a Postgres `name` column;
+ * spaces and certain Unicode sequences trigger error 22023 (invalid_parameter_value).
+ *
+ * "WhatsApp Image 2026-09-04 at 20.19.32.jpeg"
+ *   → "WhatsApp-Image-2026-09-04-at-20-19-32.jpeg"
+ */
+function buildSafeObjectPath(userId: string, originalName: string): string {
+    const ext = (originalName.split('.').pop() ?? 'bin').toLowerCase();
+    const base = originalName
+        .replace(/\.[^/.]+$/, '')            // strip extension
+        .normalize('NFKD')                   // decompose Unicode (é → e + ́)
+        .replace(/[\u0300-\u036f]/g, '')     // strip combining diacritical marks
+        .replace(/[^\w.-]+/g, '-')           // spaces & special chars → hyphen
+        .replace(/-+/g, '-')                 // collapse consecutive hyphens
+        .replace(/^-|-$/g, '')               // trim leading/trailing hyphens
+        .slice(0, 80)                         // guard against 255-byte key limit
+        || 'file';
+    return `${userId}/${crypto.randomUUID()}-${base}.${ext}`;
+}
 
 export const handleUpload = async (file: File | null): Promise<boolean> => {
     if (!file) {
@@ -24,7 +45,7 @@ export const handleUpload = async (file: File | null): Promise<boolean> => {
         return false;
     }
 
-    const filePath = `${session.user.id}/${crypto.randomUUID()}-${file.name}`;
+    const filePath = buildSafeObjectPath(session.user.id, file.name);
 
     try {
         const { error: uploadError } = await supabase.storage

@@ -23,7 +23,9 @@ export function createApp(): Express {
 
     app.use("/health", healthRouter);
 
-    app.use(authMiddleware);
+    app.use((req, res, next) =>
+      req.method === 'OPTIONS' ? next() : authMiddleware(req, res, next)
+    );
 
     // Protected routers get mounted below this line, e.g.:
     app.use("/api/roadmap", roadmapRouter);
