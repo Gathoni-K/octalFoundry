@@ -11,7 +11,7 @@ export type AuthenticatedRequest = Request & {
         role: 'student' | 'admin' | 'publicViewer';
     };
 };
-    const PUBLIC_PATHS = ["/health"];
+    const PUBLIC_PATHS = ["/health", "/api/users", "/auth/signup", "/auth/login", "/auth/register", "/auth/callback"];
 
     const secretKey = createSecretKey(Buffer.from(env.supabaseJwtSecret, "utf-8"));
 
@@ -20,7 +20,7 @@ export type AuthenticatedRequest = Request & {
     _res: Response,
     next: NextFunction
     ): Promise<void> {
-    if (PUBLIC_PATHS.includes(req.path)) {
+    if (PUBLIC_PATHS.some(p => req.path === p || req.path.startsWith(p + '/'))) {
         next();
         return;
     }
@@ -53,7 +53,8 @@ const { payload } = await jwtVerify(token, secretKey);
     };
 
         next();
-    } catch {
+    } catch (err) {
+        console.error("JWT Verification failed:", err);
         next(new AuthError("Invalid or expired token"));
     }
     }

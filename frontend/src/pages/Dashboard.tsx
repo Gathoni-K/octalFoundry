@@ -37,6 +37,8 @@ const Dashboard: React.FC = () => {
 
   useEffect(() => {
     initMode();
+    if (!userProfile) return;
+
     getActiveRoadmap()
       .then(async (roadmap) => {
         if (!roadmap) {
@@ -58,7 +60,10 @@ const Dashboard: React.FC = () => {
           locked: false
         }]);
       })
-      .catch(() => setActiveModules([]))
+      .catch((error) => {
+        console.error("getActiveRoadmap failed:", error);
+        setActiveModules([]);
+      })
       .finally(() => setModulesLoading(false));
 
     getTodaysSyncContent()
@@ -73,19 +78,28 @@ const Dashboard: React.FC = () => {
           }))
         );
       })
-      .catch(() => setSyncItems([]))
+      .catch((error) => {
+        console.error("getTodaysSyncContent failed:", error);
+        setSyncItems([]);
+      })
       .finally(() => setSyncLoading(false));
 
     getTodaysProbes()
       .then(setProbes)
-      .catch(() => setProbes([]))
+      .catch((error) => {
+        console.error("getTodaysProbes failed:", error);
+        setProbes([]);
+      })
       .finally(() => setProbesLoading(false));
 
     getConceptMastery()
       .then(setConcepts)
-      .catch(() => setConcepts([]))
+      .catch((error) => {
+        console.error("getConceptMastery failed:", error);
+        setConcepts([]);
+      })
       .finally(() => setConceptsLoading(false));
-  }, []);
+  }, [userProfile]);
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
