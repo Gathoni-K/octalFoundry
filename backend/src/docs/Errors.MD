@@ -31,3 +31,19 @@ for context, I noticed I did not have a dependency I needed so first I committed
 
     git pull origin main --rebase
 
+
+2. 
+
+    [AppError: AUTH_ERROR] Invalid or expired token
+    <!-- that is what the terminal shows when uploading a timetable image -->
+
+    ![alt text](image.png)
+    <!-- below is what the frontend shows -->
+
+- The problem was that the upload path was isolated to the timetable features and uses Supabase-backed auth.
+- The upload has 2 authenticated steps: storage upload then POST/api/timetable/timetables
+- The backend verifies the bearer token locally with SUPABASE_JWT_SECRET while the frontend's auth listener deliberately ignores the silent token refresh events.
+- The API client already calls 'getSession()' which normally refreshes an expires Supabase session, so creating another account should not be necessary.
+- The error was that the backend 401 leaves the stale session in place so the app keeps retrying the same invalid token.
+
+

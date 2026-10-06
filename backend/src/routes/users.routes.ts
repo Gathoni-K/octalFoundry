@@ -12,6 +12,8 @@ router.get('/email/:email', authMiddleware, requireRole('admin'), controller.get
 router.post('/', authMiddleware, requireRole('admin'), validate(createUserSchema), controller.createUser);
 
 router.get('/me', authMiddleware, controller.getMe as any);
+router.get('/me/calendar-mode', authMiddleware, controller.getMyCalendarMode as any);
+router.patch('/me/calendar-mode', authMiddleware, controller.updateMyCalendarMode as any);
 
 router.get('/:id', authMiddleware, requireOwnerOrRole('admin'), controller.getUserById);
 router.patch('/:id', authMiddleware, requireOwnerOrRole('admin'), validate(updateUserSchema), controller.updateUser);

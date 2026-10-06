@@ -1,8 +1,9 @@
 import { Request, Response, NextFunction } from 'express';
 import * as service from '../services/user.services.js';
-import { updateUserSchema, createUserSchema } from '../validations/users.validate.js';
-import { ValidationError } from '../lib/errors.js';
+import { updateUserSchema, createUserSchema, updateCalendarModeSchema } from '../validations/users.validate.js';
+import { NotFoundError, ValidationError } from '../lib/errors.js';
 import { z } from 'zod';
+import { getCurrentCalendarMode } from '../features/calendar/getCurrentCalendarMode.js';
 
 const uuidSchema = z.string().uuid();
 const emailSchema = z.string().email();
@@ -12,12 +13,55 @@ import { AuthenticatedRequest } from '../middleware/authMiddleware.js';
 export const getMe = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
         const userId = req.user!.id;
-        const result = await service.getUserById(userId);
+        let result;
+
+        try {
+            result = await service.getUserById(userId);
+        } catch (error) {
+            if (!(error instanceof NotFoundError) || !req.user?.email) {
+                throw error;
+            }
+
+            const displayName = req.user.email.split('@')[0].slice(0, 100) || 'Student';
+            result = await service.createUser({
+                id: userId,
+                email: req.user.email,
+                displayName,
+                role: req.user.role,
+                calendarMode: await getCurrentCalendarMode(),
+            });
+        }
+
         res.status(200).json(result);
     } catch (error) {
         next(error);
     }
 }
+
+export const getMyCalendarMode = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+        const user = await service.getUserById(req.user!.id);
+        const suggestedMode = await getCurrentCalendarMode();
+        res.status(200).json({ mode: user.calendarMode, suggestedMode });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const updateMyCalendarMode = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+        const parsed = updateCalendarModeSchema.safeParse(req.body);
+        if (!parsed.success) {
+            throw new ValidationError(parsed.error.issues[0].message);
+        }
+
+        const user = await service.updateUser(req.user!.id, { calendarMode: parsed.data.mode });
+        const suggestedMode = await getCurrentCalendarMode();
+        res.status(200).json({ mode: user.calendarMode, suggestedMode });
+    } catch (error) {
+        next(error);
+    }
+};
 
 export const getAllUsers = async (req: Request, res: Response, next: NextFunction) => {
     try {
