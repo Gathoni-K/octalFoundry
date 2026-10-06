@@ -22,6 +22,10 @@ export const loginSchema = z.object({
     password: z.string().min(1, "Password is required"),
 });
 
+export const updateCalendarModeSchema = z.object({
+    mode: z.enum(["school", "holiday"]),
+}).strict();
+
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
-export type LoginInput = z.infer<typeof loginSchema>;
+export type LoginInput = z.infer<typeof loginSchema>;

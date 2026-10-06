@@ -1,23 +1,35 @@
 import { create } from 'zustand'
-import { fetchCalendarMode } from '../api/calendar'
+import { fetchMyCalendarMode, updateMyCalendarMode, type CalendarMode } from '../api/calendar'
 
 type Mode = 'Semester' | 'Holiday'
 
 interface ModeStore {
   mode: Mode
-  setMode: (mode: Mode) => void
+  suggestedMode: Mode
+  initialized: boolean
+  setMode: (mode: Mode) => Promise<void>
   initMode: () => Promise<void>
 }
 
-export const useModeStore = create<ModeStore>((set) => ({
+const toLabel = (mode: CalendarMode): Mode => mode === 'school' ? 'Semester' : 'Holiday'
+const toValue = (mode: Mode): CalendarMode => mode === 'Semester' ? 'school' : 'holiday'
+
+export const useModeStore = create<ModeStore>((set, get) => ({
   mode: 'Semester',
-  setMode: (mode) => set({ mode }),
+  suggestedMode: 'Semester',
+  initialized: false,
+  setMode: async (mode) => {
+    const response = await updateMyCalendarMode(toValue(mode))
+    set({ mode: toLabel(response.mode), suggestedMode: toLabel(response.suggestedMode) })
+  },
   initMode: async () => {
+    if (get().initialized) return
+    set({ initialized: true })
     try {
-      const calendarMode = await fetchCalendarMode()
-      set({ mode: calendarMode === 'school' ? 'Semester' : 'Holiday' })
+      const response = await fetchMyCalendarMode()
+      set({ mode: toLabel(response.mode), suggestedMode: toLabel(response.suggestedMode) })
     } catch {
-      // silently fall through — default of Semester is acceptable
+      set({ initialized: false })
     }
   },
 }))

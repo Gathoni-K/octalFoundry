@@ -1,10 +1,10 @@
-import { groqProvider, cloudflareProvider } from "./providers.js";
+import { deepseekProvider, cloudflareProvider } from "./providers.js";
 
 export const models = {
-    // Groq Models
-    fastInstruct: groqProvider("qwen/qwen3.8-27b"),
-    reasoning: groqProvider("openai/gpt-oss-120b"),
-    guardrail: groqProvider("meta-llama/llama-prompt-guard-2-86m"),
+    // DeepSeek Models
+    fastInstruct: deepseekProvider("deepseek-chat"),
+    reasoning: deepseekProvider("deepseek-reasoner"),
+    guardrail: deepseekProvider("deepseek-chat"),
     
     // Cloudflare Models
     vision: cloudflareProvider("@cf/meta/llama-3.2-11b-vision-instruct"),

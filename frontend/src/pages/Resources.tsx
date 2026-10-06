@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   FileText, 
   Video, 
@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { getResources, uploadResource } from '../api/resources';
 import type { ResourceDocument } from '../api/resources';
+import { supabase } from '../lib/supabaseClient';
 
 const Resources: React.FC = () => {
   const [files, setFiles] = useState<ResourceDocument[]>([]);
@@ -30,8 +31,10 @@ const Resources: React.FC = () => {
   
   // Form values
   const [newFileName, setNewFileName] = useState('');
-  const [newFilePath, setNewFilePath] = useState('');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     fetchResources();
@@ -51,21 +54,45 @@ const Resources: React.FC = () => {
 
   const handleUploadFileSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newFileName.trim() || !newFilePath.trim()) return;
+    if (!newFileName.trim() || !selectedFile) return;
 
     setIsUploading(true);
     try {
-      const doc = await uploadResource(newFileName, newFilePath);
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error('You must be logged in to upload a resource.');
+
+      const safeFileName = selectedFile.name.replace(/[^\w.-]+/g, '-');
+      const filePath = `${session.user.id}/${crypto.randomUUID()}-${safeFileName}`;
+      const { error: uploadError } = await supabase.storage
+        .from('resource-documents')
+        .upload(filePath, selectedFile);
+
+      if (uploadError) throw uploadError;
+
+      const doc = await uploadResource(newFileName, filePath);
       setFiles([doc, ...files]);
       setNewFileName('');
-      setNewFilePath('');
+      setSelectedFile(null);
       setIsUploadModalOpen(false);
     } catch (error) {
       console.error("Failed to upload resource", error);
-      // TODO: surface error toast
+      const message = error instanceof Error ? error.message : 'Unknown upload error';
+      alert(`Failed to upload resource: ${message}`);
     } finally {
       setIsUploading(false);
     }
+  };
+
+  const handleFileSelection = (file: File | undefined) => {
+    if (!file) return;
+    setSelectedFile(file);
+    if (!newFileName.trim()) setNewFileName(file.name);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    handleFileSelection(e.dataTransfer.files[0]);
   };
 
   // Search filtered files list
@@ -263,24 +290,24 @@ const Resources: React.FC = () => {
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-[var(--text-app)]/60 uppercase tracking-wider mb-1.5">
-                  File Path / URL
-                </label>
-                <input 
-                  type="text"
-                  required
-                  placeholder="/tmp/path_to_file.pdf or URL"
-                  value={newFilePath}
-                  onChange={(e) => setNewFilePath(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[var(--bg-app)] border border-[var(--nav-border)] text-sm text-[var(--text-app)] focus:outline-none focus:border-primary/50"
+              <div
+                onClick={() => fileInputRef.current?.click()}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDragging(true);
+                }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={handleDrop}
+                className={`border-2 border-dashed border-[var(--nav-border)] rounded-2xl p-6 flex flex-col items-center justify-center gap-2 hover:bg-[var(--text-app)]/[0.02] transition-colors cursor-pointer ${isDragging ? 'bg-[var(--text-app)]/[0.05]' : ''}`}
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  hidden
+                  onChange={(e) => handleFileSelection(e.target.files?.[0])}
                 />
-              </div>
-
-              {/* Drag and Drop Mock Area */}
-              <div className="border-2 border-dashed border-[var(--nav-border)] rounded-2xl p-6 flex flex-col items-center justify-center gap-2 hover:bg-[var(--text-app)]/[0.02] transition-colors cursor-pointer">
                 <Upload className="w-8 h-8 text-[var(--text-app)]/30 animate-bounce" />
-                <span className="text-xs font-semibold text-[var(--text-app)]/70 text-center">Drag and drop file here or click to select</span>
+                <span className="text-xs font-semibold text-[var(--text-app)]/70 text-center">{selectedFile?.name ?? 'Drag and drop file here or click to select'}</span>
                 <span className="text-[10px] text-[var(--text-app)]/40">Max file size: 100MB</span>
               </div>
 

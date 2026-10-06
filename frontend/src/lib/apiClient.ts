@@ -31,6 +31,20 @@ async function getAuthHeader(): Promise<HeadersInit> {
     };
     }
 
+async function refreshAuthSession(): Promise<HeadersInit> {
+    const { data, error } = await supabase.auth.refreshSession();
+
+    if (error || !data.session) {
+        await supabase.auth.signOut();
+        throw new ApiError("Your session has expired. Please sign in again.", "AUTH_ERROR", 401);
+    }
+
+    return {
+        Authorization: `Bearer ${data.session.access_token}`,
+        "Content-Type": "application/json",
+    };
+}
+
     async function handleResponse<T>(response: Response): Promise<T> {
     if (response.status === 204) {
         return undefined as T;
@@ -50,27 +64,47 @@ async function getAuthHeader(): Promise<HeadersInit> {
 export const apiClient = {
     async get<T>(path: string): Promise<T> {
         const headers = await getAuthHeader();
-        const response = await fetch(`${API_BASE_URL}${path}`, { method: "GET", headers });
+        let response = await fetch(`${API_BASE_URL}${path}`, { method: "GET", headers });
+        if (response.status === 401) {
+            response = await fetch(`${API_BASE_URL}${path}`, {
+                method: "GET",
+                headers: await refreshAuthSession(),
+            });
+        }
         return handleResponse<T>(response);
     },
 
-    async post<T>(path: string, body: unknown): Promise<T> {
+    async post<T>(path: string, body?: unknown): Promise<T> {
         const headers = await getAuthHeader();
-        const response = await fetch(`${API_BASE_URL}${path}`, {
+        let response = await fetch(`${API_BASE_URL}${path}`, {
         method: "POST",
         headers,
         body: JSON.stringify(body),
         });
+        if (response.status === 401) {
+            response = await fetch(`${API_BASE_URL}${path}`, {
+                method: "POST",
+                headers: await refreshAuthSession(),
+                body: JSON.stringify(body),
+            });
+        }
         return handleResponse<T>(response);
     },
 
     async patch<T>(path: string, body?: unknown): Promise<T> {
         const headers = await getAuthHeader();
-        const response = await fetch(`${API_BASE_URL}${path}`, {
+        let response = await fetch(`${API_BASE_URL}${path}`, {
         method: "PATCH",
         headers,
         body: body ? JSON.stringify(body) : undefined,
         });
+        if (response.status === 401) {
+            response = await fetch(`${API_BASE_URL}${path}`, {
+                method: "PATCH",
+                headers: await refreshAuthSession(),
+                body: body ? JSON.stringify(body) : undefined,
+            });
+        }
         return handleResponse<T>(response);
     },
 };

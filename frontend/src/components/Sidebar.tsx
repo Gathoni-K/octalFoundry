@@ -1,6 +1,6 @@
 import { NavLink } from "react-router-dom";
-import { LayoutDashboard, Calendar, Target, BarChart3, Settings, CalendarCheck, Folder } from "lucide-react";
-import { useModeStore } from "./useModeStore";
+import { LayoutDashboard, Calendar, Target, BarChart3, Settings, Folder } from "lucide-react";
+import StatusBadge from "./StatusBadge";
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   `flex items-center gap-3 px-4 py-3 rounded-xl transition-all font-medium ${
@@ -10,8 +10,6 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   }`
 
 const Sidebar = () => {
-  const { mode } = useModeStore()
-
   return (
     <div className="w-64 bg-[var(--card-bg)] text-[var(--text-app)] p-6 flex flex-col border-r border-[var(--nav-border)] transition-colors duration-300 h-full overflow-y-auto">
       <h2 className="logo mb-10 text-2xl font-extrabold tracking-tight text-primary">FOUNDRY</h2>
@@ -44,22 +42,8 @@ const Sidebar = () => {
           <Settings size={16} />
           <span>Settings</span>
         </div>
-        <div
-          className="flex items-center gap-3 opacity-80"
-        >
-          <CalendarCheck size={16} />
-          <div className="flex bg-[var(--bg-app)] border border-[var(--nav-border)] rounded-full p-0.5 text-[10px] font-bold">
-            <span className={`px-2 py-0.5 rounded-full transition-all ${
-              mode === 'Semester' ? 'bg-primary text-white' : 'text-[var(--text-app)]/40'
-            }`}>
-              Semester
-            </span>
-            <span className={`px-2 py-0.5 rounded-full transition-all ${
-              mode === 'Holiday' ? 'bg-tertiary text-white' : 'text-[var(--text-app)]/40'
-            }`}>
-              Holiday
-            </span>
-          </div>
+        <div className="flex items-center gap-3 opacity-80">
+          <StatusBadge />
         </div>
       </div>
     </div>

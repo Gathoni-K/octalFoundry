@@ -1,7 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import { jwtVerify } from "jose";
-import { createSecretKey } from "crypto";
-import { env } from "../config/env.js";
+import { supabaseAdmin } from "../lib/supabaseAdmin.js";
 import { AuthError } from "./errorHandler.js";
 
 export type AuthenticatedRequest = Request & {
@@ -12,8 +10,6 @@ export type AuthenticatedRequest = Request & {
     };
 };
     const PUBLIC_PATHS = ["/health", "/api/users", "/auth/signup", "/auth/login", "/auth/register", "/auth/callback"];
-
-    const secretKey = createSecretKey(Buffer.from(env.supabaseJwtSecret, "utf-8"));
 
     export async function authMiddleware(
     req: AuthenticatedRequest,
@@ -34,27 +30,26 @@ export type AuthenticatedRequest = Request & {
     const token = authHeader.slice("Bearer ".length);
 
     try {
+    const { data, error } = await supabaseAdmin.auth.getUser(token);
 
-const { payload } = await jwtVerify(token, secretKey);
-
-    if (!payload.sub) {
-    next(new AuthError('Invalid token payload'));
+    if (error || !data.user) {
+    next(new AuthError("Invalid or expired token"));
     return;
     }
 
     req.user = {
-    id: payload.sub,
-    email: typeof payload.email === 'string' ? payload.email : undefined,
+    id: data.user.id,
+    email: data.user.email,
     role: (
-        (typeof payload.app_metadata === 'object' && payload.app_metadata !== null && 'role' in payload.app_metadata ? (payload.app_metadata as any).role : undefined)
-        || (typeof payload.user_metadata === 'object' && payload.user_metadata !== null && 'role' in payload.user_metadata ? (payload.user_metadata as any).role : undefined)
+        (typeof data.user.app_metadata?.role === 'string' ? data.user.app_metadata.role : undefined)
+        || (typeof data.user.user_metadata?.role === 'string' ? data.user.user_metadata.role : undefined)
         || 'student'
     ) as 'student' | 'admin' | 'publicViewer',
     };
 
         next();
     } catch (err) {
-        console.error("JWT Verification failed:", err);
+        console.error("Supabase token verification failed:", err);
         next(new AuthError("Invalid or expired token"));
     }
     }

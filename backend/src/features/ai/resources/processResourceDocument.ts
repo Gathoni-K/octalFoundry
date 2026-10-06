@@ -29,6 +29,7 @@ export async function processResourceDocument(
             model: models.embeddings,
             values: chunks,
         })).catch((err) => {
+            console.error("Resource embedding provider error:", err);
             throw new AIProviderError("Failed to generate embeddings for document chunks");
         });
 

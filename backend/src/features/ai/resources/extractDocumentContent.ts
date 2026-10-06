@@ -1,9 +1,6 @@
 import { supabaseAdmin } from "../../../lib/supabaseAdmin.js";
 import { AppError } from "../../../middleware/errorHandler.js";
-import { createRequire } from "module";
-const require = createRequire(import.meta.url);
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const pdf = require("pdf-parse") as (buffer: Buffer) => Promise<{ text: string }>;
+import { PDFParse } from "pdf-parse";
 
 export async function extractDocumentContent(
     sourceFilePath: string,
@@ -21,11 +18,14 @@ export async function extractDocumentContent(
     const buffer = Buffer.from(arrayBuffer);
 
     if (sourceFilePath.toLowerCase().endsWith(".pdf")) {
+        const parser = new PDFParse({ data: buffer });
         try {
-            const parsed = await pdf(buffer);
+            const parsed = await parser.getText();
             return parsed.text;
         } catch (err) {
             throw new AppError("Failed to parse PDF document", 400, "DOCUMENT_PARSE_ERROR");
+        } finally {
+            await parser.destroy();
         }
     } else if (sourceFilePath.toLowerCase().endsWith(".txt") || sourceFilePath.toLowerCase().endsWith(".md")) {
         return buffer.toString("utf-8");
