@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import {
   Upload,
   CalendarDays,
@@ -11,6 +12,7 @@ import {
   Clock,
   Zap,
   Loader2,
+  AlertCircle,
 } from "lucide-react";
 import { useModuleStore } from "../store/StoreGlobleState";
 import { handleUpload as uploadTimetable } from "../features/timetable/uploadTimetable";
@@ -44,16 +46,46 @@ function formatTime(time: string): string {
   return `${displayHour}:${minuteStr} ${suffix}`
 }
 
+const ERROR_MESSAGE_MAP: Record<string, string> = {
+  EMPTY_EXTRACTION: "We couldn't read any classes from that image. Try a clearer, well-lit photo.",
+  STORAGE_ERROR: "We couldn't access your upload. Please try again.",
+  TIMETABLE_PROCESSING_ERROR: "Something went wrong on our end. Please try again in a moment.",
+  RATE_LIMIT: "You're uploading too fast. Please wait a moment.",
+};
+
 const Timetable = () => {
   const [file, setFile] = useState<File | null>(null);
   const [uploaded, setUploaded] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<{ code: string; message: string } | null>(null);
   const [todayEntries, setTodayEntries] = useState<TodayEntry[]>([]);
   const [todayLoading, setTodayLoading] = useState(true);
   const [todayDay, setTodayDay] = useState('');
   const [nextSync, setNextSync] = useState<SyncContentItem | null>(null);
 
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const modules = useModuleStore((state) => state.modules);
+
+  useEffect(() => {
+    if (!uploadError) return;
+
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setUploadError(null);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [uploadError]);
 
   useEffect(() => {
     getTodaysTimetable()
@@ -77,6 +109,7 @@ const Timetable = () => {
     const selectedFile = event.target.files?.[0] || null;
     setFile(selectedFile);
     setUploaded(false);
+    setUploadError(null);
   };
 
   const handleUploadClick = async () => {
@@ -84,12 +117,26 @@ const Timetable = () => {
       alert("No file selected!");
       return;
     }
+    setUploadError(null);
     setUploading(true);
     try {
       const success = await uploadTimetable(file);
       setUploaded(success);
+    } catch (err: any) {
+      const code = err?.code || err?.error?.code || "UNKNOWN_ERROR";
+      const message = ERROR_MESSAGE_MAP[code] || "Upload failed. Please try again.";
+      setUploadError({ code, message });
     } finally {
       setUploading(false);
+    }
+  };
+
+  const handleTryAgain = () => {
+    setUploadError(null);
+    setFile(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+      fileInputRef.current.click();
     }
   };
 
@@ -138,6 +185,7 @@ const Timetable = () => {
                   {file ? "Change File" : "Select File"}
                 </span>
                 <input
+                  ref={fileInputRef}
                   id="timetable-file-input"
                   type="file"
                   accept=".png,.jpeg,.jpg"
@@ -161,6 +209,45 @@ const Timetable = () => {
               )}
             </div>
           )}
+
+          {uploadError &&
+            createPortal(
+              <div
+                className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+                onClick={() => setUploadError(null)}
+              >
+                <div
+                  className="max-w-md w-full mx-4 bg-red-50 dark:bg-red-950/90 border border-red-200 dark:border-red-900/50 rounded-2xl p-6 shadow-2xl text-red-800 dark:text-red-200 animate-in fade-in zoom-in-95 duration-200"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="flex items-start gap-3">
+                    <AlertCircle size={22} className="text-red-500 dark:text-red-400 shrink-0 mt-0.5" />
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-bold text-base text-red-900 dark:text-red-100">Upload Failed</h3>
+                      <p className="text-sm font-medium text-red-700 dark:text-red-300 mt-1">{uploadError.message}</p>
+                    </div>
+                  </div>
+                  <div className="mt-6 flex justify-end gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setUploadError(null)}
+                      className="px-4 py-2 text-sm font-semibold text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/40 rounded-xl transition-colors cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      autoFocus
+                      onClick={handleTryAgain}
+                      className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-xl transition-colors shadow-sm cursor-pointer"
+                    >
+                      Try again
+                    </button>
+                  </div>
+                </div>
+              </div>,
+              document.body
+            )}
 
           <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 shadow-[var(--card-shadow)]">
             <div className="flex items-center justify-between mb-6">
