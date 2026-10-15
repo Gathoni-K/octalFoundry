@@ -84,15 +84,6 @@ export const handleUpload = async (file: File | null): Promise<boolean> => {
         return true;
     } catch (err) {
         console.error("Timetable Upload Failure:", err);
-        if (err instanceof ApiError) {
-            if (err.code === "RATE_LIMIT") {
-                alert("You've uploaded too many timetables recently. Please wait before trying again.");
-            } else {
-                alert(`Upload failed: ${err.message}`);
-            }
-        } else {
-            alert("Something went wrong uploading your timetable. Please try again.");
-        }
-        return false;
+        throw err;
     }
 };
