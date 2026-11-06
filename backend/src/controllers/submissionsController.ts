@@ -12,9 +12,9 @@ const submitRequestSchema = z.discriminatedUnion("submissionType", [
     z.object({
         submissionType: z.literal("code"),
         milestoneId: z.string().uuid().optional(),
-        problemStatement: z.string().min(1).max(2000),
+        problemStatement: z.string().max(2000).optional(),
         content: z.string().min(1),
-        expectedAnswer: z.string().min(1),
+        expectedAnswer: z.string().optional(),
         language: z.enum(SUPPORTED_LANGUAGES),
     }).strict(),
     z.object({

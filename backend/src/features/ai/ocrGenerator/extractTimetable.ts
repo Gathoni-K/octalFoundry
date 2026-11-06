@@ -4,12 +4,47 @@ import { AIProviderError } from "../../../middleware/errorHandler.js";
 import { models } from "../../../lib/ai/modelConfig.js";
 import { withRetry } from "../../../lib/ai/withRetry.js";
 
+function normalizeTime(value: unknown): string {
+    if (typeof value !== "string") return "00:00";
+
+    const match = value.trim().match(/^(\d{1,2})(?::?(\d{2}))?(?:\s*[-–]\s*(\d{1,2})(?::?(\d{2}))?)?(?:\s*(?:HRS?|hours?))?$/i);
+    if (!match) return "00:00";
+
+    const hour = Number(match[1]);
+    const minute = Number(match[2] ?? "00");
+    if (hour > 23 || minute > 59) return "00:00";
+    return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
+
+function extractTimeRange(item: Record<string, unknown>): { startTime: string; endTime: string } {
+    if (item.startTime !== undefined || item.endTime !== undefined) {
+        return {
+            startTime: normalizeTime(item.startTime),
+            endTime: normalizeTime(item.endTime),
+        };
+    }
+
+    const range = item.startTime ?? item["Start Time"] ?? item.Time ?? item["Time Slot"];
+    if (typeof range !== "string") return { startTime: "00:00", endTime: "00:00" };
+
+    const parts = range.split(/[-–]/);
+    const startTime = normalizeTime(parts[0]);
+    const endTime = normalizeTime(parts[1]);
+    return { startTime, endTime };
+}
+
 function repairMarkdownJSON(text: string): string {
     try {
-        // 1. Extract the JSON array from any surrounding text
-        const startIndex = text.indexOf('[');
-        const endIndex = text.lastIndexOf(']');
-        if (startIndex === -1 || endIndex === -1) return text;
+        // Extract the JSON object or array from any surrounding text.
+        const objectStartIndex = text.indexOf('{');
+        const arrayStartIndex = text.indexOf('[');
+        const startIndex = objectStartIndex === -1
+            ? arrayStartIndex
+            : arrayStartIndex === -1
+                ? objectStartIndex
+                : Math.min(objectStartIndex, arrayStartIndex);
+        const endIndex = Math.max(text.lastIndexOf('}'), text.lastIndexOf(']'));
+        if (startIndex === -1 || endIndex < startIndex) return text;
 
         let rawJsonString = text.slice(startIndex, endIndex + 1);
 
@@ -21,42 +56,32 @@ function repairMarkdownJSON(text: string): string {
             .trim();
 
         // 3. Parse the messy array
-        const messyArray = JSON.parse(rawJsonString);
+        const parsed = JSON.parse(rawJsonString);
+        const messyArray = Array.isArray(parsed) ? parsed : parsed.entries;
+        if (!Array.isArray(messyArray)) return text;
 
         // 4. Translate the messy array into your strict Zod schema format
-        const translatedEntries = messyArray.map((item: any) => {
-            // Split "07:00-08:00" into start and end times
-            let startTime = "00:00";
-            let endTime = "00:00";
-            if (item["Start Time"] && item["Start Time"].includes("-")) {
-                const parts = item["Start Time"].split("-");
-                startTime = parts[0].trim();
-                endTime = parts[1] ? parts[1].trim() : startTime;
-            } else if (item["Time"] && item["Time"].includes("-")) {
-                const parts = item["Time"].split("-");
-                startTime = parts[0].trim();
-                endTime = parts[1] ? parts[1].trim() : startTime;
-            }
+        const translatedEntries = messyArray.map((item: Record<string, unknown>) => {
+            const { startTime, endTime } = extractTimeRange(item);
 
             // Map confidence number to your enum string
             let certainty = "medium";
             if (item.Confidence === 3 || item.Confidence === "High") certainty = "high";
             if (item.Confidence === 1 || item.Confidence === "Low") certainty = "low";
 
-            // Combine Unit Code and Course Name if they exist
-            const unitName = [item["Unit Code"], item["Course Name"]]
+            const unitName = [item.unitName, item["Unit Code"], item["Course Name"], item["Unit Name"]]
                 .filter(Boolean)
                 .join(" ");
 
             return {
-                dayOfWeek: (item.Day || "monday").toLowerCase(), // Force lowercase
+                dayOfWeek: String(item.dayOfWeek ?? item.Day ?? "monday").toLowerCase(),
                 startTime: startTime,
                 endTime: endTime,
                 unitName: unitName || "Unknown Unit",
-                location: item.Location || null,
+                location: item.location ?? item.Location ?? item["Room Code"] ?? null,
                 instructor: item.Instructor === "null" ? null : item.Instructor || null,
-                moduleType: "other", 
-                certainty: certainty,
+                moduleType: item.moduleType ?? "other",
+                certainty: item.certainty ?? certainty,
             };
         });
 
@@ -72,14 +97,12 @@ function repairMarkdownJSON(text: string): string {
 
 export async function extractTimetable(imageUrl: string): Promise<TimetableExtractionGeneration> {
     try {
-        const mediaType = imageUrl.toLowerCase().includes(".png") ? "image/png" : "image/jpeg";
-
         const { object } = await withRetry(() => generateObject({
             model: models.vision,
             schema: timetableExtractionSchema,
             maxOutputTokens: 4096, 
             
-            instructions: "You are a strict JSON extraction API. Output ONLY a valid JSON array. Read the timetable table row by row. Be precise with the times and days. If you cannot read a specific cell, use null. Do NOT guess or repeat the same time for different classes.",
+            instructions: "You are a strict JSON extraction API. Output ONLY a valid JSON object with an `entries` array. Read the timetable table row by row. Be precise with the times and days. If you cannot read a specific cell, use null. Do NOT guess or repeat the same time for different classes.",
             
             messages: [
                 {
@@ -87,9 +110,9 @@ export async function extractTimetable(imageUrl: string): Promise<TimetableExtra
                     content: [
                         {
                             type: "text",
-                            text: "Extract every real class entry from this timetable image. Read the grid carefully. Extract the exact start and end times for each class. Do not assume all classes have the same time."
+                            text: "Extract every real class entry from this timetable image. Read the grid carefully. Return an object with an `entries` array. Extract the exact start and end times for each class. Do not assume all classes have the same time."
                         },
-                        { type: "file", data: imageUrl, mediaType },
+                        { type: "image", image: imageUrl },
                     ],
                 },
             ],

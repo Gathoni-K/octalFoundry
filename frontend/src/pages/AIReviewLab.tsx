@@ -1,408 +1,326 @@
-import { useState, useRef } from 'react'
-import { supabase } from '../lib/supabaseClient'
-import { Upload, Code2, Lightbulb, ChevronRight, Send, Paperclip, RefreshCw, CheckCircle2, XCircle, AlertTriangle, Loader2 } from 'lucide-react'
-import { Light as SyntaxHighlighter } from 'react-syntax-highlighter'
-import { atomOneDark } from 'react-syntax-highlighter/dist/esm/styles/hljs'
-import rust from 'react-syntax-highlighter/dist/esm/languages/hljs/rust'
-import { submitSubmission, abandonProblemAttempt, type SupportedLanguage, type SubmitResult } from '../api/submissions'
-import { createDiagnosis, type DiagnosisResult } from '../api/diagnosis'
+import { useEffect, useState } from "react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Code2,
+  Lightbulb,
+  Loader2,
+  Paperclip,
+  RefreshCw,
+  Send,
+  Upload,
+  XCircle,
+} from "lucide-react";
+import { Light as SyntaxHighlighter } from "react-syntax-highlighter";
+import { atomOneDark } from "react-syntax-highlighter/dist/esm/styles/hljs";
+import { submitSubmission, abandonProblemAttempt, type SupportedLanguage, type SubmitResult } from "../api/submissions";
+import { createDiagnosis, type DiagnosisResult } from "../api/diagnosis";
+import { supabase } from "../lib/supabaseClient";
+import ModeToggle, { type FocusMode } from "../components/ModeToggle";
+import UploadDropzone from "../components/UploadDropzone";
 
-SyntaxHighlighter.registerLanguage('rust', rust)
-
-const LANGUAGES: { value: SupportedLanguage | 'rust'; label: string }[] = [
-  { value: 'javascript', label: 'JavaScript' },
-  { value: 'typescript', label: 'TypeScript' },
-  { value: 'python', label: 'Python' },
-  { value: 'java', label: 'Java' },
-  { value: 'cpp', label: 'C++' },
-  { value: 'c', label: 'C' },
-  { value: 'csharp', label: 'C#' },
-]
+const LANGUAGES: { value: SupportedLanguage; label: string }[] = [
+  { value: "javascript", label: "JavaScript" },
+  { value: "typescript", label: "TypeScript" },
+  { value: "python", label: "Python" },
+  { value: "java", label: "Java" },
+  { value: "cpp", label: "C++" },
+  { value: "c", label: "C" },
+  { value: "csharp", label: "C#" },
+];
 
 const ROUTE_CONFIG = {
-  correct:        { label: 'Correct!',          color: 'text-teal-500',   bg: 'bg-teal-50 border-teal-200',   icon: CheckCircle2 },
-  syntax_error:   { label: 'Syntax Error',       color: 'text-red-500',    bg: 'bg-red-50 border-red-200',     icon: XCircle },
-  runtime_error:  { label: 'Runtime Error',      color: 'text-red-500',    bg: 'bg-red-50 border-red-200',     icon: XCircle },
-  needs_diagnosis:{ label: 'Needs Review',       color: 'text-orange-500', bg: 'bg-orange-50 border-orange-200', icon: AlertTriangle },
-  unparseable:    { label: 'Could Not Parse',    color: 'text-gray-500',   bg: 'bg-gray-50 border-gray-200',   icon: AlertTriangle },
+  correct: { label: "Correct!", color: "text-teal-500", bg: "bg-teal-50 border-teal-200", icon: CheckCircle2 },
+  syntax_error: { label: "Syntax Error", color: "text-red-500", bg: "bg-red-50 border-red-200", icon: XCircle },
+  runtime_error: { label: "Runtime Error", color: "text-red-500", bg: "bg-red-50 border-red-200", icon: XCircle },
+  needs_diagnosis: { label: "Needs Review", color: "text-orange-500", bg: "bg-orange-50 border-orange-200", icon: AlertTriangle },
+  unparseable: { label: "Could Not Parse", color: "text-gray-500", bg: "bg-gray-50 border-gray-200", icon: AlertTriangle },
+  processing: { label: "Processing", color: "text-primary", bg: "bg-primary/10 border-primary/20", icon: Loader2 },
+} as const;
+
+type ChatMessage = { role: "user" | "ai"; text: string };
+
+function useFocusMode() {
+  const [mode, setMode] = useState<FocusMode>(() => {
+    const saved = localStorage.getItem("focus-session-mode");
+    return saved === "math" || saved === "code" ? saved : "code";
+  });
+
+  const changeMode = (nextMode: FocusMode) => {
+    setMode(nextMode);
+    localStorage.setItem("focus-session-mode", nextMode);
+  };
+
+  return { mode, changeMode };
 }
 
-type Tab = 'review' | 'lecture'
-
-function AIReviewLab() {
-  const [code, setCode] = useState('')
-  const [isEditing, setIsEditing] = useState(true)
-  const [language, setLanguage] = useState<SupportedLanguage>('javascript')
-  const [problemStatement, setProblemStatement] = useState('')
-  const [expectedAnswer, setExpectedAnswer] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-  const [result, setResult] = useState<SubmitResult | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [diagnosing, setDiagnosing] = useState(false)
-  const [diagnosisResult, setDiagnosisResult] = useState<DiagnosisResult | null>(null)
-  const [diagnosisError, setDiagnosisError] = useState<string | null>(null)
-  const [activeTab, setActiveTab] = useState<Tab>('review')
-  const [chatInput, setChatInput] = useState('')
-  const [chatMessages, setChatMessages] = useState<{ role: 'user' | 'ai', text: string }[]>([])
-
-  const fileInputRef = useRef<HTMLInputElement>(null)
-
-  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (!file) return
-
-    if (!file.type.startsWith("image/")) {
-      setError("Only image files are supported for Math proofs right now.")
-      return
-    }
-
-    if (!problemStatement.trim() || !expectedAnswer.trim()) {
-      setError("Please fill out Problem Statement and Expected Answer before uploading.")
-      return
-    }
-
-    setSubmitting(true)
-    setError(null)
-    setResult(null)
-    setDiagnosisResult(null)
-    setDiagnosisError(null)
-
-    try {
-      const { data: { session } } = await supabase.auth.getSession()
-      if (!session) throw new Error("You must be logged in to upload.")
-
-      const filePath = `${session.user.id}/${crypto.randomUUID()}-${file.name}`
-      
-      const { error: uploadError } = await supabase.storage
-        .from("math-submissions")
-        .upload(filePath, file)
-
-      if (uploadError) throw new Error(uploadError.message)
-
-      const res = await submitSubmission({
-        submissionType: 'math',
-        sourceImagePath: filePath,
-        problemStatement,
-        expectedAnswer,
-      })
-      setResult(res)
-      setIsEditing(false)
-      if (res.route === 'needs_diagnosis') {
-        setDiagnosing(true)
-        createDiagnosis(res.submissionId, res.problemAttemptId)
-          .then(setDiagnosisResult)
-          .catch(() => setDiagnosisError('The deeper explanation could not be generated right now — try again later.'))
-          .finally(() => setDiagnosing(false))
-      }
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Submission failed.')
-    } finally {
-      setSubmitting(false)
-      if (fileInputRef.current) fileInputRef.current.value = ''
-    }
-  }
-
-  const handleSubmit = async () => {
-    if (!code.trim() || !problemStatement.trim() || !expectedAnswer.trim()) return
-    setSubmitting(true)
-    setError(null)
-    setResult(null)
-    setDiagnosisResult(null)
-    setDiagnosisError(null)
-    try {
-      const res = await submitSubmission({
-        submissionType: 'code',
-        content: code,
-        problemStatement,
-        expectedAnswer,
-        language,
-      })
-      setResult(res)
-      setIsEditing(false)
-      if (res.route === 'needs_diagnosis') {
-        setDiagnosing(true)
-        createDiagnosis(res.submissionId, res.problemAttemptId)
-          .then(setDiagnosisResult)
-          .catch(() => setDiagnosisError('The deeper explanation could not be generated right now — try again later.'))
-          .finally(() => setDiagnosing(false))
-      }
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Submission failed.')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  const handleAbandon = async () => {
-    if (!result?.problemAttemptId) return
-    try {
-      await abandonProblemAttempt(result.problemAttemptId)
-      setResult(null)
-      setCode('')
-      setProblemStatement('')
-      setExpectedAnswer('')
-      setIsEditing(true)
-    } catch {
-      setError('Failed to abandon attempt.')
-    }
-  }
-
-  const handleSendChat = () => {
-    if (!chatInput.trim()) return
-    const question = chatInput
-    setChatInput('')
-    setChatMessages(prev => [
-      ...prev,
-      { role: 'user', text: question },
-      { role: 'ai', text: 'The AI mentor is not yet connected 2014 this feature is coming soon.' },
-    ])
-  }
-
-  const routeConfig = result ? ROUTE_CONFIG[result.route] : null
-
+function FeedbackPanel({
+  result,
+  diagnosing,
+  diagnosisResult,
+  diagnosisError,
+  title,
+}: {
+  result: SubmitResult | null;
+  diagnosing: boolean;
+  diagnosisResult: DiagnosisResult | null;
+  diagnosisError: string | null;
+  title: string;
+}) {
+  const routeConfig = result ? ROUTE_CONFIG[result.route as keyof typeof ROUTE_CONFIG] : null;
   return (
-    <div className="flex flex-col h-full animate-in fade-in duration-500">
-
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-[var(--text-app)]">AI Review Lab</h1>
-          <p className="text-xs text-[var(--text-app)]/40 mt-0.5">Submit your code for AI-powered feedback</p>
+    <section className="rounded-2xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-5 shadow-[var(--card-shadow)]">
+      <div className="mb-4 flex items-center gap-3">
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gray-900">
+          <Lightbulb size={18} className="text-orange-400" aria-hidden="true" />
         </div>
-        <div className="flex items-center gap-3">
-          <input type="file" ref={fileInputRef} hidden accept="image/*" onChange={handleFileUpload} />
-          <button 
-            onClick={() => fileInputRef.current?.click()}
-            disabled={submitting}
-            className="flex items-center gap-2 px-4 py-2 border border-[var(--nav-border)] rounded-xl text-sm font-medium text-[var(--text-app)] hover:border-primary/50 transition-colors disabled:opacity-50"
-          >
-            {submitting ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
-            Upload Proof
-          </button>
+        <div>
+          <p className="text-sm font-bold text-[var(--text-app)]">Takopi</p>
+          <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-app)]/40">{title}</p>
         </div>
       </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-        <div className="flex flex-col gap-4">
-
-          <div className="flex flex-col gap-2">
-            <label className="text-xs font-bold text-[var(--text-app)]/50 uppercase tracking-wide">Problem Statement</label>
-            <textarea
-              value={problemStatement}
-              onChange={e => setProblemStatement(e.target.value)}
-              placeholder="Describe the problem you're solving..."
-              className="w-full text-sm bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-xl p-3 resize-none outline-none text-[var(--text-app)] placeholder-[var(--text-app)]/30 h-20 focus:border-primary/50 transition-colors"
-            />
+      {result && routeConfig ? (
+        <div className={`rounded-xl border p-4 ${routeConfig.bg}`}>
+          <div className="flex items-center gap-2">
+            <routeConfig.icon size={16} className={routeConfig.color} aria-hidden="true" />
+            <p className={`text-sm font-bold ${routeConfig.color}`}>{routeConfig.label}</p>
           </div>
-
-          <div className="flex flex-col gap-2">
-            <label className="text-xs font-bold text-[var(--text-app)]/50 uppercase tracking-wide">Expected Answer / Output</label>
-            <input
-              type="text"
-              value={expectedAnswer}
-              onChange={e => setExpectedAnswer(e.target.value)}
-              placeholder="What should the correct output be?"
-              className="w-full text-sm bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-xl px-3 py-2.5 outline-none text-[var(--text-app)] placeholder-[var(--text-app)]/30 focus:border-primary/50 transition-colors"
-            />
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1 text-xs text-[var(--text-app)]/40 font-medium uppercase tracking-widest">
-              <span>Code</span>
-              <ChevronRight size={12} />
-              <span className="text-primary">{language.toUpperCase()}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <select
-                value={language}
-                onChange={e => setLanguage(e.target.value as SupportedLanguage)}
-                className="text-xs bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-lg px-2 py-1 text-[var(--text-app)] outline-none cursor-pointer"
-              >
-                {LANGUAGES.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
-              </select>
-              <button
-                onClick={() => setIsEditing(!isEditing)}
-                className="text-xs font-bold text-orange-400 hover:text-orange-300 transition-colors"
-              >
-                {isEditing ? 'Preview' : 'Edit Code'}
-              </button>
-            </div>
-          </div>
-
-          <div className="bg-gray-950 rounded-2xl overflow-hidden border border-white/10">
-            <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
-              <div className="flex items-center gap-2">
-                <Code2 size={14} className="text-orange-400" />
-                <span className="text-xs text-white/50 font-mono">solution.{language === 'typescript' ? 'ts' : language === 'javascript' ? 'js' : language === 'python' ? 'py' : language === 'csharp' ? 'cs' : language}</span>
-              </div>
-              {result && (
-                <span className={`text-xs font-bold ${routeConfig?.color}`}>
-                  Attempt #{result.attemptNumber}
-                </span>
-              )}
-            </div>
-            {isEditing ? (
-              <textarea
-                value={code}
-                onChange={e => setCode(e.target.value)}
-                className="w-full bg-gray-950 text-gray-300 font-mono text-sm p-5 outline-none resize-none h-64 leading-relaxed"
-                spellCheck={false}
-                placeholder="Paste or type your code here..."
-              />
-            ) : (
-              <SyntaxHighlighter
-                language={language}
-                style={atomOneDark}
-                showLineNumbers
-                customStyle={{ background: 'transparent', padding: '20px', margin: 0, fontSize: '13px', maxHeight: '280px', overflowY: 'auto' }}
-                lineNumberStyle={{ color: 'rgba(255,255,255,0.15)', minWidth: '2em' }}
-              >
-                {code}
-              </SyntaxHighlighter>
-            )}
-          </div>
-
-          {error && (
-            <div className="flex items-center gap-2 px-3 py-2 bg-red-50 border border-red-200 rounded-xl text-xs text-red-600">
-              <XCircle size={13} />
-              {error}
+          <p className="mt-3 text-xs leading-relaxed text-[var(--text-app)]/70">
+            {result.route === "correct" && "Your work is correct. Takopi verified the submission."}
+            {result.route === "syntax_error" && "Check the structure and syntax, then submit again."}
+            {result.route === "runtime_error" && "Your code ran into an error at runtime. Review the logic."}
+            {result.route === "needs_diagnosis" && "Takopi found something worth reviewing more closely."}
+            {result.route === "unparseable" && "The submission could not be parsed."}
+          </p>
+          {result.route === "needs_diagnosis" && (
+            <div className="mt-3 border-t border-orange-200 pt-3">
+              {diagnosing && <p className="flex items-center gap-2 text-xs text-[var(--text-app)]/50"><Loader2 size={12} className="animate-spin" />Generating deeper diagnosis...</p>}
+              {diagnosisResult && !diagnosing && <p className="text-xs leading-relaxed text-[var(--text-app)]/80">{diagnosisResult.message}</p>}
+              {diagnosisError && !diagnosing && <p className="text-xs leading-relaxed text-orange-400/80">{diagnosisError}</p>}
             </div>
           )}
-
-          <div className="flex gap-3">
-            <button
-              onClick={handleSubmit}
-              disabled={submitting || !code.trim() || !problemStatement.trim() || !expectedAnswer.trim()}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-orange-500 text-white rounded-xl text-sm font-bold hover:bg-orange-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              {submitting ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
-              {submitting ? 'Submitting...' : 'Submit for Review'}
-            </button>
-            {result && (
-              <button
-                onClick={handleAbandon}
-                className="flex items-center gap-2 px-4 py-2.5 border border-[var(--nav-border)] rounded-xl text-xs font-bold text-[var(--text-app)]/60 hover:border-red-300 hover:text-red-500 transition-colors"
-              >
-                <RefreshCw size={13} />
-                Abandon & Restart
-              </button>
-            )}
-          </div>
-
-          <div className="flex gap-2">
-            {(['review', 'lecture'] as Tab[]).map(tab => (
-              <button
-                key={tab}
-                onClick={() => setActiveTab(tab)}
-                className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wide transition-colors ${
-                  activeTab === tab
-                    ? 'bg-primary text-white'
-                    : 'bg-[var(--card-bg)] border border-[var(--nav-border)] text-[var(--text-app)]/50 hover:text-primary'
-                }`}
-              >
-                {tab === 'review' ? 'ðŸ“‹ Review' : 'ðŸ“– Lecture Note'}
-              </button>
-            ))}
-          </div>
         </div>
-
-        <div className="flex flex-col gap-4">
-
-          <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-5 shadow-[var(--card-shadow)]">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 bg-gray-900 rounded-xl flex items-center justify-center">
-                  <Code2 size={18} className="text-orange-400" />
-                </div>
-                <div>
-                  <p className="font-bold text-sm text-[var(--text-app)]">Forge AI</p>
-                  <p className="text-[10px] uppercase tracking-widest text-[var(--text-app)]/40 font-bold">Code Review Engine</p>
-                </div>
-              </div>
-            </div>
-
-            {result && routeConfig ? (
-              <div className={`rounded-xl border p-4 space-y-3 ${routeConfig.bg}`}>
-                <div className="flex items-center gap-2">
-                  <routeConfig.icon size={16} className={routeConfig.color} />
-                  <p className={`font-bold text-sm ${routeConfig.color}`}>{routeConfig.label}</p>
-                </div>
-                <p className="text-xs text-[var(--text-app)]/70 leading-relaxed">
-                  {result.route === 'correct' && 'Your solution is correct. The AI verified it against the expected answer.'}
-                  {result.route === 'syntax_error' && 'Your code has a syntax error. Check the structure and try again.'}
-                  {result.route === 'runtime_error' && 'Your code ran but produced an error at runtime. Review your logic.'}
-                  {result.route === 'needs_diagnosis' && 'Your solution ran without errors but produced the wrong result.'}
-                  {result.route === 'unparseable' && 'The submission could not be parsed. Make sure the code is valid.'}
-                </p>
-                {result.route === 'needs_diagnosis' && (
-                  <div className="mt-1 pt-3 border-t border-orange-200">
-                    {diagnosing && (
-                      <div className="flex items-center gap-2 text-xs text-[var(--text-app)]/50">
-                        <Loader2 size={12} className="animate-spin" />
-                        Generating deeper diagnosis...
-                      </div>
-                    )}
-                    {diagnosisResult && !diagnosing && (
-                      <p className="text-xs text-[var(--text-app)]/80 leading-relaxed">{diagnosisResult.message}</p>
-                    )}
-                    {diagnosisError && !diagnosing && (
-                      <p className="text-xs text-orange-400/80 leading-relaxed">{diagnosisError}</p>
-                    )}
-                  </div>
-                )}
-                <p className="text-[10px] text-[var(--text-app)]/40 font-mono">Submission ID: {result.submissionId.slice(0, 8)}â€¦</p>
-              </div>
-            ) : (
-              <div className="flex flex-col items-center justify-center py-10 gap-3 text-center">
-                <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
-                  <Lightbulb size={22} className="text-primary" />
-                </div>
-                <p className="text-sm font-semibold text-[var(--text-app)]">Submit your code to get feedback</p>
-                <p className="text-xs text-[var(--text-app)]/40">Forge AI will route your submission and diagnose any errors</p>
-              </div>
-            )}
-          </div>
-
-          <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-4 shadow-[var(--card-shadow)]">
-            <div className="flex flex-col gap-3 max-h-40 overflow-y-auto mb-3">
-              {chatMessages.map((msg, i) => (
-                <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`px-3 py-2 rounded-xl text-xs max-w-[80%] leading-relaxed ${
-                    msg.role === 'user'
-                      ? 'bg-primary text-white'
-                      : 'bg-[var(--bg-app)] border border-[var(--nav-border)] text-[var(--text-app)]'
-                  }`}>
-                    {msg.text}
-                  </div>
-                </div>
-              ))}
-              {chatMessages.length === 0 && (
-                <p className="text-xs text-[var(--text-app)]/30 text-center py-4">Ask your mentor a question about the problem...</p>
-              )}
-            </div>
-            <div className="flex items-center gap-2 border-t border-[var(--nav-border)] pt-3">
-              <Paperclip size={15} className="text-[var(--text-app)]/30 cursor-pointer hover:text-primary transition-colors" />
-              <input
-                type="text"
-                value={chatInput}
-                onChange={e => setChatInput(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && handleSendChat()}
-                placeholder="Ask your Senior Mentor a question..."
-                className="flex-1 text-xs outline-none bg-transparent text-[var(--text-app)] placeholder-[var(--text-app)]/30"
-              />
-              <button
-                onClick={handleSendChat}
-                className="p-2 bg-primary text-white rounded-lg hover:bg-orange-600 transition-colors cursor-pointer"
-              >
-                <Send size={13} />
-              </button>
-            </div>
-          </div>
+      ) : (
+        <div className="flex flex-col items-center justify-center gap-3 py-10 text-center">
+          <p className="text-sm font-semibold text-[var(--text-app)]">Submit your work to get feedback</p>
+          <p className="text-xs text-[var(--text-app)]/40">Chat with Takopi to get personalized feedback on your work.</p>
         </div>
-      </div>
-    </div>
-  )
+      )}
+    </section>
+  );
 }
 
-export default AIReviewLab
+function ChatPanel({ messages, input, onInput, onSend }: {
+  messages: ChatMessage[];
+  input: string;
+  onInput: (value: string) => void;
+  onSend: () => void;
+}) {
+  return (
+    <section className="rounded-2xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-4 shadow-[var(--card-shadow)]">
+      <div className="mb-3 flex max-h-56 flex-col gap-3 overflow-y-auto">
+        {messages.length === 0 && <p className="py-8 text-center text-xs text-[var(--text-app)]/30">Your feedback will appear here after submission.</p>}
+        {messages.map((message, index) => (
+          <div key={`${message.role}-${index}`} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}>
+            <div className={`max-w-[85%] rounded-xl px-3 py-2 text-xs leading-relaxed ${message.role === "user" ? "bg-primary text-white" : "border border-[var(--nav-border)] bg-[var(--bg-app)] text-[var(--text-app)]"}`}>
+              {message.text}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="flex items-center gap-2 border-t border-[var(--nav-border)] pt-3">
+        <Paperclip size={15} className="text-[var(--text-app)]/30" aria-hidden="true" />
+        <input
+          value={input}
+          onChange={(event) => onInput(event.target.value)}
+          onKeyDown={(event) => event.key === "Enter" && onSend()}
+          placeholder="Ask Takopi a question..."
+          className="min-w-0 flex-1 bg-transparent text-xs text-[var(--text-app)] outline-none placeholder:text-[var(--text-app)]/30"
+          aria-label="Ask your mentor"
+        />
+        <button type="button" onClick={onSend} className="rounded-lg bg-primary p-2 text-white hover:bg-orange-600" aria-label="Send question">
+          <Send size={13} aria-hidden="true" />
+        </button>
+      </div>
+    </section>
+  );
+}
 
+function AIReviewLab() {
+  const { mode, changeMode } = useFocusMode();
+  const [code, setCode] = useState("");
+  const [isEditing, setIsEditing] = useState(true);
+  const [language, setLanguage] = useState<SupportedLanguage>("javascript");
+  const [problemStatement, setProblemStatement] = useState("");
+  const [expectedAnswer, setExpectedAnswer] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [result, setResult] = useState<SubmitResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [diagnosing, setDiagnosing] = useState(false);
+  const [diagnosisResult, setDiagnosisResult] = useState<DiagnosisResult | null>(null);
+  const [diagnosisError, setDiagnosisError] = useState<string | null>(null);
+  const [chatInput, setChatInput] = useState("");
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+
+  useEffect(() => {
+    setError(null);
+  }, [mode]);
+
+  const beginDiagnosis = (submission: SubmitResult) => {
+    if (submission.route !== "needs_diagnosis") return;
+    setDiagnosing(true);
+    createDiagnosis(submission.submissionId, submission.problemAttemptId)
+      .then(setDiagnosisResult)
+      .catch(() => setDiagnosisError("The deeper explanation could not be generated right now — try again later."))
+      .finally(() => setDiagnosing(false));
+  };
+
+  const submitCode = async () => {
+    if (!code.trim()) {
+      setError("Add some code before submitting.");
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    setResult(null);
+    setDiagnosisResult(null);
+    setDiagnosisError(null);
+    try {
+      const submission = await submitSubmission({ submissionType: "code", content: code, problemStatement: problemStatement || undefined, expectedAnswer: expectedAnswer || undefined, language });
+      setResult(submission);
+      setIsEditing(false);
+      beginDiagnosis(submission);
+    } catch (submissionError: unknown) {
+      setError(submissionError instanceof Error ? submissionError.message : "Submission failed.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const submitMath = async (files: File[]) => {
+    const file = files[0];
+    if (!file || !file.type.startsWith("image/")) {
+      setError("Please choose an image file.");
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    setResult(null);
+    setDiagnosisResult(null);
+    setDiagnosisError(null);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error("You must be logged in to upload.");
+      const filePath = `${session.user.id}/${crypto.randomUUID()}-${file.name}`;
+      const { error: uploadError } = await supabase.storage.from("math-submissions").upload(filePath, file);
+      if (uploadError) throw new Error(uploadError.message);
+      const submission = await submitSubmission({
+        submissionType: "math",
+        sourceImagePath: filePath,
+        problemStatement: "Math work submission",
+        expectedAnswer: "0",
+      });
+      setResult(submission);
+      beginDiagnosis(submission);
+      setChatMessages([{ role: "ai", text: "Your work has been submitted. I’m reviewing the steps now." }]);
+    } catch (submissionError: unknown) {
+      setError(submissionError instanceof Error ? submissionError.message : "Submission failed.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleAbandon = async () => {
+    if (!result) return;
+    try {
+      await abandonProblemAttempt(result.problemAttemptId);
+      setResult(null);
+      setCode("");
+      setProblemStatement("");
+      setExpectedAnswer("");
+      setIsEditing(true);
+      setChatMessages([]);
+    } catch {
+      setError("Failed to abandon attempt.");
+    }
+  };
+
+  const sendChat = () => {
+    if (!chatInput.trim()) return;
+    const question = chatInput.trim();
+    setChatInput("");
+    setChatMessages((messages) => [...messages, { role: "user", text: question }, { role: "ai", text: "The AI mentor is not yet connected — this feature is coming soon." }]);
+  };
+
+  return (
+    <div className="flex flex-col gap-6 animate-in fade-in duration-500">
+      <header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-[var(--text-app)]">Focus Sessions</h1>
+          <p className="mt-1 text-xs text-[var(--text-app)]/45">Choose how you want to work with Takopi, our AI.</p>
+        </div>
+        <ModeToggle mode={mode} onChange={changeMode} />
+      </header>
+
+      {mode === "math" ? (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+          <section className="rounded-2xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-6 shadow-[var(--card-shadow)]">
+            <div className="mb-5">
+              <h2 className="text-xl font-bold text-[var(--text-app)]">Submit Your Work</h2>
+              <p className="mt-1 text-sm text-[var(--text-app)]/50">Upload a clear photo of your handwritten math steps for review.</p>
+            </div>
+            <UploadDropzone onSubmit={submitMath} submitting={submitting} submitLabel="Submit for AI Review" />
+            {error && <p className="mt-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-600"><XCircle size={14} />{error}</p>}
+          </section>
+          <div className="flex flex-col gap-4">
+            <FeedbackPanel result={result} diagnosing={diagnosing} diagnosisResult={diagnosisResult} diagnosisError={diagnosisError} title="Math Review" />
+            <ChatPanel messages={chatMessages} input={chatInput} onInput={setChatInput} onSend={sendChat} />
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="flex flex-col gap-4">
+            <section className="rounded-2xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-5 shadow-[var(--card-shadow)]">
+              <div className="mb-4 flex items-center justify-between">
+                <div>
+                  <h2 className="text-lg font-bold text-[var(--text-app)]">Submit Code for Review</h2>
+                  <p className="mt-1 text-xs text-[var(--text-app)]/45">Problem details and expected output are optional.</p>
+                </div>
+                <Upload size={19} className="text-primary" aria-hidden="true" />
+              </div>
+              <button type="button" onClick={submitCode} disabled={submitting || !code.trim()} className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-white hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-40">
+                {submitting ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
+                {submitting ? "Submitting..." : "Submit Code for Review"}
+              </button>
+              <div className="flex flex-col gap-2">
+                <label className="text-xs font-bold uppercase tracking-wide text-[var(--text-app)]/50">Problem Statement <span className="font-normal normal-case">(optional)</span></label>
+                <textarea value={problemStatement} onChange={(event) => setProblemStatement(event.target.value)} placeholder="Describe the problem you're solving..." className="h-20 w-full resize-none rounded-xl border border-[var(--nav-border)] bg-[var(--bg-app)] p-3 text-sm text-[var(--text-app)] outline-none placeholder:text-[var(--text-app)]/30 focus:border-primary/50" />
+              </div>
+              <div className="mt-3 flex flex-col gap-2">
+                <label className="text-xs font-bold uppercase tracking-wide text-[var(--text-app)]/50">Expected Output <span className="font-normal normal-case">(optional)</span></label>
+                <input value={expectedAnswer} onChange={(event) => setExpectedAnswer(event.target.value)} placeholder="What should the correct output be?" className="w-full rounded-xl border border-[var(--nav-border)] bg-[var(--bg-app)] px-3 py-2.5 text-sm text-[var(--text-app)] outline-none placeholder:text-[var(--text-app)]/30 focus:border-primary/50" />
+              </div>
+              <div className="mt-4 overflow-hidden rounded-2xl border border-white/10 bg-gray-950">
+                <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+                  <div className="flex items-center gap-2"><Code2 size={14} className="text-orange-400" /><span className="font-mono text-xs text-white/50">solution.{language === "typescript" ? "ts" : language === "javascript" ? "js" : language}</span></div>
+                  <select value={language} onChange={(event) => setLanguage(event.target.value as SupportedLanguage)} className="rounded-lg bg-gray-900 px-2 py-1 text-xs text-white outline-none">
+                    {LANGUAGES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                  </select>
+                </div>
+                {isEditing ? <textarea value={code} onChange={(event) => setCode(event.target.value)} className="h-64 w-full resize-none bg-gray-950 p-5 font-mono text-sm leading-relaxed text-gray-300 outline-none" spellCheck={false} placeholder="Paste or type your code here..." /> : <SyntaxHighlighter language={language} style={atomOneDark} showLineNumbers customStyle={{ background: "transparent", padding: "20px", margin: 0, fontSize: "13px", maxHeight: "280px", overflowY: "auto" }}>{code}</SyntaxHighlighter>}
+              </div>
+            </section>
+            {error && <p className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-600"><XCircle size={14} />{error}</p>}
+            {result && <button type="button" onClick={handleAbandon} className="flex items-center justify-center gap-2 rounded-xl border border-[var(--nav-border)] px-4 py-2.5 text-xs font-bold text-[var(--text-app)]/60 hover:border-red-300 hover:text-red-500"><RefreshCw size={13} />Abandon & Restart</button>}
+          </div>
+          <div className="flex flex-col gap-4">
+            <FeedbackPanel result={result} diagnosing={diagnosing} diagnosisResult={diagnosisResult} diagnosisError={diagnosisError} title="Code Review Engine" />
+            <ChatPanel messages={chatMessages} input={chatInput} onInput={setChatInput} onSend={sendChat} />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default AIReviewLab;
