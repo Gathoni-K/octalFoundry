@@ -78,6 +78,25 @@ async function findOrCreateAttempt(
     return newAttempt.id;
 }
 
+function extractAnswerExpression(raw: string): string {
+    if (!raw) return raw;
+    let clean = raw.trim();
+    clean = clean.replace(/^(?:step\s*\d+[:.]?|answer[:.]?)\s*/i, "");
+    clean = clean.replace(/\/=|\$|sh\b|ksh\b/gi, "").trim();
+    if (clean.includes("=")) {
+        const parts = clean.split("=");
+        const rhs = parts[parts.length - 1].trim();
+        if (rhs.length > 0) {
+            clean = rhs;
+        }
+    }
+    if (clean.endsWith("%")) {
+        const val = clean.slice(0, -1).trim();
+        clean = `(${val}/100)`;
+    }
+    return clean || raw;
+}
+
 export async function submitForRouting(input: SubmitInput): Promise<SubmitResult> {
     if (input.submissionType === "code") {
         const expectedAnswer = input.expectedAnswer ?? DEFAULT_CODE_EXPECTED_ANSWER;
@@ -155,7 +174,7 @@ export async function submitForRouting(input: SubmitInput): Promise<SubmitResult
 
         const route = await classifySubmission({
             submissionType: "math",
-            content: finalStep.content,
+            content: extractAnswerExpression(finalStep.content),
             expectedAnswer: input.expectedAnswer
         });
 
