@@ -19,6 +19,7 @@ import { handleUpload as uploadTimetable } from "../features/timetable/uploadTim
 import { confirmModule } from "../features/timetable/confirmModule";
 import { getTodaysTimetable, type TodayEntry } from "../api/timetable";
 import { getTodaysSyncContent, type SyncContentItem } from "../api/syncContent";
+import { ApiError } from "../lib/apiClient";
 
 const getBorderColor = (type: string) => {
   switch (type) {
@@ -122,8 +123,18 @@ const Timetable = () => {
     try {
       const success = await uploadTimetable(file);
       setUploaded(success);
-    } catch (err: any) {
-      const code = err?.code || err?.error?.code || "UNKNOWN_ERROR";
+    } catch (err: unknown) {
+      let code = "UNKNOWN_ERROR";
+      if (err instanceof ApiError) {
+        code = err.code;
+      } else if (err && typeof err === "object") {
+        const maybeError = err as { code?: unknown; error?: { code?: unknown } };
+        if (typeof maybeError.code === "string") {
+          code = maybeError.code;
+        } else if (typeof maybeError.error?.code === "string") {
+          code = maybeError.error.code;
+        }
+      }
       const message = ERROR_MESSAGE_MAP[code] || "Upload failed. Please try again.";
       setUploadError({ code, message });
     } finally {
@@ -166,6 +177,7 @@ const Timetable = () => {
               <h2 className="text-xl font-bold text-green-700">Timetable Uploaded!</h2>
               <p className="text-green-600 text-sm">{file?.name} was uploaded successfully.</p>
               <button
+              type="button"
                 onClick={() => { setFile(null); setUploaded(false); }}
                 className="mt-2 text-sm font-bold text-green-600 underline cursor-pointer"
               >
@@ -199,6 +211,7 @@ const Timetable = () => {
                   <FileText size={16} className="text-primary" />
                   <span className="text-sm font-medium">{file.name}</span>
                   <button
+                  type="button"
                     onClick={handleUploadClick}
                     disabled={uploading}
                     className="text-xs font-bold text-primary underline ml-4 uppercase disabled:opacity-50"
@@ -213,17 +226,29 @@ const Timetable = () => {
           {uploadError &&
             createPortal(
               <div
-                className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
-                onClick={() => setUploadError(null)}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="upload-error-title"
+                className="fixed inset-0 z-50 flex items-center justify-center p-4"
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    setUploadError(null);
+                  }
+                }}
               >
+                <button
+                  type="button"
+                  aria-label="Close modal backdrop"
+                  className="fixed inset-0 bg-black/60 backdrop-blur-sm cursor-default"
+                  onClick={() => setUploadError(null)}
+                />
                 <div
-                  className="max-w-md w-full mx-4 bg-red-50 dark:bg-red-950/90 border border-red-200 dark:border-red-900/50 rounded-2xl p-6 shadow-2xl text-red-800 dark:text-red-200 animate-in fade-in zoom-in-95 duration-200"
-                  onClick={(e) => e.stopPropagation()}
+                  className="relative z-10 max-w-md w-full mx-4 bg-red-50 dark:bg-red-950/90 border border-red-200 dark:border-red-900/50 rounded-2xl p-6 shadow-2xl text-red-800 dark:text-red-200 animate-in fade-in zoom-in-95 duration-200"
                 >
                   <div className="flex items-start gap-3">
                     <AlertCircle size={22} className="text-red-500 dark:text-red-400 shrink-0 mt-0.5" />
                     <div className="flex-1 min-w-0">
-                      <h3 className="font-bold text-base text-red-900 dark:text-red-100">Upload Failed</h3>
+                      <h3 id="upload-error-title" className="font-bold text-base text-red-900 dark:text-red-100">Upload Failed</h3>
                       <p className="text-sm font-medium text-red-700 dark:text-red-300 mt-1">{uploadError.message}</p>
                     </div>
                   </div>
@@ -237,7 +262,6 @@ const Timetable = () => {
                     </button>
                     <button
                       type="button"
-                      autoFocus
                       onClick={handleTryAgain}
                       className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-xl transition-colors shadow-sm cursor-pointer"
                     >
@@ -259,10 +283,10 @@ const Timetable = () => {
                 )}
               </h2>
               <div className="flex items-center gap-2 text-[var(--text-app)]/40">
-                <button className="hover:text-[var(--text-app)] transition-colors">
+                <button type="button" className="hover:text-[var(--text-app)] transition-colors">
                   <SlidersHorizontal size={16} />
                 </button>
-                <button className="hover:text-[var(--text-app)] transition-colors">
+                <button type="button" className="hover:text-[var(--text-app)] transition-colors">
                   <MoreVertical size={16} />
                 </button>
               </div>
@@ -381,6 +405,7 @@ const Timetable = () => {
                       </span>
                       {!item.confirmed && (
                         <button
+                        type="button"
                           onClick={() => handleConfirmEntry(item.id)}
                           className="text-xs font-bold text-white bg-primary px-3 py-1.5 rounded-lg hover:brightness-110 active:scale-95 transition-all"
                         >

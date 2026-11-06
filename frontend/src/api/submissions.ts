@@ -11,9 +11,9 @@ export type SubmissionRoute =
 export interface SubmitCodePayload {
     submissionType: "code";
     milestoneId?: string;
-    problemStatement: string;
+    problemStatement?: string;
     content: string;
-    expectedAnswer: string;
+    expectedAnswer?: string;
     language: SupportedLanguage;
 }
 

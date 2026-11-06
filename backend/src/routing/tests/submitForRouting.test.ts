@@ -94,6 +94,33 @@ describe("submitForRouting", () => {
         });
     });
 
+    it("accepts a code submission without optional problem metadata", async () => {
+        vi.mocked(classifySubmission).mockResolvedValueOnce("correct");
+
+        const tx = buildTx({
+            existingAttempt: [],
+            newAttempt: [{ id: "attempt-optional" }],
+            existingCount: 0,
+            newSubmission: [{ id: "sub-optional", route: "correct" }],
+        });
+        vi.mocked(db.transaction).mockImplementationOnce(async (cb: any) => cb(tx));
+
+        const result = await submitForRouting({
+            userId: "user-1",
+            submissionType: "code",
+            content: "console.log()",
+            language: "javascript",
+        });
+
+        expect(result.submissionId).toBe("sub-optional");
+        expect(classifySubmission).toHaveBeenCalledWith({
+            submissionType: "code",
+            content: "console.log()",
+            expectedAnswer: "",
+            language: "javascript",
+        });
+    });
+
     it("processes math submission via two phases and sets final route", async () => {
         vi.mocked(processMathSubmission).mockResolvedValueOnce([{ stepNumber: 1, content: "4", confidence: "high", id: "s1", submissionId: "sub-2", confirmed: true }] as any);
         vi.mocked(classifySubmission).mockResolvedValueOnce("correct");

@@ -10,10 +10,10 @@ import type { SupportedLanguage } from "./executeCode.js";
 interface SubmitCodeInput {
     userId: string;
     milestoneId?: string;
-    problemStatement: string;
+    problemStatement?: string;
     submissionType: "code";
     content: string;
-    expectedAnswer: string;
+    expectedAnswer?: string;
     language: SupportedLanguage;
 }
 
@@ -27,6 +27,9 @@ interface SubmitMathInput {
 }
 
 export type SubmitInput = SubmitCodeInput | SubmitMathInput;
+
+const DEFAULT_CODE_PROBLEM = "Code submission without a problem statement";
+const DEFAULT_CODE_EXPECTED_ANSWER = "";
 
 export interface SubmitResult {
     submissionId: string;
@@ -77,12 +80,14 @@ async function findOrCreateAttempt(
 
 export async function submitForRouting(input: SubmitInput): Promise<SubmitResult> {
     if (input.submissionType === "code") {
-        const classifyInput: ClassifyInput = { submissionType: "code", content: input.content, expectedAnswer: input.expectedAnswer, language: input.language };
+        const expectedAnswer = input.expectedAnswer ?? DEFAULT_CODE_EXPECTED_ANSWER;
+        const problemStatement = input.problemStatement?.trim() || DEFAULT_CODE_PROBLEM;
+        const classifyInput: ClassifyInput = { submissionType: "code", content: input.content, expectedAnswer, language: input.language };
         const route = await classifySubmission(classifyInput);
 
         try {
             return await db.transaction(async (tx) => {
-                const attemptId = await findOrCreateAttempt(tx, input.userId, input.milestoneId, input.problemStatement, input.expectedAnswer);
+                const attemptId = await findOrCreateAttempt(tx, input.userId, input.milestoneId, problemStatement, expectedAnswer);
 
                 const [{ value: existingCount }] = await tx
                     .select({ value: count() })
