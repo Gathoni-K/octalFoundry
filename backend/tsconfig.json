@@ -4,12 +4,12 @@
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "outDir": "./dist",
-
+    "rootDir": "./src", 
     "strict": true,
     "skipLibCheck": true,
     "types": ["node"],
     "esModuleInterop": true
   },
-  "include": ["src/**/*", "*.ts"],
-  "exclude": ["node_modules", "dist", "drizzle.config.ts"]
+  "include": ["src/**/*"], 
+  "exclude": ["node_modules", "dist", "drizzle.config.ts", "query_hook.ts", "query-db.ts", "testMigration.ts"]
 }
