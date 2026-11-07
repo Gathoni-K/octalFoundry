@@ -5,9 +5,11 @@ import {
   Code2,
   Lightbulb,
   Loader2,
+  MessageSquare,
   Paperclip,
   RefreshCw,
   Send,
+  Sparkles,
   Upload,
   XCircle,
 } from "lucide-react";
@@ -152,42 +154,72 @@ function FeedbackPanel({
       ) : (
         <div className="flex flex-col items-center justify-center gap-3 py-10 text-center">
           <p className="text-sm font-semibold text-[var(--text-app)]">Submit your work to get feedback</p>
-          <p className="text-xs text-[var(--text-app)]/40">Chat with Takopi to get personalized feedback on your work.</p>
+          <p className="text-xs text-[var(--text-app)]/50">Submit your work to get automated step-by-step review and diagnosis.</p>
         </div>
       )}
     </section>
   );
 }
 
-function ChatPanel({ messages, input, onInput, onSend }: {
+function ChatPanel({ messages, input, onInput }: {
   messages: ChatMessage[];
   input: string;
   onInput: (value: string) => void;
-  onSend: () => void;
+  onSend?: () => void;
 }) {
   return (
     <section className="rounded-2xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-4 shadow-[var(--card-shadow)]">
-      <div className="mb-3 flex max-h-56 flex-col gap-3 overflow-y-auto">
-        {messages.length === 0 && <p className="py-8 text-center text-xs text-[var(--text-app)]/30">Your feedback will appear here after submission.</p>}
-        {messages.map((message, index) => (
-          <div key={`${message.role}-${index}`} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}>
-            <div className={`max-w-[85%] rounded-xl px-3 py-2 text-xs leading-relaxed ${message.role === "user" ? "bg-primary text-white" : "border border-[var(--nav-border)] bg-[var(--bg-app)] text-[var(--text-app)]"}`}>
-              {message.text}
-            </div>
-          </div>
-        ))}
+      <div className="mb-3 flex items-center justify-between border-b border-[var(--nav-border)] pb-3">
+        <div className="flex items-center gap-2">
+          <MessageSquare size={15} className="text-primary" aria-hidden="true" />
+          <span className="text-xs font-bold text-[var(--text-app)]">In-Chat Takopi</span>
+        </div>
+        <span className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
+          <Sparkles size={10} aria-hidden="true" />
+          Coming Soon
+        </span>
       </div>
-      <div className="flex items-center gap-2 border-t border-[var(--nav-border)] pt-3">
+
+      <div className="mb-3 flex max-h-56 flex-col gap-3 overflow-y-auto">
+        {messages.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-6 text-center px-2">
+            <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Sparkles size={16} aria-hidden="true" />
+            </div>
+            <p className="text-xs font-semibold text-[var(--text-app)]">
+              Interactive Chat Coming Soon
+            </p>
+            <p className="mt-1 max-w-xs text-[11px] leading-relaxed text-[var(--text-app)]/55">
+              Live in-chat conversation with Takopi is in active development. Reviews and diagnoses are shown above.
+            </p>
+          </div>
+        ) : (
+          messages.map((message, index) => (
+            <div key={`${message.role}-${index}`} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}>
+              <div className={`max-w-[85%] rounded-xl px-3 py-2 text-xs leading-relaxed ${message.role === "user" ? "bg-primary text-white" : "border border-[var(--nav-border)] bg-[var(--bg-app)] text-[var(--text-app)]"}`}>
+                {message.text}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      <div className="flex items-center gap-2 border-t border-[var(--nav-border)] pt-3 opacity-60">
         <Paperclip size={15} className="text-[var(--text-app)]/30" aria-hidden="true" />
         <input
+          disabled
           value={input}
           onChange={(event) => onInput(event.target.value)}
-          onKeyDown={(event) => event.key === "Enter" && onSend()}
-          placeholder="Ask Takopi a question..."
-          className="min-w-0 flex-1 bg-transparent text-xs text-[var(--text-app)] outline-none placeholder:text-[var(--text-app)]/30"
-          aria-label="Ask your mentor"
+          placeholder="In-chat Takopi is coming soon..."
+          className="min-w-0 flex-1 cursor-not-allowed bg-transparent text-xs text-[var(--text-app)] outline-none placeholder:text-[var(--text-app)]/40"
+          aria-label="In-chat Takopi is coming soon"
         />
-        <button type="button" onClick={onSend} className="rounded-lg bg-primary p-2 text-white hover:bg-orange-600" aria-label="Send question">
+        <button
+          type="button"
+          disabled
+          className="cursor-not-allowed rounded-lg bg-primary/40 p-2 text-white"
+          aria-label="Send disabled"
+        >
           <Send size={13} aria-hidden="true" />
         </button>
       </div>

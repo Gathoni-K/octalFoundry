@@ -62,3 +62,7 @@ export async function getTimetableImageUrl(
 export async function getTodaysTimetable(): Promise<TodaysTimetableResponse> {
     return apiClient.get<TodaysTimetableResponse>("/api/timetable/today");
 }
+
+export async function getMyTimetableEntries(): Promise<Module[]> {
+    return apiClient.get<Module[]>("/api/timetable/entries");
+}
