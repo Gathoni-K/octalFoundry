@@ -5,12 +5,10 @@ import {
   FileCode, 
   FileSpreadsheet,
   File, 
-  HardDrive, 
   Upload, 
   List, 
   Grid, 
   Search, 
-  Trash2, 
   Download, 
   X
 } from 'lucide-react';

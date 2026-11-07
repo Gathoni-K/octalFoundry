@@ -37,13 +37,15 @@ export async function generateDiagnosis(
 
     try {
         const { object } = await withRetry(() => generateObject({
-        model: models.reasoning,
-        schema: diagnosisGenerationSchema,
-        prompt: `A student is working on this problem:\n${problemStatement}\n\nTheir submission history (most recent ${recentSubmissions.length} attempts):\n${historyText}\n\n${priorDiagnosesText}\n\nDiagnose the specific conceptual misunderstanding causing their current mistake. Be precise about what they misunderstand, not just that they're wrong. If prior diagnoses exist, note whether this is a persisting or evolving issue.`,
+            model: models.reasoning,
+            schema: diagnosisGenerationSchema,
+            maxOutputTokens: 4096,
+            prompt: `A student is working on this problem:\n${problemStatement}\n\nTheir submission history (most recent ${recentSubmissions.length} attempts):\n${historyText}\n\n${priorDiagnosesText}\n\nDiagnose the specific conceptual misunderstanding causing their current mistake. Be precise about what they misunderstand, not just that they're wrong. If prior diagnoses exist, note whether this is a persisting or evolving issue.`,
         }));
 
         return object;
     } catch (err) {
+        console.error("Diagnosis generation provider error:", err);
         if (NoObjectGeneratedError.isInstance(err)) {
         throw new AIProviderError("AI returned an invalid diagnosis structure");
         }

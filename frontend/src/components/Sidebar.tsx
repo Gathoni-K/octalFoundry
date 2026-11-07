@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { LayoutDashboard, Calendar, Target, BarChart3, Settings, Folder } from "lucide-react";
+import { LayoutDashboard, Calendar, Target, Settings, Folder } from "lucide-react";
 import StatusBadge from "./StatusBadge";
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>

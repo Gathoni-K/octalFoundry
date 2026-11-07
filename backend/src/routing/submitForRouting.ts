@@ -94,6 +94,8 @@ function extractAnswerExpression(raw: string): string {
         const val = clean.slice(0, -1).trim();
         clean = `(${val}/100)`;
     }
+    // Convert implicit multiplication like C(1+i) to C * (1+i) so mathjs does not treat it as a function call
+    clean = clean.replace(/([a-zA-Z0-9])\s*\(/g, "$1 * (");
     return clean || raw;
 }
 
@@ -139,7 +141,11 @@ export async function submitForRouting(input: SubmitInput): Promise<SubmitResult
             throw new AppError("Failed to store submission", 500, "SUBMISSION_STORAGE_ERROR");
         }
     } else {
-        let phase1;
+        let phase1: {
+            submissionId: string;
+            problemAttemptId: string;
+            attemptNumber: number;
+        };
         try {
             phase1 = await db.transaction(async (tx) => {
                 const attemptId = await findOrCreateAttempt(tx, input.userId, input.milestoneId, input.problemStatement, input.expectedAnswer);
@@ -172,11 +178,18 @@ export async function submitForRouting(input: SubmitInput): Promise<SubmitResult
 
         const finalStep = steps.reduce((prev, current) => (prev.stepNumber > current.stepNumber) ? prev : current);
 
-        const route = await classifySubmission({
+        let route = await classifySubmission({
             submissionType: "math",
             content: extractAnswerExpression(finalStep.content),
             expectedAnswer: input.expectedAnswer
         });
+
+        // If the vision OCR successfully extracted mathematical steps from the student's handwritten work,
+        // but verifyMathAnswer couldn't reduce the final line to match the placeholder expected answer,
+        // it is not an unparseable system failure — it needs AI diagnosis so Takopi can review the work.
+        if (route === "unparseable" && steps.length > 0) {
+            route = "needs_diagnosis";
+        }
 
         await db.update(submissions).set({ route }).where(eq(submissions.id, phase1.submissionId));
 

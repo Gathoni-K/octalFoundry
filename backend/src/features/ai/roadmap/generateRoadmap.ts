@@ -11,11 +11,12 @@ export async function generateRoadmap(topic: string): Promise<{
     wasTruncated: boolean;
 }> {
     try {
-    const { object } = await withRetry(() => generateObject({
-        model: models.reasoning,
-        schema: roadmapGenerationSchema,
-        prompt: `Break down this learning goal into a chronological list of milestones with dependencies, no more than ${MAX_MILESTONES} milestones: ${topic}`,
-    }));
+        const { object } = await withRetry(() => generateObject({
+            model: models.reasoning,
+            schema: roadmapGenerationSchema,
+            maxOutputTokens: 4096,
+            prompt: `Break down this learning goal into a chronological list of milestones with dependencies, no more than ${MAX_MILESTONES} milestones: ${topic}`,
+        }));
 
     const wasTruncated = object.milestones.length > MAX_MILESTONES;
         const milestones = wasTruncated
