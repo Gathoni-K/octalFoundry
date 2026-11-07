@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink, Link } from 'react-router-dom';
-import { Sun, Moon, LayoutDashboard, Calendar, Target, BarChart3, GraduationCap, User } from 'lucide-react';
+import { Sun, Moon, LayoutDashboard, Calendar, Target, GraduationCap, User } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 import { useAuth } from '../contexts/AuthContext';
 

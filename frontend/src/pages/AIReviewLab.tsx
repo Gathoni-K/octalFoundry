@@ -30,12 +30,48 @@ const LANGUAGES: { value: SupportedLanguage; label: string }[] = [
 ];
 
 const ROUTE_CONFIG = {
-  correct: { label: "Correct!", color: "text-teal-500", bg: "bg-teal-50 border-teal-200", icon: CheckCircle2 },
-  syntax_error: { label: "Syntax Error", color: "text-red-500", bg: "bg-red-50 border-red-200", icon: XCircle },
-  runtime_error: { label: "Runtime Error", color: "text-red-500", bg: "bg-red-50 border-red-200", icon: XCircle },
-  needs_diagnosis: { label: "Needs Review", color: "text-orange-500", bg: "bg-orange-50 border-orange-200", icon: AlertTriangle },
-  unparseable: { label: "Could Not Parse", color: "text-gray-500", bg: "bg-gray-50 border-gray-200", icon: AlertTriangle },
-  processing: { label: "Processing", color: "text-primary", bg: "bg-primary/10 border-primary/20", icon: Loader2 },
+  correct: {
+    label: "Correct!",
+    color: "text-emerald-700 dark:text-emerald-400",
+    bg: "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800/60",
+    divider: "border-emerald-200 dark:border-emerald-800/60",
+    icon: CheckCircle2,
+  },
+  syntax_error: {
+    label: "Syntax Error",
+    color: "text-rose-700 dark:text-rose-400",
+    bg: "bg-rose-50 border-rose-200 dark:bg-rose-950/40 dark:border-rose-800/60",
+    divider: "border-rose-200 dark:border-rose-800/60",
+    icon: XCircle,
+  },
+  runtime_error: {
+    label: "Runtime Error",
+    color: "text-rose-700 dark:text-rose-400",
+    bg: "bg-rose-50 border-rose-200 dark:bg-rose-950/40 dark:border-rose-800/60",
+    divider: "border-rose-200 dark:border-rose-800/60",
+    icon: XCircle,
+  },
+  needs_diagnosis: {
+    label: "Needs Review",
+    color: "text-amber-700 dark:text-amber-400",
+    bg: "bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:border-amber-800/60",
+    divider: "border-amber-200 dark:border-amber-800/60",
+    icon: AlertTriangle,
+  },
+  unparseable: {
+    label: "Could Not Parse",
+    color: "text-slate-700 dark:text-slate-300",
+    bg: "bg-slate-100 border-slate-200 dark:bg-slate-900/60 dark:border-slate-800",
+    divider: "border-slate-200 dark:border-slate-800",
+    icon: AlertTriangle,
+  },
+  processing: {
+    label: "Processing",
+    color: "text-primary",
+    bg: "bg-primary/10 border-primary/20 dark:bg-primary/20 dark:border-primary/40",
+    divider: "border-primary/20 dark:border-primary/40",
+    icon: Loader2,
+  },
 } as const;
 
 type ChatMessage = { role: "user" | "ai"; text: string };
@@ -85,7 +121,7 @@ function FeedbackPanel({
             <routeConfig.icon size={16} className={routeConfig.color} aria-hidden="true" />
             <p className={`text-sm font-bold ${routeConfig.color}`}>{routeConfig.label}</p>
           </div>
-          <p className="mt-3 text-xs leading-relaxed text-[var(--text-app)]/70">
+          <p className="mt-3 text-xs leading-relaxed text-slate-700 dark:text-slate-200">
             {result.route === "correct" && "Your work is correct. Takopi verified the submission."}
             {result.route === "syntax_error" && "Check the structure and syntax, then submit again."}
             {result.route === "runtime_error" && "Your code ran into an error at runtime. Review the logic."}
@@ -93,10 +129,23 @@ function FeedbackPanel({
             {result.route === "unparseable" && "The submission could not be parsed."}
           </p>
           {result.route === "needs_diagnosis" && (
-            <div className="mt-3 border-t border-orange-200 pt-3">
-              {diagnosing && <p className="flex items-center gap-2 text-xs text-[var(--text-app)]/50"><Loader2 size={12} className="animate-spin" />Generating deeper diagnosis...</p>}
-              {diagnosisResult && !diagnosing && <p className="text-xs leading-relaxed text-[var(--text-app)]/80">{diagnosisResult.message}</p>}
-              {diagnosisError && !diagnosing && <p className="text-xs leading-relaxed text-orange-400/80">{diagnosisError}</p>}
+            <div className={`mt-3 border-t ${routeConfig.divider} pt-3`}>
+              {diagnosing && (
+                <p className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+                  <Loader2 size={12} className="animate-spin text-amber-600 dark:text-amber-400" />
+                  Generating deeper diagnosis...
+                </p>
+              )}
+              {diagnosisResult && !diagnosing && (
+                <p className="text-xs font-medium leading-relaxed text-slate-900 dark:text-slate-100">
+                  {diagnosisResult.message}
+                </p>
+              )}
+              {diagnosisError && !diagnosing && (
+                <p className="text-xs leading-relaxed text-red-600 dark:text-red-400">
+                  {diagnosisError}
+                </p>
+              )}
             </div>
           )}
         </div>
@@ -270,7 +319,7 @@ function AIReviewLab() {
               <p className="mt-1 text-sm text-[var(--text-app)]/50">Upload a clear photo of your handwritten math steps for review.</p>
             </div>
             <UploadDropzone onSubmit={submitMath} submitting={submitting} submitLabel="Submit for AI Review" />
-            {error && <p className="mt-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-600"><XCircle size={14} />{error}</p>}
+            {error && <p className="mt-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"><XCircle size={14} />{error}</p>}
           </section>
           <div className="flex flex-col gap-4">
             <FeedbackPanel result={result} diagnosing={diagnosing} diagnosisResult={diagnosisResult} diagnosisError={diagnosisError} title="Math Review" />
@@ -310,7 +359,7 @@ function AIReviewLab() {
                 {isEditing ? <textarea value={code} onChange={(event) => setCode(event.target.value)} className="h-64 w-full resize-none bg-gray-950 p-5 font-mono text-sm leading-relaxed text-gray-300 outline-none" spellCheck={false} placeholder="Paste or type your code here..." /> : <SyntaxHighlighter language={language} style={atomOneDark} showLineNumbers customStyle={{ background: "transparent", padding: "20px", margin: 0, fontSize: "13px", maxHeight: "280px", overflowY: "auto" }}>{code}</SyntaxHighlighter>}
               </div>
             </section>
-            {error && <p className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-600"><XCircle size={14} />{error}</p>}
+            {error && <p className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"><XCircle size={14} />{error}</p>}
             {result && <button type="button" onClick={handleAbandon} className="flex items-center justify-center gap-2 rounded-xl border border-[var(--nav-border)] px-4 py-2.5 text-xs font-bold text-[var(--text-app)]/60 hover:border-red-300 hover:text-red-500"><RefreshCw size={13} />Abandon & Restart</button>}
           </div>
           <div className="flex flex-col gap-4">
