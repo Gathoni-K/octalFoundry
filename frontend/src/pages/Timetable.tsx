@@ -17,7 +17,7 @@ import {
 import { useModuleStore } from "../store/StoreGlobleState";
 import { handleUpload as uploadTimetable } from "../features/timetable/uploadTimetable";
 import { confirmModule } from "../features/timetable/confirmModule";
-import { getTodaysTimetable, type TodayEntry } from "../api/timetable";
+import { getTodaysTimetable, getMyTimetableEntries, type TodayEntry } from "../api/timetable";
 import { getTodaysSyncContent, type SyncContentItem } from "../api/syncContent";
 import { ApiError } from "../lib/apiClient";
 
@@ -67,6 +67,20 @@ const Timetable = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const modules = useModuleStore((state) => state.modules);
+  const setModules = useModuleStore((state) => state.setModules);
+
+  // On mount: hydrate the module store from the database so entries persist across sign-outs
+  useEffect(() => {
+    getMyTimetableEntries()
+      .then((entries) => {
+        if (entries.length > 0) {
+          setModules(entries);
+        }
+      })
+      .catch(() => {
+        // Not fatal — user may not have uploaded a timetable yet
+      });
+  }, [setModules]);
 
   useEffect(() => {
     if (!uploadError) return;

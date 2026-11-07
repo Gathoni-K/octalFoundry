@@ -1,8 +1,8 @@
 import { Response, NextFunction } from "express";
 import { z } from "zod";
 import { db } from "../db/client.js";
-import { timetables } from "../db/schema/index.js";
-import { eq } from "drizzle-orm";
+import { timetables, timetableEntries } from "../db/schema/index.js";
+import { eq, inArray } from "drizzle-orm";
 import { supabaseAdmin } from "../lib/supabaseAdmin.js";
 import { createTimetable } from "../features/ai/ocrGenerator/createTimetable.js";
 import { confirmTimetableEntry } from "../features/ai/ocrGenerator/confirmTimetableEntry.js";
@@ -10,6 +10,43 @@ import { AuthenticatedRequest } from "../middleware/authMiddleware.js";
 import { ValidationError, ForbiddenError, NotFoundError, AppError } from "../middleware/errorHandler.js";
 
 const SIGNED_URL_EXPIRY_SECONDS = 60 * 10; // 10 minutes — enough for a user to view it
+
+/**
+ * GET /api/timetable/entries
+ * Returns all timetable entries for the authenticated user, across all their active timetables.
+ * This powers the persistent "Preview Analysis" panel on the Timetable page.
+ */
+export async function getMyTimetableEntriesHandler(
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction
+): Promise<void> {
+    const userId = req.user!.id;
+    try {
+        // Fetch all active timetables owned by this user
+        const userTimetables = await db
+            .select({ id: timetables.id })
+            .from(timetables)
+            .where(eq(timetables.userId, userId));
+
+        if (userTimetables.length === 0) {
+            res.status(200).json([]);
+            return;
+        }
+
+        const timetableIds = userTimetables.map((t) => t.id);
+
+        // Fetch all entries belonging to any of those timetables
+        const entries = await db
+            .select()
+            .from(timetableEntries)
+            .where(inArray(timetableEntries.timetableId, timetableIds));
+
+        res.status(200).json(entries);
+    } catch (err) {
+        next(err);
+    }
+}
 
 const createTimetableRequestSchema = z.object({
     sourceImagePath: z.string().min(1),
