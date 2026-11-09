@@ -18,7 +18,11 @@ import resourceRouter from "./routes/resourceRoutes.js";
 export function createApp(): Express {
     const app = express();
 
-    app.use(cors());
+    app.use(cors({
+      origin: "https://octal-foundry-v1.vercel.app", 
+      credentials: true,
+    }
+    ));
     app.use(express.json());
 
     app.use("/health", healthRouter);

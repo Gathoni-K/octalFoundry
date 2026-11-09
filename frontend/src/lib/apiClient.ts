@@ -52,6 +52,9 @@ async function getAuthHeader(): Promise<HeadersInit> {
     }
 
     const token = cleanJwtToken(data.session.access_token);
+    if (!token) {
+        throw new ApiError("Authentication token is missing", "AUTH_ERROR", 401);
+    }
 
     return {
         Authorization: `Bearer ${token}`,
@@ -68,6 +71,9 @@ async function refreshAuthSession(): Promise<HeadersInit> {
     }
 
     const token = cleanJwtToken(data.session.access_token);
+    if (!token) {
+        throw new ApiError("Authentication token is missing", "AUTH_ERROR", 401);
+    }
 
     return {
         Authorization: `Bearer ${token}`,
@@ -94,11 +100,12 @@ async function handleResponse<T>(response: Response): Promise<T> {
 export const apiClient = {
     async get<T>(path: string): Promise<T> {
         const headers = await getAuthHeader();
-        let response = await fetch(buildUrl(path), { method: "GET", headers });
+        let response = await fetch(buildUrl(path), { method: "GET", headers, credentials: "include" });
         if (response.status === 401) {
             response = await fetch(buildUrl(path), {
                 method: "GET",
                 headers: await refreshAuthSession(),
+                credentials: "include",
             });
         }
         return handleResponse<T>(response);
@@ -110,12 +117,14 @@ export const apiClient = {
             method: "POST",
             headers,
             body: JSON.stringify(body),
+            credentials: "include",
         });
         if (response.status === 401) {
             response = await fetch(buildUrl(path), {
                 method: "POST",
                 headers: await refreshAuthSession(),
                 body: JSON.stringify(body),
+                credentials: "include",
             });
         }
         return handleResponse<T>(response);
@@ -127,12 +136,14 @@ export const apiClient = {
             method: "PATCH",
             headers,
             body: body ? JSON.stringify(body) : undefined,
+            credentials: "include",
         });
         if (response.status === 401) {
             response = await fetch(buildUrl(path), {
                 method: "PATCH",
                 headers: await refreshAuthSession(),
                 body: body ? JSON.stringify(body) : undefined,
+                credentials: "include",
             });
         }
         return handleResponse<T>(response);
