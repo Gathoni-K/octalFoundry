@@ -296,11 +296,11 @@ const Timetable = () => {
                   <span className="text-xs font-normal text-[var(--text-app)]/40 capitalize ml-1">— {todayDay}</span>
                 )}
               </h2>
-              <div className="flex items-center gap-2 text-[var(--text-app)]/40">
-                <button type="button" className="hover:text-[var(--text-app)] transition-colors">
+              <div className="flex items-center gap-1 text-[var(--text-app)]/40">
+                <button type="button" className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:text-[var(--text-app)] transition-colors rounded-lg">
                   <SlidersHorizontal size={16} />
                 </button>
-                <button type="button" className="hover:text-[var(--text-app)] transition-colors">
+                <button type="button" className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:text-[var(--text-app)] transition-colors rounded-lg">
                   <MoreVertical size={16} />
                 </button>
               </div>
@@ -332,16 +332,16 @@ const Timetable = () => {
                     <div className="w-px bg-[var(--nav-border)] shrink-0"></div>
 
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <p className="font-bold text-sm text-[var(--text-app)]">{entry.unitName}</p>
-                          <p className="text-xs text-[var(--text-app)]/50 mt-0.5">
-                            {[entry.location, entry.instructor].filter(Boolean).join(' · ')}
-                          </p>
+                      <div className="flex flex-col gap-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="font-bold text-sm text-[var(--text-app)] break-words min-w-0">{entry.unitName}</p>
+                          <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded shrink-0 self-start ${getTagStyle(entry.moduleType)}`}>
+                            {entry.moduleType}
+                          </span>
                         </div>
-                        <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded shrink-0 ${getTagStyle(entry.moduleType)}`}>
-                          {entry.moduleType}
-                        </span>
+                        <p className="text-xs text-[var(--text-app)]/50">
+                          {[entry.location, entry.instructor].filter(Boolean).join(' · ')}
+                        </p>
                       </div>
                     </div>
                   </div>
