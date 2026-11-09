@@ -21,7 +21,8 @@ interface SyncWidgetItem {
 }
 
 const Dashboard: React.FC = () => {
-  const { mode, initMode } = useModeStore();
+  const mode = useModeStore((state) => state.mode);
+  const initMode = useModeStore((state) => state.initMode);
   const { userProfile } = useAuth();
   
   const displayName = userProfile?.displayName || userProfile?.email?.split('@')[0] || 'Student';
@@ -36,8 +37,8 @@ const Dashboard: React.FC = () => {
   const [modulesLoading, setModulesLoading] = useState(true);
 
   useEffect(() => {
-    initMode();
     if (!userProfile) return;
+    initMode();
 
     getActiveRoadmap()
       .then(async (roadmap) => {
@@ -99,7 +100,7 @@ const Dashboard: React.FC = () => {
         setConcepts([]);
       })
       .finally(() => setConceptsLoading(false));
-  }, [userProfile]);
+  }, [userProfile, initMode]);
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -183,7 +184,9 @@ const Dashboard: React.FC = () => {
               <h3 className="text-lg font-semibold text-tertiary">Holiday Mode — Off Campus</h3>
               <p className="text-[var(--text-app)]/40 text-sm mt-1">No lectures, but your personal projects keep moving. Stay on track.</p>
             </div>
-            <button className="flex items-center gap-2 px-4 py-2 bg-tertiary text-white rounded-lg text-sm font-medium cursor-pointer hover:opacity-90 transition">
+            <button 
+            type="button"
+            className="flex items-center gap-2 px-4 py-2 bg-tertiary text-white rounded-lg text-sm font-medium cursor-pointer hover:opacity-90 transition">
               View Personal Projects
             </button>
           </div>
@@ -227,7 +230,9 @@ const Dashboard: React.FC = () => {
               <h3 className="text-lg font-semibold text-gray-700">Hey {displayName}, want to hit that project?</h3>
               <p className="text-gray-400 text-sm mt-1">Your modules will show up here once you're enrolled.</p>
             </div>
-            <button className="flex items-center gap-2 px-4 py-2 bg-orange-500 text-white rounded-lg text-sm font-medium cursor-pointer hover:bg-orange-600 transition">
+            <button
+            type="button"
+            className="flex items-center gap-2 px-4 py-2 bg-orange-500 text-white rounded-lg text-sm font-medium cursor-pointer hover:bg-orange-600 transition">
               <Plus className="w-4 h-4" />
               Add Module
             </button>
