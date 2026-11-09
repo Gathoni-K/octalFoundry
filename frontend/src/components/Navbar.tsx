@@ -1,21 +1,85 @@
-import React, { useState } from 'react';
-import { NavLink, Link, useLocation } from 'react-router-dom';
-import { Sun, Moon, LayoutDashboard, Calendar, Target, GraduationCap, User, Menu, X, Folder } from 'lucide-react';
-import { useTheme } from '../hooks/useTheme';
+import React, { useState, useRef, useEffect } from 'react';
+import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
+import {
+  LayoutDashboard,
+  Calendar,
+  Target,
+  GraduationCap,
+  User,
+  Menu,
+  X,
+  Folder,
+  LogOut,
+  ChevronDown,
+  Loader2,
+  LineChart,
+} from 'lucide-react';
+import { ThemeToggle } from './ThemeToggle';
 import { useAuth } from '../contexts/AuthContext';
+import { supabase } from '../lib/supabaseClient';
+import { useModeStore } from './useModeStore';
+import { useModuleStore } from '../store/StoreGlobleState';
 
 const Navbar: React.FC = () => {
-  const { theme, toggleTheme } = useTheme();
   const { userProfile } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const location = useLocation();
-  
-  const displayName = userProfile?.displayName || userProfile?.email?.split('@')[0] || 'Student';
+  const navigate = useNavigate();
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Close mobile menu on route change
-  React.useEffect(() => {
-    setMobileMenuOpen(false);
+  const displayName = userProfile?.displayName || userProfile?.email?.split('@')[0] || 'Student';
+  const email = userProfile?.email || '';
+
+  // Close menus whenever the route pathname changes
+  useEffect(() => {
+    if (location.pathname) {
+      setMobileMenuOpen(false);
+      setProfileDropdownOpen(false);
+    }
   }, [location.pathname]);
+
+  // Click-outside and Escape key listener for profile dropdown
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setProfileDropdownOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setProfileDropdownOpen(false);
+      }
+    };
+
+    if (profileDropdownOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleKeyDown);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [profileDropdownOpen]);
+
+  const handleSignOut = async () => {
+    try {
+      setSigningOut(true);
+      await supabase.auth.signOut();
+      useModeStore.setState({ initialized: false, mode: 'Semester', suggestedMode: 'Semester' });
+      useModuleStore.getState().setModules([]);
+      navigate('/login', { replace: true });
+    } catch (err) {
+      console.error('Sign out error:', err);
+    } finally {
+      setSigningOut(false);
+      setProfileDropdownOpen(false);
+      setMobileMenuOpen(false);
+    }
+  };
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-2 text-sm font-medium transition-colors hover:text-primary ${
@@ -77,29 +141,82 @@ const Navbar: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-4">
-          <button
-            onClick={toggleTheme}
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-[var(--text-app)]/5 transition-colors text-[var(--text-app)]"
-            aria-label="Toggle theme"
-          >
-            {theme === 'light' ? <Moon size={20} /> : <Sun size={20} />}
-          </button>
+          <ThemeToggle />
           
           <div className="h-6 sm:h-8 w-[1px] bg-[var(--nav-border)] mx-1"></div>
           
-          <Link
-            to="/analytics"
-            className="flex items-center gap-2 sm:gap-3 pl-1 min-h-[44px] cursor-pointer hover:opacity-80 transition-opacity"
-            aria-label={`View profile for ${displayName}`}
-          >
-            <div className="flex flex-col items-end hidden sm:flex">
-              <span className="text-sm font-semibold text-[var(--text-app)]">{displayName}</span>
-              <span className="text-xs text-[var(--text-app)]/50">Pro Student</span>
-            </div>
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-tertiary/10 border border-tertiary/20 flex items-center justify-center overflow-hidden shrink-0">
-              <User className="text-tertiary w-5 h-5 sm:w-6 sm:h-6" />
-            </div>
-          </Link>
+          {/* Profile Dropdown Container */}
+          <div className="relative" ref={dropdownRef}>
+            <button
+              type="button"
+              onClick={() => setProfileDropdownOpen((prev) => !prev)}
+              aria-expanded={profileDropdownOpen}
+              aria-haspopup="menu"
+              className="flex items-center gap-2 sm:gap-3 pl-1 min-h-[44px] cursor-pointer hover:opacity-80 transition-opacity rounded-xl focus:outline-none"
+              aria-label={`User menu for ${displayName}`}
+            >
+              <div className="flex flex-col items-end hidden sm:flex text-right">
+                <span className="text-sm font-semibold text-[var(--text-app)] leading-tight">{displayName}</span>
+                <span className="text-xs text-[var(--text-app)]/50 leading-tight">Pro Student</span>
+              </div>
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-tertiary/10 border border-tertiary/20 flex items-center justify-center overflow-hidden shrink-0">
+                <User className="text-tertiary w-5 h-5 sm:w-6 sm:h-6" />
+              </div>
+              <ChevronDown
+                size={14}
+                className={`text-[var(--text-app)]/50 transition-transform hidden sm:block ${
+                  profileDropdownOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {/* Dropdown Menu */}
+            {profileDropdownOpen && (
+              <div
+                role="menu"
+                aria-orientation="vertical"
+                className="absolute right-0 mt-2 w-64 rounded-2xl bg-[var(--card-bg)] border border-[var(--nav-border)] shadow-xl py-2 z-50 animate-in fade-in zoom-in-95 duration-150"
+              >
+                {/* User info banner */}
+                <div className="px-4 py-3 border-b border-[var(--nav-border)]">
+                  <p className="text-sm font-bold text-[var(--text-app)] truncate">{displayName}</p>
+                  {email && <p className="text-xs text-[var(--text-app)]/60 truncate mt-0.5">{email}</p>}
+                  <span className="inline-block mt-2 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-primary/10 text-primary">
+                    Pro Scholar
+                  </span>
+                </div>
+
+                <div className="p-1.5">
+                  <Link
+                    to="/analytics"
+                    role="menuitem"
+                    onClick={() => setProfileDropdownOpen(false)}
+                    className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-[var(--text-app)] hover:bg-[var(--text-app)]/5 hover:text-primary transition-colors min-h-[44px]"
+                  >
+                    <LineChart size={17} className="text-[var(--text-app)]/60" />
+                    <span>Analytics & Profile</span>
+                  </Link>
+
+                  <div className="my-1 border-t border-[var(--nav-border)]"></div>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={signingOut}
+                    onClick={handleSignOut}
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-500/10 transition-colors min-h-[44px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed text-left"
+                  >
+                    {signingOut ? (
+                      <Loader2 size={17} className="animate-spin text-red-500" />
+                    ) : (
+                      <LogOut size={17} />
+                    )}
+                    <span>{signingOut ? 'Signing out...' : 'Sign Out'}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </nav>
 
@@ -107,6 +224,17 @@ const Navbar: React.FC = () => {
       {mobileMenuOpen && (
         <div className="md:hidden fixed inset-x-0 top-[61px] bottom-0 z-40 bg-black/40 backdrop-blur-xs flex flex-col">
           <div className="bg-[var(--card-bg)] border-b border-[var(--nav-border)] p-4 shadow-xl flex flex-col gap-1.5 animate-in slide-in-from-top-2 duration-200">
+            {/* Mobile User Profile Header */}
+            <div className="flex items-center gap-3 px-4 py-3 mb-2 rounded-xl bg-[var(--text-app)]/5 border border-[var(--nav-border)]">
+              <div className="w-10 h-10 rounded-full bg-tertiary/10 border border-tertiary/20 flex items-center justify-center shrink-0">
+                <User className="text-tertiary w-6 h-6" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-bold text-[var(--text-app)] truncate">{displayName}</p>
+                {email && <p className="text-xs text-[var(--text-app)]/60 truncate">{email}</p>}
+              </div>
+            </div>
+
             <NavLink to="/dashboard" className={mobileNavLinkClass}>
               <LayoutDashboard size={20} />
               <span>Dashboard</span>
@@ -127,6 +255,26 @@ const Navbar: React.FC = () => {
               <GraduationCap size={20} />
               <span>Learning Path</span>
             </NavLink>
+            <NavLink to="/analytics" className={mobileNavLinkClass}>
+              <LineChart size={20} />
+              <span>Analytics</span>
+            </NavLink>
+
+            <div className="pt-2 mt-2 border-t border-[var(--nav-border)]">
+              <button
+                type="button"
+                disabled={signingOut}
+                onClick={handleSignOut}
+                className="w-full flex items-center gap-3 px-4 py-3 min-h-[44px] rounded-xl text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {signingOut ? (
+                  <Loader2 size={20} className="animate-spin text-red-500" />
+                ) : (
+                  <LogOut size={20} />
+                )}
+                <span>{signingOut ? 'Signing out...' : 'Sign Out'}</span>
+              </button>
+            </div>
           </div>
           <div className="flex-1" onClick={() => setMobileMenuOpen(false)} aria-hidden="true" />
         </div>
