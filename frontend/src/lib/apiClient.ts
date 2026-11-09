@@ -1,9 +1,35 @@
 import { supabase } from "./supabaseClient";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+function resolveApiBaseUrl(): string {
+    let url = import.meta.env.VITE_API_BASE_URL?.trim().replace(/^["']|["']$/g, "") ?? "";
+
+    // Fallback: in case VITE_API_BASE_URL was accidentally pasted/merged into VITE_SUPABASE_ANON_KEY on deployment platforms
+    if (!url && import.meta.env.VITE_SUPABASE_ANON_KEY?.includes("VITE_API_BASE_URL=")) {
+        const match = import.meta.env.VITE_SUPABASE_ANON_KEY.match(/VITE_API_BASE_URL=([^\s"']+)/);
+        if (match) {
+            url = match[1];
+        }
+    }
+
+    return url.replace(/\/+$/, "");
+}
+
+const API_BASE_URL = resolveApiBaseUrl();
 
 if (!API_BASE_URL) {
     throw new Error("Missing VITE_API_BASE_URL environment variable");
+}
+
+function buildUrl(path: string): string {
+    const cleanPath = path.startsWith("/") ? path : `/${path}`;
+    return `${API_BASE_URL}${cleanPath}`;
+}
+
+function cleanJwtToken(rawToken: string | undefined): string {
+    if (!rawToken) return "";
+    const trimmed = rawToken.trim().replace(/^["']|["']$/g, "");
+    const match = trimmed.match(/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/);
+    return match ? match[0] : trimmed.split(/\s+/)[0];
 }
 
 export class ApiError extends Error {
@@ -25,11 +51,13 @@ async function getAuthHeader(): Promise<HeadersInit> {
         throw new ApiError("Not authenticated", "AUTH_ERROR", 401);
     }
 
+    const token = cleanJwtToken(data.session.access_token);
+
     return {
-        Authorization: `Bearer ${data.session.access_token}`,
+        Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
     };
-    }
+}
 
 async function refreshAuthSession(): Promise<HeadersInit> {
     const { data, error } = await supabase.auth.refreshSession();
@@ -39,13 +67,15 @@ async function refreshAuthSession(): Promise<HeadersInit> {
         throw new ApiError("Your session has expired. Please sign in again.", "AUTH_ERROR", 401);
     }
 
+    const token = cleanJwtToken(data.session.access_token);
+
     return {
-        Authorization: `Bearer ${data.session.access_token}`,
+        Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
     };
 }
 
-    async function handleResponse<T>(response: Response): Promise<T> {
+async function handleResponse<T>(response: Response): Promise<T> {
     if (response.status === 204) {
         return undefined as T;
     }
@@ -64,9 +94,9 @@ async function refreshAuthSession(): Promise<HeadersInit> {
 export const apiClient = {
     async get<T>(path: string): Promise<T> {
         const headers = await getAuthHeader();
-        let response = await fetch(`${API_BASE_URL}${path}`, { method: "GET", headers });
+        let response = await fetch(buildUrl(path), { method: "GET", headers });
         if (response.status === 401) {
-            response = await fetch(`${API_BASE_URL}${path}`, {
+            response = await fetch(buildUrl(path), {
                 method: "GET",
                 headers: await refreshAuthSession(),
             });
@@ -76,13 +106,13 @@ export const apiClient = {
 
     async post<T>(path: string, body?: unknown): Promise<T> {
         const headers = await getAuthHeader();
-        let response = await fetch(`${API_BASE_URL}${path}`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(body),
+        let response = await fetch(buildUrl(path), {
+            method: "POST",
+            headers,
+            body: JSON.stringify(body),
         });
         if (response.status === 401) {
-            response = await fetch(`${API_BASE_URL}${path}`, {
+            response = await fetch(buildUrl(path), {
                 method: "POST",
                 headers: await refreshAuthSession(),
                 body: JSON.stringify(body),
@@ -93,13 +123,13 @@ export const apiClient = {
 
     async patch<T>(path: string, body?: unknown): Promise<T> {
         const headers = await getAuthHeader();
-        let response = await fetch(`${API_BASE_URL}${path}`, {
-        method: "PATCH",
-        headers,
-        body: body ? JSON.stringify(body) : undefined,
+        let response = await fetch(buildUrl(path), {
+            method: "PATCH",
+            headers,
+            body: body ? JSON.stringify(body) : undefined,
         });
         if (response.status === 401) {
-            response = await fetch(`${API_BASE_URL}${path}`, {
+            response = await fetch(buildUrl(path), {
                 method: "PATCH",
                 headers: await refreshAuthSession(),
                 body: body ? JSON.stringify(body) : undefined,
