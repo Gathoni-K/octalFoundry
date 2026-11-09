@@ -15,14 +15,43 @@ import usersRouter from "./routes/users.routes.js";
 import calendarRouter from "./routes/calendarRoutes.js";
 import resourceRouter from "./routes/resourceRoutes.js";
 
+const ALLOWED_ORIGINS = [
+  "http://localhost:5173",
+  "http://localhost:3000",
+  "http://localhost:4173",
+  "https://octal-foundry-v1.vercel.app",
+];
+
 export function createApp(): Express {
     const app = express();
 
     app.use(cors({
-      origin: "https://octal-foundry-v1.vercel.app", 
+      origin: (origin, callback) => {
+        if (!origin) {
+          return callback(null, true);
+        }
+
+        const envOrigins = [
+          ...(process.env.FRONTEND_URL ? [process.env.FRONTEND_URL] : []),
+          ...(process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(",").map(o => o.trim()) : []),
+        ];
+
+        if (
+          ALLOWED_ORIGINS.includes(origin) ||
+          envOrigins.includes(origin) ||
+          /^http:\/\/localhost(:\d+)?$/.test(origin) ||
+          /^http:\/\/127\.0\.0\.1(:\d+)?$/.test(origin) ||
+          /^https:\/\/([a-z0-9-]+-)*octal-foundry.*\.vercel\.app$/.test(origin)
+        ) {
+          return callback(null, true);
+        }
+
+        return callback(new Error(`CORS origin not allowed: ${origin}`));
+      },
       credentials: true,
-    }
-    ));
+      methods: ["GET", "HEAD", "PUT", "PATCH", "POST", "DELETE", "OPTIONS"],
+      allowedHeaders: ["Authorization", "Content-Type"],
+    }));
     app.use(express.json());
 
     app.use("/health", healthRouter);

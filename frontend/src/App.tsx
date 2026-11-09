@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Sidebar from "./components/Sidebar";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -8,9 +8,8 @@ import Timetable from "./pages/Timetable";
 import AIReviewLab from "./pages/AIReviewLab";
 import Analytics from "./pages/Analytics";
 import Resources from "./pages/Resources";
-import Login from "./pages/Login";
-import Signup from "./pages/Signup";
 import AuthCallback from "./pages/AuthCallback";
+import Welcome from "./pages/Welcome";
 // import AIReviewLab from "./pages/AIReviewLab";
 import "./App.css";
 
@@ -27,17 +26,20 @@ function AppLayout({ children }: { children: React.ReactNode }) {
 }
 
 import { AuthProvider } from "./contexts/AuthContext";
+import { ThemeProvider } from "./contexts/ThemeContext";
+import Auth from "./pages/Auth";
 
 export default function App() {
   return (
-    <AuthProvider>
-    <BrowserRouter>
-      <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
-        <Route path="/auth/callback" element={<AuthCallback />} />
-
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+    <ThemeProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<Welcome />} />
+            <Route path="/login" element={<Auth initialMode="login" />} />
+            <Route path="/signup" element={<Auth initialMode="signup" />} />
+            <Route path="/auth" element={<Auth />} />
+            <Route path="/auth/callback" element={<AuthCallback />} />
 
         <Route
           path="/dashboard"
@@ -90,5 +92,6 @@ export default function App() {
       </Routes>
     </BrowserRouter>
     </AuthProvider>
+    </ThemeProvider>
   );
 }
