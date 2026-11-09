@@ -11,7 +11,7 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 
 const Sidebar = () => {
   return (
-    <div className="w-64 bg-[var(--card-bg)] text-[var(--text-app)] p-6 flex flex-col border-r border-[var(--nav-border)] transition-colors duration-300 h-full overflow-y-auto">
+    <aside className="hidden md:flex w-64 shrink-0 bg-[var(--card-bg)] text-[var(--text-app)] p-6 flex-col border-r border-[var(--nav-border)] transition-colors duration-300 h-full overflow-y-auto">
       <h2 className="logo mb-10 text-2xl font-extrabold tracking-tight text-primary">FOUNDRY</h2>
 
       <nav className="flex flex-col gap-2">
@@ -46,7 +46,7 @@ const Sidebar = () => {
           <StatusBadge />
         </div>
       </div>
-    </div>
+    </aside>
   );
 };
 

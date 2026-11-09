@@ -107,9 +107,9 @@ function FeedbackPanel({
 }) {
   const routeConfig = result ? ROUTE_CONFIG[result.route as keyof typeof ROUTE_CONFIG] : null;
   return (
-    <section className="rounded-2xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-5 shadow-[var(--card-shadow)]">
+    <section className="rounded-2xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-4 sm:p-5 shadow-[var(--card-shadow)]">
       <div className="mb-4 flex items-center gap-3">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gray-900">
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gray-900 shrink-0">
           <Lightbulb size={18} className="text-orange-400" aria-hidden="true" />
         </div>
         <div>
@@ -118,7 +118,7 @@ function FeedbackPanel({
         </div>
       </div>
       {result && routeConfig ? (
-        <div className={`rounded-xl border p-4 ${routeConfig.bg}`}>
+        <div className={`rounded-xl border p-3.5 sm:p-4 ${routeConfig.bg}`}>
           <div className="flex items-center gap-2">
             <routeConfig.icon size={16} className={routeConfig.color} aria-hidden="true" />
             <p className={`text-sm font-bold ${routeConfig.color}`}>{routeConfig.label}</p>
@@ -152,7 +152,7 @@ function FeedbackPanel({
           )}
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center gap-3 py-10 text-center">
+        <div className="flex flex-col items-center justify-center gap-3 py-8 sm:py-10 text-center">
           <p className="text-sm font-semibold text-[var(--text-app)]">Submit your work to get feedback</p>
           <p className="text-xs text-[var(--text-app)]/50">Submit your work to get automated step-by-step review and diagnosis.</p>
         </div>
@@ -168,10 +168,10 @@ function ChatPanel({ messages, input, onInput }: {
   onSend?: () => void;
 }) {
   return (
-    <section className="rounded-2xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-4 shadow-[var(--card-shadow)]">
+    <section className="rounded-2xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-3.5 sm:p-4 shadow-[var(--card-shadow)]">
       <div className="mb-3 flex items-center justify-between border-b border-[var(--nav-border)] pb-3">
         <div className="flex items-center gap-2">
-          <MessageSquare size={15} className="text-primary" aria-hidden="true" />
+          <MessageSquare size={15} className="text-primary shrink-0" aria-hidden="true" />
           <span className="text-xs font-bold text-[var(--text-app)]">In-Chat Takopi</span>
         </div>
         <span className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
@@ -196,7 +196,7 @@ function ChatPanel({ messages, input, onInput }: {
         ) : (
           messages.map((message, index) => (
             <div key={`${message.role}-${index}`} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}>
-              <div className={`max-w-[85%] rounded-xl px-3 py-2 text-xs leading-relaxed ${message.role === "user" ? "bg-primary text-white" : "border border-[var(--nav-border)] bg-[var(--bg-app)] text-[var(--text-app)]"}`}>
+              <div className={`max-w-[85%] rounded-xl px-3 py-2 text-xs leading-relaxed break-words ${message.role === "user" ? "bg-primary text-white" : "border border-[var(--nav-border)] bg-[var(--bg-app)] text-[var(--text-app)]"}`}>
                 {message.text}
               </div>
             </div>
@@ -205,22 +205,22 @@ function ChatPanel({ messages, input, onInput }: {
       </div>
 
       <div className="flex items-center gap-2 border-t border-[var(--nav-border)] pt-3 opacity-60">
-        <Paperclip size={15} className="text-[var(--text-app)]/30" aria-hidden="true" />
+        <Paperclip size={15} className="text-[var(--text-app)]/30 shrink-0" aria-hidden="true" />
         <input
           disabled
           value={input}
           onChange={(event) => onInput(event.target.value)}
           placeholder="In-chat Takopi is coming soon..."
-          className="min-w-0 flex-1 cursor-not-allowed bg-transparent text-xs text-[var(--text-app)] outline-none placeholder:text-[var(--text-app)]/40"
+          className="min-w-0 flex-1 cursor-not-allowed bg-transparent text-base md:text-xs text-[var(--text-app)] outline-none placeholder:text-[var(--text-app)]/40"
           aria-label="In-chat Takopi is coming soon"
         />
         <button
           type="button"
           disabled
-          className="cursor-not-allowed rounded-lg bg-primary/40 p-2 text-white"
+          className="cursor-not-allowed min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg bg-primary/40 text-white"
           aria-label="Send disabled"
         >
-          <Send size={13} aria-hidden="true" />
+          <Send size={14} aria-hidden="true" />
         </button>
       </div>
     </section>
@@ -335,66 +335,125 @@ function AIReviewLab() {
 
   return (
     <div className="flex flex-col gap-6 animate-in fade-in duration-500">
-      <header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-app)]">Focus Sessions</h1>
-          <p className="mt-1 text-xs text-[var(--text-app)]/45">Choose how you want to work with Takopi, our AI.</p>
+          <h1 className="text-xl sm:text-2xl font-bold text-[var(--text-app)]">Focus Sessions</h1>
+          <p className="mt-1 text-xs sm:text-sm text-[var(--text-app)]/55">Choose how you want to work with Takopi, our AI.</p>
         </div>
         <ModeToggle mode={mode} onChange={changeMode} />
       </header>
 
       {mode === "math" ? (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-          <section className="rounded-2xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-6 shadow-[var(--card-shadow)]">
-            <div className="mb-5">
-              <h2 className="text-xl font-bold text-[var(--text-app)]">Submit Your Work</h2>
-              <p className="mt-1 text-sm text-[var(--text-app)]/50">Upload a clear photo of your handwritten math steps for review.</p>
+          <section className="rounded-2xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-4 sm:p-6 shadow-[var(--card-shadow)]">
+            <div className="mb-4 sm:mb-5">
+              <h2 className="text-lg sm:text-xl font-bold text-[var(--text-app)]">Submit Your Work</h2>
+              <p className="mt-1 text-xs sm:text-sm text-[var(--text-app)]/55">Upload a clear photo of your handwritten math steps for review.</p>
             </div>
             <UploadDropzone onSubmit={submitMath} submitting={submitting} submitLabel="Submit for AI Review" />
             {error && <p className="mt-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"><XCircle size={14} />{error}</p>}
           </section>
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4 min-w-0">
             <FeedbackPanel result={result} diagnosing={diagnosing} diagnosisResult={diagnosisResult} diagnosisError={diagnosisError} title="Math Review" />
             <ChatPanel messages={chatMessages} input={chatInput} onInput={setChatInput} onSend={sendChat} />
           </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="flex flex-col gap-4">
-            <section className="rounded-2xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-5 shadow-[var(--card-shadow)]">
+          <div className="flex flex-col gap-4 min-w-0">
+            <section className="rounded-2xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-4 sm:p-5 shadow-[var(--card-shadow)]">
               <div className="mb-4 flex items-center justify-between">
                 <div>
-                  <h2 className="text-lg font-bold text-[var(--text-app)]">Submit Code for Review</h2>
-                  <p className="mt-1 text-xs text-[var(--text-app)]/45">Problem details and expected output are optional.</p>
+                  <h2 className="text-base sm:text-lg font-bold text-[var(--text-app)]">Submit Code for Review</h2>
+                  <p className="mt-1 text-xs text-[var(--text-app)]/50">Problem details and expected output are optional.</p>
                 </div>
-                <Upload size={19} className="text-primary" aria-hidden="true" />
+                <Upload size={19} className="text-primary shrink-0" aria-hidden="true" />
               </div>
-              <button type="button" onClick={submitCode} disabled={submitting || !code.trim()} className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-white hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-40">
-                {submitting ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
+              <button
+                type="button"
+                onClick={submitCode}
+                disabled={submitting || !code.trim()}
+                className="mb-4 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-orange-600 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {submitting ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
                 {submitting ? "Submitting..." : "Submit Code for Review"}
               </button>
               <div className="flex flex-col gap-2">
                 <label className="text-xs font-bold uppercase tracking-wide text-[var(--text-app)]/50">Problem Statement <span className="font-normal normal-case">(optional)</span></label>
-                <textarea value={problemStatement} onChange={(event) => setProblemStatement(event.target.value)} placeholder="Describe the problem you're solving..." className="h-20 w-full resize-none rounded-xl border border-[var(--nav-border)] bg-[var(--bg-app)] p-3 text-sm text-[var(--text-app)] outline-none placeholder:text-[var(--text-app)]/30 focus:border-primary/50" />
+                <textarea
+                  value={problemStatement}
+                  onChange={(event) => setProblemStatement(event.target.value)}
+                  placeholder="Describe the problem you're solving..."
+                  className="h-20 w-full resize-none rounded-xl border border-[var(--nav-border)] bg-[var(--bg-app)] p-3 text-base md:text-sm text-[var(--text-app)] outline-none placeholder:text-[var(--text-app)]/40 focus:border-primary/50"
+                />
               </div>
               <div className="mt-3 flex flex-col gap-2">
                 <label className="text-xs font-bold uppercase tracking-wide text-[var(--text-app)]/50">Expected Output <span className="font-normal normal-case">(optional)</span></label>
-                <input value={expectedAnswer} onChange={(event) => setExpectedAnswer(event.target.value)} placeholder="What should the correct output be?" className="w-full rounded-xl border border-[var(--nav-border)] bg-[var(--bg-app)] px-3 py-2.5 text-sm text-[var(--text-app)] outline-none placeholder:text-[var(--text-app)]/30 focus:border-primary/50" />
+                <input
+                  value={expectedAnswer}
+                  onChange={(event) => setExpectedAnswer(event.target.value)}
+                  placeholder="What should the correct output be?"
+                  className="w-full min-h-[44px] rounded-xl border border-[var(--nav-border)] bg-[var(--bg-app)] px-3 py-2.5 text-base md:text-sm text-[var(--text-app)] outline-none placeholder:text-[var(--text-app)]/40 focus:border-primary/50"
+                />
               </div>
               <div className="mt-4 overflow-hidden rounded-2xl border border-white/10 bg-gray-950">
-                <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
-                  <div className="flex items-center gap-2"><Code2 size={14} className="text-orange-400" /><span className="font-mono text-xs text-white/50">solution.{language === "typescript" ? "ts" : language === "javascript" ? "js" : language}</span></div>
-                  <select value={language} onChange={(event) => setLanguage(event.target.value as SupportedLanguage)} className="rounded-lg bg-gray-900 px-2 py-1 text-xs text-white outline-none">
+                <div className="flex items-center justify-between border-b border-white/10 px-3 sm:px-4 py-2.5 sm:py-3 gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Code2 size={15} className="text-orange-400 shrink-0" />
+                    <span className="font-mono text-xs text-white/60 truncate">solution.{language === "typescript" ? "ts" : language === "javascript" ? "js" : language}</span>
+                  </div>
+                  <select
+                    value={language}
+                    onChange={(event) => setLanguage(event.target.value as SupportedLanguage)}
+                    className="rounded-lg bg-gray-900 px-2.5 py-1.5 min-h-[44px] text-base md:text-xs text-white outline-none shrink-0 cursor-pointer"
+                    aria-label="Select programming language"
+                  >
                     {LANGUAGES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
                   </select>
                 </div>
-                {isEditing ? <textarea value={code} onChange={(event) => setCode(event.target.value)} className="h-64 w-full resize-none bg-gray-950 p-5 font-mono text-sm leading-relaxed text-gray-300 outline-none" spellCheck={false} placeholder="Paste or type your code here..." /> : <SyntaxHighlighter language={language} style={atomOneDark} showLineNumbers customStyle={{ background: "transparent", padding: "20px", margin: 0, fontSize: "13px", maxHeight: "280px", overflowY: "auto" }}>{code}</SyntaxHighlighter>}
+                <div className="w-full overflow-x-auto">
+                  {isEditing ? (
+                    <textarea
+                      value={code}
+                      onChange={(event) => setCode(event.target.value)}
+                      className="h-64 w-full resize-none bg-gray-950 p-3 sm:p-5 font-mono text-base md:text-sm leading-relaxed text-gray-300 outline-none overflow-x-auto"
+                      spellCheck={false}
+                      placeholder="Paste or type your code here..."
+                    />
+                  ) : (
+                    <SyntaxHighlighter
+                      language={language}
+                      style={atomOneDark}
+                      showLineNumbers
+                      customStyle={{
+                        background: "transparent",
+                        padding: "16px",
+                        margin: 0,
+                        fontSize: "13px",
+                        maxHeight: "280px",
+                        overflowY: "auto",
+                        overflowX: "auto",
+                      }}
+                    >
+                      {code}
+                    </SyntaxHighlighter>
+                  )}
+                </div>
               </div>
             </section>
             {error && <p className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"><XCircle size={14} />{error}</p>}
-            {result && <button type="button" onClick={handleAbandon} className="flex items-center justify-center gap-2 rounded-xl border border-[var(--nav-border)] px-4 py-2.5 text-xs font-bold text-[var(--text-app)]/60 hover:border-red-300 hover:text-red-500"><RefreshCw size={13} />Abandon & Restart</button>}
+            {result && (
+              <button
+                type="button"
+                onClick={handleAbandon}
+                className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--nav-border)] px-4 py-2.5 text-xs font-bold text-[var(--text-app)]/70 hover:border-red-300 hover:text-red-500 active:bg-red-500/5 transition-colors"
+              >
+                <RefreshCw size={14} />
+                Abandon & Restart
+              </button>
+            )}
           </div>
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4 min-w-0">
             <FeedbackPanel result={result} diagnosing={diagnosing} diagnosisResult={diagnosisResult} diagnosisError={diagnosisError} title="Code Review Engine" />
             <ChatPanel messages={chatMessages} input={chatInput} onInput={setChatInput} onSend={sendChat} />
           </div>
