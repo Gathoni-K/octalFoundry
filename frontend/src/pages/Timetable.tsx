@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from "react";
-import { createPortal } from "react-dom";
 import {
   Upload,
   CalendarDays,
@@ -12,18 +11,23 @@ import {
   Clock,
   Zap,
   Loader2,
-  AlertCircle,
+  Plus,
 } from "lucide-react";
 import { useModuleStore } from "../store/StoreGlobleState";
 import { handleUpload as uploadTimetable } from "../features/timetable/uploadTimetable";
-import { confirmModule } from "../features/timetable/confirmModule";
 import { getTodaysTimetable, getMyTimetableEntries, type TodayEntry } from "../api/timetable";
 import { getTodaysSyncContent, type SyncContentItem } from "../api/syncContent";
 import { ApiError } from "../lib/apiClient";
+import TimetableUploadModal, { type UploadPhase } from "../components/TimetableUploadModal";
+import { TimetableReviewCard } from "../components/timetable/TimetableReviewCard";
+import { AddUnitModal } from "../components/timetable/AddUnitModal";
+import { BulkConfirmBanner } from "../components/timetable/BulkConfirmBanner";
+import { sortReviewModules } from "../lib/timetableHelpers";
 
 const getBorderColor = (type: string) => {
   switch (type) {
     case 'lecture': return 'border-l-primary'
+    case 'tutorial': return 'border-l-emerald-500'
     case 'lab': return 'border-l-blue-400'
     case 'seminar': return 'border-l-purple-400'
     default: return 'border-l-gray-300'
@@ -32,10 +36,11 @@ const getBorderColor = (type: string) => {
 
 const getTagStyle = (type: string) => {
   switch (type) {
-    case 'lecture': return 'bg-gray-100 text-gray-600'
-    case 'lab': return 'bg-blue-100 text-blue-700'
-    case 'seminar': return 'bg-purple-100 text-purple-700'
-    default: return 'bg-gray-100 text-gray-600'
+    case 'lecture': return 'bg-primary/10 text-primary'
+    case 'tutorial': return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+    case 'lab': return 'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
+    case 'seminar': return 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300'
+    default: return 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300'
   }
 }
 
@@ -48,26 +53,46 @@ function formatTime(time: string): string {
 }
 
 const ERROR_MESSAGE_MAP: Record<string, string> = {
-  EMPTY_EXTRACTION: "We couldn't read any classes from that image. Try a clearer, well-lit photo.",
-  STORAGE_ERROR: "We couldn't access your upload. Please try again.",
-  TIMETABLE_PROCESSING_ERROR: "Something went wrong on our end. Please try again in a moment.",
-  RATE_LIMIT: "You're uploading too fast. Please wait a moment.",
+  EMPTY_EXTRACTION: "We couldn't read any classes from that image. Try a clearer, well-lit photo with sharp text.",
+  STORAGE_UPLOAD_ERROR: "Unable to upload your file to storage. Please check your internet connection and try again.",
+  STORAGE_ERROR: "Unable to access the storage bucket. Please try again.",
+  TIMETABLE_PROCESSING_ERROR: "Something went wrong while parsing the timetable. Please try again.",
+  INVALID_RESPONSE: "Received an invalid response from our parsing engine. Please try again.",
+  RATE_LIMIT: "You're uploading too fast. Please wait a moment before trying again.",
+  UNSUPPORTED_TYPE: "Only image files (PNG, JPEG) are supported right now.",
+  FILE_TOO_LARGE: "File exceeds the 10MB limit. Please choose a smaller file.",
+  AUTH_ERROR: "You must be logged in to upload a timetable.",
 };
 
 const Timetable = () => {
   const [file, setFile] = useState<File | null>(null);
   const [uploaded, setUploaded] = useState(false);
-  const [uploading, setUploading] = useState(false);
+  const [uploadPhase, setUploadPhase] = useState<UploadPhase>('idle');
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [processingStage, setProcessingStage] = useState(0);
   const [uploadError, setUploadError] = useState<{ code: string; message: string } | null>(null);
   const [todayEntries, setTodayEntries] = useState<TodayEntry[]>([]);
   const [todayLoading, setTodayLoading] = useState(true);
   const [todayDay, setTodayDay] = useState('');
   const [nextSync, setNextSync] = useState<SyncContentItem | null>(null);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const progressIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stageIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const modules = useModuleStore((state) => state.modules);
   const setModules = useModuleStore((state) => state.setModules);
+
+  // Clean up any running intervals on unmount
+  useEffect(() => {
+    return () => {
+      if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
+      if (stageIntervalRef.current) clearInterval(stageIntervalRef.current);
+      if (abortControllerRef.current) abortControllerRef.current.abort();
+    };
+  }, []);
 
   // On mount: hydrate the module store from the database so entries persist across sign-outs
   useEffect(() => {
@@ -127,46 +152,131 @@ const Timetable = () => {
     setUploadError(null);
   };
 
-  const handleUploadClick = async () => {
-    if (!file) {
-      alert("No file selected!");
+  const handleStartUpload = async (targetFile?: File | null) => {
+    const fileToUpload = targetFile || file;
+    if (!fileToUpload) {
+      setUploadError({
+        code: "NO_FILE",
+        message: "Please choose a timetable file to upload.",
+      });
+      setUploadPhase("error");
       return;
     }
+
+    // Cancel any previous in-flight request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setUploadError(null);
-    setUploading(true);
+    setUploadPhase("uploading");
+    setUploadProgress(10);
+    setProcessingStage(0);
+
+    // Smooth progress simulation during upload
+    let currentPct = 10;
+    if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
+    progressIntervalRef.current = setInterval(() => {
+      currentPct += Math.floor(Math.random() * 12) + 6;
+      if (currentPct >= 95) {
+        currentPct = 95;
+        if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
+      }
+      setUploadProgress(currentPct);
+    }, 220);
+
     try {
-      const success = await uploadTimetable(file);
-      setUploaded(success);
+      const success = await uploadTimetable(fileToUpload, {
+        signal: controller.signal,
+        onProgress: (pct) => {
+          if (pct >= 100) {
+            if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
+            setUploadProgress(100);
+            setUploadPhase("processing");
+            setProcessingStage(1); // Stage 1: 'Reading your timetable…'
+
+            // Smoothly progress through analysis stages
+            if (stageIntervalRef.current) clearInterval(stageIntervalRef.current);
+            stageIntervalRef.current = setInterval(() => {
+              setProcessingStage((prev) => (prev < 3 ? prev + 1 : prev));
+            }, 900);
+          } else {
+            setUploadProgress(pct);
+          }
+        },
+      });
+
+      if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
+      if (stageIntervalRef.current) clearInterval(stageIntervalRef.current);
+
+      if (success) {
+        setProcessingStage(3); // Stage 3: 'Building your schedule…'
+        setUploadPhase("success");
+        setUploaded(true);
+      }
     } catch (err: unknown) {
+      if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
+      if (stageIntervalRef.current) clearInterval(stageIntervalRef.current);
+
+      if (controller.signal.aborted || (err instanceof DOMException && err.name === "AbortError")) {
+        setUploadPhase("idle");
+        return;
+      }
+
       let code = "UNKNOWN_ERROR";
+      let customMsg = "";
       if (err instanceof ApiError) {
         code = err.code;
+        customMsg = err.message;
       } else if (err && typeof err === "object") {
-        const maybeError = err as { code?: unknown; error?: { code?: unknown } };
-        if (typeof maybeError.code === "string") {
-          code = maybeError.code;
-        } else if (typeof maybeError.error?.code === "string") {
-          code = maybeError.error.code;
-        }
+        const maybeError = err as { code?: unknown; message?: unknown; error?: { code?: unknown; message?: unknown } };
+        if (typeof maybeError.code === "string") code = maybeError.code;
+        if (typeof maybeError.message === "string") customMsg = maybeError.message;
       }
-      const message = ERROR_MESSAGE_MAP[code] || "Upload failed. Please try again.";
+
+      const message = ERROR_MESSAGE_MAP[code] || customMsg || "Upload failed. Please try again.";
       setUploadError({ code, message });
-    } finally {
-      setUploading(false);
+      setUploadPhase("error");
     }
   };
 
+  const handleCancelUpload = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
+    if (stageIntervalRef.current) clearInterval(stageIntervalRef.current);
+    setUploadPhase("idle");
+    setUploadProgress(0);
+  };
+
   const handleTryAgain = () => {
-    setUploadError(null);
+    if (file) {
+      handleStartUpload(file);
+    } else {
+      handleChooseDifferentFile();
+    }
+  };
+
+  const handleChooseDifferentFile = () => {
+    handleCancelUpload();
     setFile(null);
+    setUploadError(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
       fileInputRef.current.click();
     }
   };
 
-  const handleConfirmEntry = async (entryId: string) => {
-    await confirmModule(entryId);
+  const handleViewTimetable = () => {
+    setUploadPhase("idle");
+    setUploaded(true);
+    const scheduleEl = document.getElementById("today-schedule-section");
+    if (scheduleEl) {
+      scheduleEl.scrollIntoView({ behavior: "smooth" });
+    }
   };
 
   return (
@@ -223,71 +333,34 @@ const Timetable = () => {
               {file && (
                 <div className="mt-6 p-4 bg-primary/5 rounded-lg flex items-center justify-center gap-3 animate-in slide-in-from-top-2">
                   <FileText size={16} className="text-primary" />
-                  <span className="text-sm font-medium">{file.name}</span>
+                  <span className="text-sm font-medium truncate max-w-[200px]">{file.name}</span>
                   <button
-                  type="button"
-                    onClick={handleUploadClick}
-                    disabled={uploading}
-                    className="text-xs font-bold text-primary underline ml-4 uppercase disabled:opacity-50"
+                    type="button"
+                    onClick={() => handleStartUpload()}
+                    disabled={uploadPhase !== 'idle'}
+                    className="text-xs font-bold text-primary underline ml-4 uppercase disabled:opacity-50 cursor-pointer min-h-[44px] flex items-center"
                   >
-                    {uploading ? "Uploading..." : "Upload Now"}
+                    Upload Now
                   </button>
                 </div>
               )}
             </div>
           )}
 
-          {uploadError &&
-            createPortal(
-              <div
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="upload-error-title"
-                className="fixed inset-0 z-50 flex items-center justify-center p-4"
-                onKeyDown={(e) => {
-                  if (e.key === "Escape") {
-                    setUploadError(null);
-                  }
-                }}
-              >
-                <button
-                  type="button"
-                  aria-label="Close modal backdrop"
-                  className="fixed inset-0 bg-black/60 backdrop-blur-sm cursor-default"
-                  onClick={() => setUploadError(null)}
-                />
-                <div
-                  className="relative z-10 max-w-md w-full mx-4 bg-red-50 dark:bg-red-950/90 border border-red-200 dark:border-red-900/50 rounded-2xl p-6 shadow-2xl text-red-800 dark:text-red-200 animate-in fade-in zoom-in-95 duration-200"
-                >
-                  <div className="flex items-start gap-3">
-                    <AlertCircle size={22} className="text-red-500 dark:text-red-400 shrink-0 mt-0.5" />
-                    <div className="flex-1 min-w-0">
-                      <h3 id="upload-error-title" className="font-bold text-base text-red-900 dark:text-red-100">Upload Failed</h3>
-                      <p className="text-sm font-medium text-red-700 dark:text-red-300 mt-1">{uploadError.message}</p>
-                    </div>
-                  </div>
-                  <div className="mt-6 flex justify-end gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setUploadError(null)}
-                      className="px-4 py-2 text-sm font-semibold text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/40 rounded-xl transition-colors cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleTryAgain}
-                      className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-xl transition-colors shadow-sm cursor-pointer"
-                    >
-                      Try again
-                    </button>
-                  </div>
-                </div>
-              </div>,
-              document.body
-            )}
+          <TimetableUploadModal
+            isOpen={uploadPhase !== 'idle'}
+            phase={uploadPhase}
+            file={file}
+            progress={uploadProgress}
+            processingStage={processingStage}
+            errorMessage={uploadError?.message}
+            onCancel={handleCancelUpload}
+            onTryAgain={handleTryAgain}
+            onChooseDifferentFile={handleChooseDifferentFile}
+            onViewTimetable={handleViewTimetable}
+          />
 
-          <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 shadow-[var(--card-shadow)]">
+          <div id="today-schedule-section" className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 shadow-[var(--card-shadow)] scroll-mt-24">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-lg font-bold flex items-center gap-2 text-[var(--text-app)]">
                 <Calendar size={20} className="text-primary" />
@@ -372,66 +445,42 @@ const Timetable = () => {
 
 
           <div className="bg-[var(--card-bg)] p-8 rounded-2xl border border-[var(--nav-border)] shadow-[var(--card-shadow)]">
-            <h2 className="text-xl font-bold mb-6 flex items-center gap-3">
-              <FileText size={24} className="text-tertiary" />
-              Preview Analysis
-            </h2>
+            <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
+              <h2 className="text-xl font-bold flex items-center gap-3 text-[var(--text-app)]">
+                <FileText size={24} className="text-tertiary" />
+                Preview Analysis
+              </h2>
+              <button
+                type="button"
+                onClick={() => setIsAddModalOpen(true)}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-primary bg-primary/10 hover:bg-primary/20 px-3.5 py-2 rounded-xl transition-all cursor-pointer min-h-[44px]"
+              >
+                <Plus size={16} aria-hidden="true" />
+                <span>Add Class</span>
+              </button>
+            </div>
 
             {modules.length === 0 ? (
               <p className="text-sm text-[var(--text-app)]/40 mb-8">
                 Upload a timetable to see extracted classes here.
               </p>
             ) : (
-              <ul className="space-y-4 mb-8">
-                {modules.map((item) => (
-                  <li
-                    key={item.id}
-                    className={`flex gap-4 p-4 bg-[var(--bg-app)]/50 rounded-xl border-l-4 ${
-                      item.confirmed
-                        ? "border-primary"
-                        : item.certainty === "low"
-                        ? "border-red-400"
-                        : "border-yellow-400"
-                    }`}
-                  >
-                    <div className="flex-1">
-                      <p className="font-bold">{item.unitName}</p>
-                      <p className="text-sm opacity-50">
-                        {item.dayOfWeek} · {item.startTime} – {item.endTime}
-                        {item.location ? ` — ${item.location}` : ""}
-                        {item.instructor ? ` — ${item.instructor}` : ""}
-                      </p>
-                      {!item.confirmed && (
-                        <p
-                          className={`text-xs font-bold mt-1 uppercase tracking-wide ${
-                            item.certainty === "low" ? "text-red-600" : "text-yellow-600"
-                          }`}
-                        >
-                          {item.certainty === "low"
-                            ? "We're not confident about this — please check it carefully"
-                            : "Please confirm this entry"}
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex flex-col items-end gap-2 shrink-0">
-                      <span className="text-[10px] font-black uppercase tracking-widest px-2 py-1 bg-primary/10 text-primary rounded self-start">
-                        {item.moduleType}
-                      </span>
-                      {!item.confirmed && (
-                        <button
-                        type="button"
-                          onClick={() => handleConfirmEntry(item.id)}
-                          className="text-xs font-bold text-white bg-primary px-3 py-1.5 rounded-lg hover:brightness-110 active:scale-95 transition-all"
-                        >
-                          Confirm
-                        </button>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <div className="space-y-5 mb-8">
+                <BulkConfirmBanner modules={modules} />
+
+                <ul className="space-y-4">
+                  {sortReviewModules(modules).map((item) => (
+                    <TimetableReviewCard key={item.id} module={item} />
+                  ))}
+                </ul>
+              </div>
             )}
           </div>
+
+          <AddUnitModal
+            isOpen={isAddModalOpen}
+            onClose={() => setIsAddModalOpen(false)}
+          />
 
 
         </div>

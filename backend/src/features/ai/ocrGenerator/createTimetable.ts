@@ -1,12 +1,12 @@
 import { db } from "../../../db/client.js";
-import { timetables } from "../../../db/schema/index.js";
-import { timetableEntries } from "../../../db/schema/index.js";
+import { timetables, timetableEntries, units, timetableSessions } from "../../../db/schema/index.js";
 import { extractTimetable } from "./extractTimetable.js";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin.js";
 import { AppError } from "../../../middleware/errorHandler.js";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import type { InferInsertModel } from "drizzle-orm";
 import { resolveTimetableEntryRoadmap } from "../ocrGenerator/resolveTimetableEntryRoadmap.js";
+import { normalizeSessionTimes } from "../../../lib/timeHelpers.js";
 
 const SIGNED_URL_EXPIRY_SECONDS = 60 * 5;
 
@@ -61,22 +61,121 @@ export async function createTimetable(userId: string, sourceImagePath: string): 
 
         type NewTimetableEntry = InferInsertModel<typeof timetableEntries>;
 
-        const insertedEntries = await db.insert(timetableEntries)
-            .values(
-                validEntries.map((e): Omit<NewTimetableEntry, "id" | "createdAt"> => ({
-                    timetableId: timetableRow.id,
-                    dayOfWeek: e.dayOfWeek,
-                    startTime: e.startTime,
-                    endTime: e.endTime,
-                    unitName: e.unitName,
-                    location: e.location ?? null,
-                    instructor: e.instructor ?? null,
-                    moduleType: e.moduleType,
-                    certainty: e.certainty,
-                    confirmed: e.certainty === "high",
-                }))
-            )
-            .returning();
+        const insertedEntries = await db.transaction(async (tx) => {
+            // 1. Insert into timetableEntries (legacy table preserved for rollback)
+            const entries = await tx.insert(timetableEntries)
+                .values(
+                    validEntries.map((e): Omit<NewTimetableEntry, "id" | "createdAt"> => ({
+                        timetableId: timetableRow.id,
+                        dayOfWeek: e.dayOfWeek,
+                        startTime: e.startTime,
+                        endTime: e.endTime,
+                        unitName: e.unitName,
+                        location: e.location ?? null,
+                        instructor: e.instructor ?? null,
+                        moduleType: e.moduleType,
+                        certainty: e.certainty,
+                        confirmed: e.certainty === "high",
+                    }))
+                )
+                .returning();
+
+            // 2. Insert or upsert units and timetableSessions inside a savepoint so any error in
+            // the new tables NEVER breaks or aborts the timetable_entries insert or timetable creation.
+            try {
+                const writeSessions = async (sessionTx: typeof tx) => {
+                    const normalizedUnitNames = Array.from(
+                        new Set(validEntries.map((e) => e.unitName.trim().replace(/\s+/g, " ")))
+                    );
+
+                    for (const unitName of normalizedUnitNames) {
+                        await sessionTx.insert(units)
+                            .values({ userId, name: unitName })
+                            .onConflictDoNothing({ target: [units.userId, units.name] });
+                    }
+
+                    const userUnits = await sessionTx.select({ id: units.id, name: units.name })
+                        .from(units)
+                        .where(eq(units.userId, userId));
+                    const unitMap = new Map(userUnits.map((u) => [u.name.toLowerCase(), u.id]));
+
+                    // 3. Insert into timetableSessions (source of truth)
+                    const sessionRows = [];
+                    for (let index = 0; index < validEntries.length; index++) {
+                        const e = validEntries[index];
+                        const legacyId = entries[index]?.id;
+                        const normName = e.unitName.trim().replace(/\s+/g, " ").toLowerCase();
+                        const unitId = unitMap.get(normName);
+                        if (!unitId) {
+                            console.warn(
+                                `[SessionsRowSkipped] Legacy entry ${legacyId}: Unit ID could not be resolved for unit name "${e.unitName}".`
+                            );
+                            continue;
+                        }
+
+                        const { startTime: resolvedStart, endTime: resolvedEnd, wasAdjusted } =
+                            normalizeSessionTimes(e.startTime, e.endTime);
+
+                        // Validate end > start after normalisation
+                        if (resolvedEnd <= resolvedStart) {
+                            console.warn(
+                                `[SessionsRowSkipped] Legacy entry ${legacyId}: Invalid time range (${resolvedStart} >= ${resolvedEnd}) after normalisation.`
+                            );
+                            continue;
+                        }
+
+                        const reviewStatus = wasAdjusted
+                            ? ("needs_review" as const)
+                            : e.certainty === "high"
+                            ? ("confirmed" as const)
+                            : ("needs_review" as const);
+
+                        sessionRows.push({
+                            unitId,
+                            userId,
+                            timetableId: timetableRow.id,
+                            legacyEntryId: legacyId,
+                            dayOfWeek: e.dayOfWeek,
+                            startTime: resolvedStart,
+                            endTime: resolvedEnd,
+                            venue: e.location ?? null,
+                            instructor: e.instructor ?? null,
+                            category: e.moduleType,
+                            fieldConfidence: { row_level: e.certainty },
+                            reviewStatus,
+                            source: "ai" as const,
+                            originalValues: {
+                                day_of_week: e.dayOfWeek,
+                                start_time: e.startTime,
+                                end_time: e.endTime,
+                                venue: e.location ?? null,
+                                instructor: e.instructor ?? null,
+                                unit_name: e.unitName,
+                                module_type: e.moduleType,
+                            },
+                            isActive: true,
+                        });
+                    }
+
+                    if (sessionRows.length > 0) {
+                        await sessionTx.insert(timetableSessions).values(sessionRows);
+                    }
+                };
+
+                if (typeof tx.transaction === "function") {
+                    await tx.transaction(writeSessions);
+                } else {
+                    await writeSessions(tx);
+                }
+            } catch (schemaErr: any) {
+                console.warn(
+                    `[SessionsWriteFailed] Timetable ${timetableRow.id} for user ${userId}: writing to units/timetable_sessions failed:`,
+                    schemaErr?.message || schemaErr
+                );
+            }
+
+            return entries;
+        });
 
         await db.update(timetables)
             .set({ status: "active", updatedAt: new Date() })

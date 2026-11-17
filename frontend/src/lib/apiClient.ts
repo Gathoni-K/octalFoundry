@@ -148,4 +148,23 @@ export const apiClient = {
         }
         return handleResponse<T>(response);
     },
+
+    async delete<T>(path: string, body?: unknown): Promise<T> {
+        const headers = await getAuthHeader();
+        let response = await fetch(buildUrl(path), {
+            method: "DELETE",
+            headers,
+            body: body ? JSON.stringify(body) : undefined,
+            credentials: "include",
+        });
+        if (response.status === 401) {
+            response = await fetch(buildUrl(path), {
+                method: "DELETE",
+                headers: await refreshAuthSession(),
+                body: body ? JSON.stringify(body) : undefined,
+                credentials: "include",
+            });
+        }
+        return handleResponse<T>(response);
+    },
 };

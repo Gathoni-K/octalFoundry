@@ -63,8 +63,19 @@ describe("createTimetableHandler", () => {
 });
 
 describe("confirmTimetableEntryHandler", () => {
-  it("rejects an invalid entryId param", async () => {
+  it("rejects an invalid id param (entryId alias)", async () => {
     const req = { params: { entryId: "not-a-uuid" }, body: {}, user: { id: "user-1" } } as unknown as AuthenticatedRequest;
+    const res = mockRes();
+    const next = vi.fn() as NextFunction;
+
+    await confirmTimetableEntryHandler(req, res, next);
+
+    expect(next).toHaveBeenCalledWith(expect.objectContaining({ code: "VALIDATION_ERROR" }));
+    expect(confirmTimetableEntry).not.toHaveBeenCalled();
+  });
+
+  it("rejects an invalid id param (new :id alias)", async () => {
+    const req = { params: { id: "not-a-uuid" }, body: {}, user: { id: "user-1" } } as unknown as AuthenticatedRequest;
     const res = mockRes();
     const next = vi.fn() as NextFunction;
 

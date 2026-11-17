@@ -25,15 +25,29 @@ function buildSafeObjectPath(userId: string, originalName: string): string {
     return `${userId}/${crypto.randomUUID()}-${base}.${ext}`;
 }
 
-export const handleUpload = async (file: File | null): Promise<boolean> => {
+export interface UploadOptions {
+    onProgress?: (percent: number) => void;
+    signal?: AbortSignal;
+}
+
+export const handleUpload = async (
+    file: File | null,
+    options?: UploadOptions
+): Promise<boolean> => {
     if (!file) {
-        alert("No file selected!");
-        return false;
+        throw new ApiError("No file selected", "NO_FILE", 400);
     }
 
     if (!file.type.startsWith("image/")) {
-        alert("Only image files (PNG, JPEG) are supported right now. PDF support is coming soon.");
-        return false;
+        throw new ApiError("Only image files (PNG, JPEG) are supported right now.", "UNSUPPORTED_TYPE", 400);
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+        throw new ApiError("File exceeds the 10MB limit. Please choose a smaller image.", "FILE_TOO_LARGE", 400);
+    }
+
+    if (options?.signal?.aborted) {
+        throw new DOMException("Upload cancelled", "AbortError");
     }
 
     const { setModules } = useModuleStore.getState();
@@ -41,25 +55,42 @@ export const handleUpload = async (file: File | null): Promise<boolean> => {
     const { data: { session } } = await supabase.auth.getSession();
 
     if (!session) {
-        alert("You must be logged in to upload a timetable.");
-        return false;
+        throw new ApiError("You must be logged in to upload a timetable.", "AUTH_ERROR", 401);
     }
 
     const filePath = buildSafeObjectPath(session.user.id, file.name);
 
     try {
+        options?.onProgress?.(15);
+
+        if (options?.signal?.aborted) {
+            throw new DOMException("Upload cancelled", "AbortError");
+        }
+
+        options?.onProgress?.(45);
+
         const { error: uploadError } = await supabase.storage
-        .from("timetable-images")
-        .upload(filePath, file);
+            .from("timetable-images")
+            .upload(filePath, file);
 
         if (uploadError) {
             console.error("Supabase Storage Upload Error:", uploadError);
             throw new ApiError(uploadError.message, "STORAGE_UPLOAD_ERROR", 500);
         }
 
+        if (options?.signal?.aborted) {
+            throw new DOMException("Upload cancelled", "AbortError");
+        }
+
+        options?.onProgress?.(100);
+
         const result = await createTimetable({
             sourceImagePath: filePath,
         });
+
+        if (options?.signal?.aborted) {
+            throw new DOMException("Upload cancelled", "AbortError");
+        }
 
         if (!result || !result.entries) {
             console.error("Invalid API response format from createTimetable:", result);
@@ -69,14 +100,14 @@ export const handleUpload = async (file: File | null): Promise<boolean> => {
         setModules(
             result.entries.map((e) => ({
                 id: e.id,
-                dayOfWeek: e.dayOfWeek, 
-                startTime: e.startTime, 
+                dayOfWeek: e.dayOfWeek,
+                startTime: e.startTime,
                 endTime: e.endTime,
-                unitName: e.unitName, 
-                location: e.location, 
+                unitName: e.unitName,
+                location: e.location,
                 instructor: e.instructor,
-                moduleType: e.moduleType, 
-                certainty: e.certainty, 
+                moduleType: e.moduleType,
+                certainty: e.certainty,
                 confirmed: e.confirmed,
             }))
         );
