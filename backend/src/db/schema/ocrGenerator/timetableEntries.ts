@@ -8,7 +8,7 @@ export const dayOfWeekEnum = pgEnum("day_of_week", [
     "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
 ]);
 export const certaintyEnum = pgEnum("extraction_confidence", ["low", "medium", "high"]);
-export const moduleTypeEnum = pgEnum("module_type", ["lecture", "lab", "seminar", "other"]);
+export const moduleTypeEnum = pgEnum("module_type", ["lecture", "tutorial", "lab", "seminar", "other"]);
 export const matchStatusEnum = pgEnum("match_status", ["unmatched", "auto_matched", "student_confirmed", "new_roadmap_created"]);
 
 export const timetableEntries = pgTable("timetable_entries", {
