@@ -14,6 +14,7 @@ import analyticsRouter from "./routes/analyticsRoutes.js";
 import usersRouter from "./routes/users.routes.js";
 import calendarRouter from "./routes/calendarRoutes.js";
 import resourceRouter from "./routes/resourceRoutes.js";
+import aiChatRouter from "./routes/aiChatRoutes.js";
 
 const ALLOWED_ORIGINS = [
   "http://localhost:5173",
@@ -67,11 +68,13 @@ export function createApp(): Express {
     app.use("/api/timetable", timetableRouter);
     app.use("/api/sync-content", syncContentRouter);
     app.use("/api/sync-probe", probeRouter);
+    app.use("/api/probes", probeRouter);
     app.use("/api/pace-checkpoint", paceCheckpointRouter);
     app.use("/api/analytics", analyticsRouter);
     app.use("/api/users", usersRouter);
     app.use("/api/calendar", calendarRouter);
     app.use("/api/resources", resourceRouter);
+    app.use("/api/ai", aiChatRouter);
 
     app.use(errorHandler);
 

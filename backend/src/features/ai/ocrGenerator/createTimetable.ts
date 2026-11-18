@@ -20,7 +20,7 @@ export interface CreateTimetableResult {
         unitName: string;
         location: string | null;
         instructor: string | null;
-        moduleType: "lecture" | "lab" | "seminar" | "other";
+        moduleType: "lecture" | "tutorial" | "lab" | "seminar" | "other";
         certainty: string;
         confirmed: boolean;
     }[];

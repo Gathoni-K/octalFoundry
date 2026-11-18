@@ -3,6 +3,8 @@ import { roadmap } from "../../../db/schema/roadmap/roadmap.js";
 import { eq, and } from "drizzle-orm";
 import { classifyFrontierMilestones } from "../roadmap/classifyFrontierMilestones.js";
 import { FrontierMilestone } from "../roadmap/getFrontierEligibleMilestones.js";
+import { getStudentWeaknesses } from "../../../services/studentMastery.service.js";
+import { retrieveRelevantContext } from "../../../services/rag.service.js";
 
 export interface SyncContentResult {
     roadmapId: string;
@@ -10,6 +12,8 @@ export interface SyncContentResult {
     window: "midweek" | "weekend";
     listSource: "new" | "struggling";
     milestone: FrontierMilestone;
+    contextChunks?: string[];
+    misconception?: string;
 }
 
 export async function getTodaysSyncContent(
@@ -31,6 +35,7 @@ export async function getTodaysSyncContent(
     const window = isWeekend ? "weekend" : "midweek";
 
     const results: SyncContentResult[] = [];
+    const userWeaknesses = await getStudentWeaknesses(userId).catch(() => []);
 
     for (const r of activeRoadmaps) {
         const classified = await classifyFrontierMilestones(r.id, userId);
@@ -60,12 +65,26 @@ export async function getTodaysSyncContent(
         }
 
         if (selectedMilestone && selectedSource) {
+            let contextChunks: string[] | undefined;
+            let misconception: string | undefined;
+
+            const milestoneWeakness = userWeaknesses.find((w) => w.milestoneId === selectedMilestone.id);
+            if (milestoneWeakness) {
+                misconception = milestoneWeakness.misconception;
+                const chunks = await retrieveRelevantContext(userId, milestoneWeakness.misconception, 3).catch(() => []);
+                if (chunks.length > 0) {
+                    contextChunks = chunks;
+                }
+            }
+
             results.push({
                 roadmapId: r.id,
                 roadmapTopic: r.topic,
                 window,
                 listSource: selectedSource,
                 milestone: selectedMilestone,
+                ...(contextChunks && contextChunks.length > 0 ? { contextChunks } : {}),
+                ...(misconception ? { misconception } : {}),
             });
         }
     }

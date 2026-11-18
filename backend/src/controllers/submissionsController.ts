@@ -19,7 +19,7 @@ const submitRequestSchema = z.discriminatedUnion("submissionType", [
     }).strict(),
     z.object({
         submissionType: z.literal("math"),
-        milestoneId: z.string().uuid().optional(),
+        milestoneId: z.string().uuid(),
         problemStatement: z.string().min(1).max(2000),
         sourceImagePath: z.string().min(1),
         expectedAnswer: z.string().min(1),

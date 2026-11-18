@@ -4,11 +4,19 @@ import { probeEvaluationSchema } from "./probeSchema.js";
 import { z } from "zod";
 import { models } from "../../../lib/ai/modelConfig.js";
 import { withRetry } from "../../../lib/ai/withRetry.js";
+import { db } from "../../../db/client.js";
+import { studentMisconceptions } from "../../../db/schema/index.js";
+import { eq, and, sql } from "drizzle-orm";
 
-export async function evaluateProbeResponse(input: {
+export interface EvaluateProbeResponseInput {
     question: string;
     response: string;
-}): Promise<z.infer<typeof probeEvaluationSchema>> {
+    userId?: string;
+    milestoneId?: string;
+    misconception?: string;
+}
+
+export async function evaluateProbeResponse(input: EvaluateProbeResponseInput): Promise<z.infer<typeof probeEvaluationSchema>> {
     try {
         const { object } = await withRetry(() => generateObject({
             model: models.fastInstruct,
@@ -20,6 +28,67 @@ Student Response: ${input.response}
 
 Assess if the student's understanding is "solid", "partial", or "weak", and provide a brief encouraging remark to show the student.`,
         }));
+
+        if (input.userId && input.milestoneId) {
+            try {
+                if (object.assessment === "solid") {
+                    const conditions = [
+                        eq(studentMisconceptions.userId, input.userId),
+                        eq(studentMisconceptions.milestoneId, input.milestoneId),
+                        eq(studentMisconceptions.status, "active"),
+                    ];
+                    if (input.misconception) {
+                        conditions.push(eq(studentMisconceptions.misconception, input.misconception));
+                    }
+                    await db.update(studentMisconceptions)
+                        .set({ status: "resolved", updatedAt: new Date() })
+                        .where(and(...conditions));
+                } else if (object.assessment === "weak") {
+                    if (input.misconception) {
+                        await db.insert(studentMisconceptions)
+                            .values({
+                                userId: input.userId,
+                                milestoneId: input.milestoneId,
+                                misconception: input.misconception,
+                                frequency: 1,
+                                lastObservedAt: sql`now()`,
+                                status: "active",
+                            })
+                            .onConflictDoUpdate({
+                                target: [
+                                    studentMisconceptions.userId,
+                                    studentMisconceptions.milestoneId,
+                                    studentMisconceptions.misconception,
+                                ],
+                                set: {
+                                    frequency: sql`${studentMisconceptions.frequency} + 1`,
+                                    lastObservedAt: sql`now()`,
+                                    status: "active",
+                                    updatedAt: sql`now()`,
+                                },
+                            });
+                    } else {
+                        await db.update(studentMisconceptions)
+                            .set({
+                                frequency: sql`${studentMisconceptions.frequency} + 1`,
+                                lastObservedAt: sql`now()`,
+                                status: "active",
+                                updatedAt: sql`now()`,
+                            })
+                            .where(
+                                and(
+                                    eq(studentMisconceptions.userId, input.userId),
+                                    eq(studentMisconceptions.milestoneId, input.milestoneId),
+                                    eq(studentMisconceptions.status, "active")
+                                )
+                            );
+                    }
+                }
+            } catch (dbErr) {
+                console.error("Failed to update student mastery feedback:", dbErr);
+            }
+        }
+
         return object;
     } catch (err) {
         if (NoObjectGeneratedError.isInstance(err)) {

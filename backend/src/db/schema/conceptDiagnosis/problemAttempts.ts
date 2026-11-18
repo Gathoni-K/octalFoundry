@@ -11,6 +11,7 @@ export const problemAttempts = pgTable("problem_attempts", {
     milestoneId: uuid("milestone_id").references(() => milestones.id, { onDelete: "set null" }),
     problemStatement: text("problem_statement").notNull(),
     expectedAnswer: text("expected_answer").notNull(),
+    sourceImagePath: text("source_image_path"),
     status: attemptStatusEnum("status").notNull().default("in_progress"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),

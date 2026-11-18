@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import * as service from '../services/user.services.js';
+import { getStudentWeaknesses } from '../services/studentMastery.service.js';
 import { updateUserSchema, createUserSchema, updateCalendarModeSchema } from '../validations/users.validate.js';
 import { NotFoundError, ValidationError } from '../lib/errors.js';
 import { z } from 'zod';
@@ -144,3 +145,13 @@ export const deleteUser = async (req: Request, res: Response, next: NextFunction
         next(error);
     }
 }
+
+export const getMyWeaknesses = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+        const userId = req.user!.id;
+        const weaknesses = await getStudentWeaknesses(userId);
+        res.status(200).json({ weaknesses });
+    } catch (error) {
+        next(error);
+    }
+};

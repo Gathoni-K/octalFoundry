@@ -137,6 +137,7 @@ describe("submitForRouting", () => {
         const result = await submitForRouting({
             userId: "user-1",
             submissionType: "math",
+            milestoneId: "123e4567-e89b-12d3-a456-426614174000",
             problemStatement: "Solve for x",
             sourceImagePath: "user-1/test.jpg",
             expectedAnswer: "4",
@@ -144,6 +145,7 @@ describe("submitForRouting", () => {
 
         expect(result.route).toBe("correct");
         expect(processMathSubmission).toHaveBeenCalledWith("sub-2", "user-1/test.jpg");
+        expect(db.update).toHaveBeenCalledTimes(3);
     });
 
     it("leaves math submission as unparseable if AI processing throws", async () => {
@@ -161,6 +163,7 @@ describe("submitForRouting", () => {
             submitForRouting({
                 userId: "user-1",
                 submissionType: "math",
+                milestoneId: "123e4567-e89b-12d3-a456-426614174000",
                 problemStatement: "Solve",
                 sourceImagePath: "user-1/test.jpg",
                 expectedAnswer: "4",
@@ -177,6 +180,7 @@ describe("submitForRouting", () => {
             submitForRouting({
                 userId: "user-1",
                 submissionType: "math",
+                milestoneId: "123e4567-e89b-12d3-a456-426614174000",
                 problemStatement: "Solve for x",
                 sourceImagePath: "user-1/test.jpg",
                 expectedAnswer: "4",

@@ -25,6 +25,7 @@ export const submissions = pgTable("submissions", {
     submissionType: submissionTypeEnum("submission_type").notNull(),
     language: languageEnum("language"),
     route: routeEnum("route").notNull(),
+    sourceImagePath: text("source_image_path"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [
     pgPolicy("users can view their own submissions", {

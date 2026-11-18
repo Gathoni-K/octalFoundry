@@ -179,4 +179,86 @@ it("generates and stores a diagnosis with no prior diagnoses on the first attemp
         code: "DIAGNOSIS_STORAGE_ERROR",
         });
     });
+
+    it("fetches milestone context and passes it to generateDiagnosis when milestoneId is set", async () => {
+        vi.mocked(db.select)
+            .mockReturnValueOnce(selectSingleRow([{ id: "sub-1", route: "needs_diagnosis", problemAttemptId: "attempt-1" }]) as any)
+            .mockReturnValueOnce(selectSingleRow([{ problemStatement: "Solve 2x + 5 = 15", milestoneId: "milestone-1" }]) as any)
+            .mockReturnValueOnce(selectSingleRow([{ title: "Linear Equations", description: "Solving single-variable linear equations" }]) as any)
+            .mockReturnValueOnce(selectOnce([{ attemptNumber: 1, content: "2x = 20", route: "needs_diagnosis" }]) as any)
+            .mockReturnValueOnce(selectOnce([]) as any);
+
+        vi.mocked(generateDiagnosis).mockResolvedValueOnce({
+            misconception: "Added 5 instead of subtracting",
+            confidence: "high",
+            evidence: "15 + 5 = 20 instead of 15 - 5 = 10",
+        });
+
+        vi.mocked(db.insert).mockReturnValueOnce(
+            insertChain([{
+                id: "diag-1",
+                misconception: "Added 5 instead of subtracting",
+                confidence: "high",
+                evidence: "15 + 5 = 20 instead of 15 - 5 = 10",
+            }]) as any
+        );
+
+        const result = await createDiagnosis("sub-1", "attempt-1");
+
+        expect(result.diagnosisId).toBe("diag-1");
+        expect(generateDiagnosis).toHaveBeenCalledWith(
+            "Solve 2x + 5 = 15",
+            [{ attemptNumber: 1, content: "2x = 20", route: "needs_diagnosis" }],
+            [],
+            { title: "Linear Equations", description: "Solving single-variable linear equations" }
+        );
+    });
+
+    it("upserts studentMisconceptions when userId and milestoneId are present", async () => {
+        vi.mocked(db.select)
+            .mockReturnValueOnce(selectSingleRow([{ id: "sub-1", route: "needs_diagnosis", problemAttemptId: "attempt-1" }]) as any)
+            .mockReturnValueOnce(selectSingleRow([{ userId: "user-123", problemStatement: "Solve 2x + 5 = 15", milestoneId: "milestone-1" }]) as any)
+            .mockReturnValueOnce(selectSingleRow([{ title: "Linear Equations", description: "Solving single-variable linear equations" }]) as any)
+            .mockReturnValueOnce(selectOnce([{ attemptNumber: 1, content: "2x = 20", route: "needs_diagnosis" }]) as any)
+            .mockReturnValueOnce(selectOnce([]) as any);
+
+        vi.mocked(generateDiagnosis).mockResolvedValueOnce({
+            misconception: "Added 5 instead of subtracting",
+            confidence: "high",
+            evidence: "15 + 5 = 20 instead of 15 - 5 = 10",
+        });
+
+        const onConflictDoUpdateMock = vi.fn().mockResolvedValue([]);
+        const studentMisconceptionInsertChain = {
+            values: vi.fn().mockReturnValue({
+                onConflictDoUpdate: onConflictDoUpdateMock,
+            }),
+        };
+
+        vi.mocked(db.insert)
+            .mockReturnValueOnce(
+                insertChain([{
+                    id: "diag-1",
+                    misconception: "Added 5 instead of subtracting",
+                    confidence: "high",
+                    evidence: "15 + 5 = 20 instead of 15 - 5 = 10",
+                }]) as any
+            )
+            .mockReturnValueOnce(studentMisconceptionInsertChain as any);
+
+        const result = await createDiagnosis("sub-1", "attempt-1");
+
+        expect(result.diagnosisId).toBe("diag-1");
+        expect(db.insert).toHaveBeenCalledTimes(2);
+        expect(studentMisconceptionInsertChain.values).toHaveBeenCalledWith(
+            expect.objectContaining({
+                userId: "user-123",
+                milestoneId: "milestone-1",
+                misconception: "Added 5 instead of subtracting",
+                frequency: 1,
+                status: "active",
+            })
+        );
+        expect(onConflictDoUpdateMock).toHaveBeenCalled();
+    });
 });

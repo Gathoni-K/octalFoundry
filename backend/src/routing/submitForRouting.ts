@@ -1,5 +1,5 @@
 import { db } from "../db/client.js";
-import { submissions } from "../db/schema/index.js";
+import { submissions, studentMisconceptions } from "../db/schema/index.js";
 import { problemAttempts } from "../db/schema/index.js";
 import { classifySubmission, ClassifyInput } from "./classifySubmission.js";
 import { processMathSubmission } from "../features/ai/mathOcr/processMathSubmission.js";
@@ -19,7 +19,7 @@ interface SubmitCodeInput {
 
 interface SubmitMathInput {
     userId: string;
-    milestoneId?: string;
+    milestoneId: string;
     problemStatement: string;
     submissionType: "math";
     sourceImagePath: string;
@@ -45,7 +45,8 @@ async function findOrCreateAttempt(
     userId: string,
     milestoneId: string | undefined,
     problemStatement: string,
-    expectedAnswer: string
+    expectedAnswer: string,
+    sourceImagePath?: string
 ): Promise<string> {
     const existing = await tx
         .select({ id: problemAttempts.id })
@@ -62,16 +63,22 @@ async function findOrCreateAttempt(
         .limit(1);
 
     if (existing.length > 0) {
+        if (sourceImagePath) {
+            await tx.update(problemAttempts)
+                .set({ sourceImagePath, updatedAt: new Date() })
+                .where(eq(problemAttempts.id, existing[0].id));
+        }
         return existing[0].id;
     }
 
     const [newAttempt] = await tx.insert(problemAttempts)
         .values({
-        userId,
-        milestoneId: milestoneId ?? null,
-        problemStatement,
-        expectedAnswer,
-        status: "in_progress",
+            userId,
+            milestoneId: milestoneId ?? null,
+            problemStatement,
+            expectedAnswer,
+            sourceImagePath: sourceImagePath ?? null,
+            status: "in_progress",
         })
         .returning();
 
@@ -132,6 +139,18 @@ export async function submitForRouting(input: SubmitInput): Promise<SubmitResult
                     await tx.update(problemAttempts)
                         .set({ status: "resolved", updatedAt: new Date() })
                         .where(eq(problemAttempts.id, attemptId));
+
+                    if (input.milestoneId) {
+                        await tx.update(studentMisconceptions)
+                            .set({ status: "resolved", updatedAt: new Date() })
+                            .where(
+                                and(
+                                    eq(studentMisconceptions.userId, input.userId),
+                                    eq(studentMisconceptions.milestoneId, input.milestoneId),
+                                    eq(studentMisconceptions.status, "active")
+                                )
+                            );
+                    }
                 }
 
                 return { submissionId: row.id, problemAttemptId: attemptId, attemptNumber, route: row.route };
@@ -148,7 +167,14 @@ export async function submitForRouting(input: SubmitInput): Promise<SubmitResult
         };
         try {
             phase1 = await db.transaction(async (tx) => {
-                const attemptId = await findOrCreateAttempt(tx, input.userId, input.milestoneId, input.problemStatement, input.expectedAnswer);
+                const attemptId = await findOrCreateAttempt(
+                    tx,
+                    input.userId,
+                    input.milestoneId,
+                    input.problemStatement,
+                    input.expectedAnswer,
+                    input.sourceImagePath
+                );
                 const [{ value: existingCount }] = await tx
                     .select({ value: count() })
                     .from(submissions)
@@ -164,6 +190,7 @@ export async function submitForRouting(input: SubmitInput): Promise<SubmitResult
                         submissionType: "math",
                         language: null,
                         route: "processing", // temporary placeholder
+                        sourceImagePath: input.sourceImagePath,
                     })
                     .returning();
 
@@ -195,6 +222,17 @@ export async function submitForRouting(input: SubmitInput): Promise<SubmitResult
 
         if (route === "correct") {
             await db.update(problemAttempts).set({ status: "resolved", updatedAt: new Date() }).where(eq(problemAttempts.id, phase1.problemAttemptId));
+            if (input.milestoneId) {
+                await db.update(studentMisconceptions)
+                    .set({ status: "resolved", updatedAt: new Date() })
+                    .where(
+                        and(
+                            eq(studentMisconceptions.userId, input.userId),
+                            eq(studentMisconceptions.milestoneId, input.milestoneId),
+                            eq(studentMisconceptions.status, "active")
+                        )
+                    );
+            }
         }
 
         return {

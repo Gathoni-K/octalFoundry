@@ -1,11 +1,13 @@
 import { describe, it, expect, vi } from "vitest";
-import { createDiagnosisHandler } from "../../controllers/diagnosisController.js";
+import { createDiagnosisHandler, getStudentWeaknessesHandler } from "../../controllers/diagnosisController.js";
 import { createDiagnosis } from "../../features/ai/conceptDiagnosis/createDiagnosis.js";
+import * as studentMasteryService from "../../services/studentMastery.service.js";
 import { db } from "../../db/client.js";
 import type { Response, NextFunction } from "express";
 import type { AuthenticatedRequest } from "../../middleware/authMiddleware.js";
 
 vi.mock("../../features/ai/conceptDiagnosis/createDiagnosis.js", () => ({ createDiagnosis: vi.fn() }));
+vi.mock("../../services/studentMastery.service.js", () => ({ getStudentWeaknesses: vi.fn() }));
 vi.mock("../../db/client.js", () => ({ db: { select: vi.fn() } }));
 
 function mockRes() {
@@ -95,5 +97,44 @@ describe("createDiagnosisHandler", () => {
     await createDiagnosisHandler(req, res, next);
 
     expect(next).toHaveBeenCalledWith(serviceError);
+    });
+});
+
+describe("getStudentWeaknessesHandler", () => {
+    it("returns weaknesses for authenticated user", async () => {
+        const mockWeaknesses = [
+            {
+                id: "w-1",
+                milestoneId: "m-1",
+                milestoneTitle: "Linear Equations",
+                misconception: "Added 5 instead of subtracting",
+                frequency: 3,
+                lastObservedAt: new Date().toISOString(),
+            },
+        ];
+        vi.mocked(studentMasteryService.getStudentWeaknesses).mockResolvedValueOnce(mockWeaknesses);
+
+        const req = { user: { id: "user-1" } } as unknown as AuthenticatedRequest;
+        const res = mockRes();
+        const next = vi.fn() as NextFunction;
+
+        await getStudentWeaknessesHandler(req, res, next);
+
+        expect(studentMasteryService.getStudentWeaknesses).toHaveBeenCalledWith("user-1");
+        expect(res.status).toHaveBeenCalledWith(200);
+        expect(res.json).toHaveBeenCalledWith({ weaknesses: mockWeaknesses });
+    });
+
+    it("forwards errors to next", async () => {
+        const err = new Error("db failure");
+        vi.mocked(studentMasteryService.getStudentWeaknesses).mockRejectedValueOnce(err);
+
+        const req = { user: { id: "user-1" } } as unknown as AuthenticatedRequest;
+        const res = mockRes();
+        const next = vi.fn() as NextFunction;
+
+        await getStudentWeaknessesHandler(req, res, next);
+
+        expect(next).toHaveBeenCalledWith(err);
     });
 });

@@ -10,6 +10,8 @@ export interface Probe {
     remark: string | null;
     createdAt: string;
     answeredAt: string | null;
+    milestoneTitle?: string;
+    misconception?: string | null;
 }
 
 export async function getTodaysProbes(): Promise<Probe[]> {

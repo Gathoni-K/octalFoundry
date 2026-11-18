@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Target, CheckCircle2, Send, AlertTriangle } from 'lucide-react';
+import { Target, CheckCircle2, Send, AlertTriangle, Sparkles, XCircle } from 'lucide-react';
 import { submitProbeResponse } from '../api/probes';
 import type { Probe } from '../api/probes';
 
@@ -25,16 +25,18 @@ const getAssessmentText = (assessment: Probe["assessment"]) => {
 export const DailyProbeWidget: React.FC<Props> = ({ probe, onUpdate }) => {
   const [response, setResponse] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const handleSubmit = async () => {
     if (!response.trim()) return;
     setSubmitting(true);
+    setSubmitError(null);
     try {
       const updatedProbe = await submitProbeResponse(probe.id, response);
       onUpdate(updatedProbe);
     } catch (err) {
       console.error(err);
-      alert("Failed to submit probe response.");
+      setSubmitError("Couldn't submit your response right now — please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -49,6 +51,15 @@ export const DailyProbeWidget: React.FC<Props> = ({ probe, onUpdate }) => {
         <h3 className="font-bold text-[var(--text-app)] text-sm">Daily Concept Probe</h3>
       </div>
       
+      {probe.misconception && (
+        <div className="mb-3.5 flex items-start gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25">
+          <Sparkles size={13} className="shrink-0 text-amber-500 mt-0.5" />
+          <span>
+            Targeted Practice: Based on recent struggles with <strong className="font-semibold">{probe.misconception}</strong>
+          </span>
+        </div>
+      )}
+
       <p className="text-sm text-[var(--text-app)] font-medium mb-4 leading-relaxed">
         {probe.question}
       </p>
@@ -78,6 +89,12 @@ export const DailyProbeWidget: React.FC<Props> = ({ probe, onUpdate }) => {
             placeholder="Type your explanation here..."
             className="w-full text-sm bg-[var(--bg-app)] border border-[var(--nav-border)] rounded-xl p-3 resize-none outline-none focus:border-orange-400 focus:ring-1 focus:ring-orange-400 text-[var(--text-app)] min-h-[100px]"
           />
+          {submitError && (
+            <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">
+              <XCircle size={13} className="shrink-0 mt-0.5" aria-hidden="true" />
+              {submitError}
+            </div>
+          )}
           <button
             onClick={handleSubmit}
             disabled={!response.trim() || submitting}
