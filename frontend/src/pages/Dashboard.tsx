@@ -10,6 +10,8 @@ import { getTodaysProbes, getConceptMastery } from '../api/probes';
 import type { Probe, ConceptMastery } from '../api/probes'
 import { DailyProbeWidget } from '../components/DailyProbeWidget';
 import { getActiveRoadmap, getMilestones } from '../api/roadmap';
+import { getStudentWeaknesses, type StudentWeaknessItem } from '../api/diagnosis';
+import WeaknessProfileWidget from '../components/WeaknessProfileWidget';
 
 import { useAuth } from '../contexts/AuthContext';
 
@@ -35,6 +37,8 @@ const Dashboard: React.FC = () => {
   const [conceptsLoading, setConceptsLoading] = useState(true);
   const [activeModules, setActiveModules] = useState<{id: string, lessonName: string, progress: number, locked: boolean}[]>([]);
   const [modulesLoading, setModulesLoading] = useState(true);
+  const [weaknesses, setWeaknesses] = useState<StudentWeaknessItem[]>([]);
+  const [weaknessesLoading, setWeaknessesLoading] = useState(true);
 
   useEffect(() => {
     if (!userProfile) return;
@@ -100,6 +104,14 @@ const Dashboard: React.FC = () => {
         setConcepts([]);
       })
       .finally(() => setConceptsLoading(false));
+
+    getStudentWeaknesses()
+      .then((res) => setWeaknesses(res.weaknesses))
+      .catch((error) => {
+        console.error("getStudentWeaknesses failed:", error);
+        setWeaknesses([]);
+      })
+      .finally(() => setWeaknessesLoading(false));
   }, [userProfile, initMode]);
 
   return (
@@ -157,6 +169,9 @@ const Dashboard: React.FC = () => {
                 No active concepts to diagnose right now. Great job!
               </div>
             )}
+            <div className={probes.length > 0 ? "lg:col-span-2" : "lg:col-span-3"}>
+              <WeaknessProfileWidget weaknesses={weaknesses} loading={weaknessesLoading} />
+            </div>
             {probesLoading ? (
               <div className="lg:col-span-1 bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 animate-pulse h-32" />
             ) : probes.length > 0 ? (
@@ -175,7 +190,7 @@ const Dashboard: React.FC = () => {
       )}
 
       {mode === 'Holiday' && (
-        <section>
+        <section className="space-y-6">
           <div className="flex flex-col items-center justify-center py-16 gap-4 border border-dashed border-tertiary/30 rounded-xl bg-tertiary/5">
             <div className="p-4 bg-tertiary/10 rounded-full">
               <Home size={36} className="text-tertiary" />
@@ -190,6 +205,7 @@ const Dashboard: React.FC = () => {
               View Personal Projects
             </button>
           </div>
+          <WeaknessProfileWidget weaknesses={weaknesses} loading={weaknessesLoading} />
         </section>
       )}
 

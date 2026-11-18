@@ -32,6 +32,9 @@ export async function submitProbeResponse(probeId: string, userId: string, respo
     const evaluation = await evaluateProbeResponse({
         question: probe.question,
         response,
+        userId,
+        milestoneId: probe.milestoneId,
+        misconception: probe.misconception ?? undefined,
     });
 
     const toneCheck = await checkRemarkTone(evaluation.remark);

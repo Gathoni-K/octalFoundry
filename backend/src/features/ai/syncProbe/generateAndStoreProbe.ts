@@ -30,15 +30,22 @@ export async function generateAndStoreProbe(userId: string) {
         const { question } = await generateProbingQuestion({
             milestoneTitle: title,
             milestoneDescription: description,
+            contextChunks: content.contextChunks,
+            misconception: content.misconception,
         });
 
         const [inserted] = await db.insert(conceptProbes).values({
             userId,
             milestoneId,
             question,
+            misconception: content.misconception ?? null,
         }).returning();
 
-        insertedProbes.push(inserted);
+        insertedProbes.push({
+            ...inserted,
+            milestoneTitle: title,
+            misconception: inserted.misconception ?? content.misconception ?? null,
+        });
     }
 
     return insertedProbes;

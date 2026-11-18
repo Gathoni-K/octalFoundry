@@ -1,6 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { evaluateProbeResponse } from "../../../features/ai/syncProbe/evaluateProbeResponse.js";
 import { generateObject, NoObjectGeneratedError } from "ai";
+import { db } from "../../../db/client.js";
+
+vi.mock("../../../lib/ai/modelConfig.js", () => ({
+    models: { fastInstruct: {} },
+}));
+
+vi.mock("../../../db/client.js", () => ({
+    db: {
+        update: vi.fn(),
+        insert: vi.fn(),
+    },
+}));
 
 vi.mock("ai", () => {
     class MockNoObjectGeneratedError extends Error {
@@ -17,6 +29,8 @@ vi.mock("ai", () => {
 describe("evaluateProbeResponse", () => {
     beforeEach(() => {
         vi.mocked(generateObject).mockReset();
+        vi.mocked(db.update).mockReset();
+        vi.mocked(db.insert).mockReset();
     });
 
     it("returns solid assessment", async () => {
@@ -62,5 +76,55 @@ describe("evaluateProbeResponse", () => {
         await expect(evaluateProbeResponse({ question: "q", response: "r" })).rejects.toMatchObject({
             code: "AI_PROVIDER_ERROR",
         });
+    });
+
+    it("marks active misconception as resolved when assessment is solid", async () => {
+        vi.mocked(generateObject).mockResolvedValueOnce({
+            object: { assessment: "solid", remark: "Spot on!" },
+        } as any);
+
+        const updateWhereMock = vi.fn().mockResolvedValue([]);
+        vi.mocked(db.update).mockReturnValueOnce({
+            set: vi.fn().mockReturnValue({
+                where: updateWhereMock,
+            }),
+        } as any);
+
+        const result = await evaluateProbeResponse({
+            question: "Why flip inequality?",
+            response: "Because dividing by negative reverses order",
+            userId: "user-1",
+            milestoneId: "milestone-1",
+            misconception: "Forgot to flip inequality",
+        });
+
+        expect(result.assessment).toBe("solid");
+        expect(db.update).toHaveBeenCalled();
+        expect(updateWhereMock).toHaveBeenCalled();
+    });
+
+    it("increments misconception frequency when assessment is weak", async () => {
+        vi.mocked(generateObject).mockResolvedValueOnce({
+            object: { assessment: "weak", remark: "Review step 3." },
+        } as any);
+
+        const onConflictDoUpdateMock = vi.fn().mockResolvedValue([]);
+        vi.mocked(db.insert).mockReturnValueOnce({
+            values: vi.fn().mockReturnValue({
+                onConflictDoUpdate: onConflictDoUpdateMock,
+            }),
+        } as any);
+
+        const result = await evaluateProbeResponse({
+            question: "Why flip inequality?",
+            response: "It doesn't change",
+            userId: "user-1",
+            milestoneId: "milestone-1",
+            misconception: "Forgot to flip inequality",
+        });
+
+        expect(result.assessment).toBe("weak");
+        expect(db.insert).toHaveBeenCalled();
+        expect(onConflictDoUpdateMock).toHaveBeenCalled();
     });
 });

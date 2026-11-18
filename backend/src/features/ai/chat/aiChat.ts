@@ -1,0 +1,49 @@
+import { generateText } from "ai";
+import { models } from "../../../lib/ai/modelConfig.js";
+import { withRetry } from "../../../lib/ai/withRetry.js";
+import { AIProviderError } from "../../../middleware/errorHandler.js";
+
+export interface AIChatMessage {
+    role: "user" | "ai" | "assistant";
+    text: string;
+}
+
+export interface AIChatInput {
+    message: string;
+    problemStatement?: string;
+    diagnosis?: string;
+    history?: AIChatMessage[];
+}
+
+export async function processAIChat(input: AIChatInput): Promise<string> {
+    const systemPrompt = `You are Takopi, a friendly, insightful, and encouraging AI tutor at Octal Foundry.
+Your goal is to guide students to understand their mistakes and learn core concepts.
+- When answering questions about steps or diagnoses, explain clearly and pedagogically.
+- Provide hints, conceptual breakdowns, or step-by-step guidance rather than just handing out answers.
+- Keep responses concise, supportive, and actionable.`;
+
+    let userPrompt = "";
+    if (input.problemStatement) {
+        userPrompt += `Problem Context: ${input.problemStatement}\n\n`;
+    }
+    if (input.diagnosis) {
+        userPrompt += `Initial Diagnosis / Review: ${input.diagnosis}\n\n`;
+    }
+    if (input.history && input.history.length > 0) {
+        userPrompt += `Conversation History:\n` + input.history.map((m) => `${m.role === "user" ? "Student" : "Takopi"}: ${m.text}`).join("\n") + "\n\n";
+    }
+    userPrompt += `Student's Question: ${input.message}`;
+
+    try {
+        const { text } = await withRetry(() => generateText({
+            model: models.fastInstruct,
+            system: systemPrompt,
+            prompt: userPrompt,
+        }));
+        return text;
+    } catch (err) {
+        console.error("AI Chat generation error:", err);
+        throw new AIProviderError("Failed to generate AI chat response");
+    }
+}
+

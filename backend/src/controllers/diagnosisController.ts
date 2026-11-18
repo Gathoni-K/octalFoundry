@@ -7,6 +7,7 @@ import { ValidationError, ForbiddenError } from "../middleware/errorHandler.js";
 import { db } from "../db/client.js";
 import { problemAttempts } from "../db/schema/index.js";
 import { eq } from "drizzle-orm";
+import { getStudentWeaknesses } from "../services/studentMastery.service.js";
 
 const createDiagnosisRequestSchema = z.object({
     submissionId: z.string().uuid(),
@@ -43,6 +44,20 @@ export async function createDiagnosisHandler(
         const formatted = formatDiagnosisForStudent(result);
 
         res.status(201).json(formatted);
+    } catch (err) {
+        next(err);
+    }
+}
+
+export async function getStudentWeaknessesHandler(
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction
+): Promise<void> {
+    try {
+        const userId = req.user!.id;
+        const weaknesses = await getStudentWeaknesses(userId);
+        res.status(200).json({ weaknesses });
     } catch (err) {
         next(err);
     }

@@ -1,10 +1,11 @@
 import { db } from "../../../db/client.js";
-import { diagnoses } from "../../../db/schema/index.js";
+import { diagnoses, studentMisconceptions } from "../../../db/schema/index.js";
 import { submissions } from "../../../db/schema/index.js";
 import { problemAttempts } from "../../../db/schema/index.js";
+import { milestones } from "../../../db/schema/roadmap/milestones.js";
 import { generateDiagnosis, PriorSubmission, PriorDiagnosis } from "./generateDiagnosis.js";
 import { AppError } from "../../../middleware/errorHandler.js";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, sql } from "drizzle-orm";
 
 export interface CreateDiagnosisResult {
     diagnosisId: string;
@@ -39,12 +40,30 @@ export async function createDiagnosis(
     }
 
     const [attempt] = await db
-        .select({ problemStatement: problemAttempts.problemStatement })
+        .select({
+            userId: problemAttempts.userId,
+            problemStatement: problemAttempts.problemStatement,
+            milestoneId: problemAttempts.milestoneId,
+        })
         .from(problemAttempts)
         .where(eq(problemAttempts.id, problemAttemptId));
 
     if (!attempt) {
         throw new AppError("Problem attempt not found", 404, "NOT_FOUND");
+    }
+
+    let milestoneContext: { title: string; description: string } | undefined;
+    if (attempt.milestoneId) {
+        const [m] = await db
+            .select({
+                title: milestones.title,
+                description: milestones.description,
+            })
+            .from(milestones)
+            .where(eq(milestones.id, attempt.milestoneId));
+        if (m) {
+            milestoneContext = m;
+        }
     }
 
     const submissionRows = await db
@@ -71,7 +90,9 @@ export async function createDiagnosis(
 
     const priorDiagnoses: PriorDiagnosis[] = priorDiagnosisRows;
 
-    const generated = await generateDiagnosis(attempt.problemStatement, submissionHistory, priorDiagnoses);
+    const generated = milestoneContext
+        ? await generateDiagnosis(attempt.problemStatement, submissionHistory, priorDiagnoses, milestoneContext)
+        : await generateDiagnosis(attempt.problemStatement, submissionHistory, priorDiagnoses);
 
     try {
         const [row] = await db.insert(diagnoses)
@@ -84,11 +105,36 @@ export async function createDiagnosis(
         })
         .returning();
 
+        if (attempt.userId && attempt.milestoneId && generated.misconception) {
+            await db.insert(studentMisconceptions)
+                .values({
+                    userId: attempt.userId,
+                    milestoneId: attempt.milestoneId,
+                    misconception: generated.misconception,
+                    frequency: 1,
+                    lastObservedAt: sql`now()`,
+                    status: "active",
+                })
+                .onConflictDoUpdate({
+                    target: [
+                        studentMisconceptions.userId,
+                        studentMisconceptions.milestoneId,
+                        studentMisconceptions.misconception,
+                    ],
+                    set: {
+                        frequency: sql`${studentMisconceptions.frequency} + 1`,
+                        lastObservedAt: sql`now()`,
+                        status: "active",
+                        updatedAt: sql`now()`,
+                    },
+                });
+        }
+
         return {
-        diagnosisId: row.id,
-        misconception: row.misconception,
-        confidence: row.confidence,
-        evidence: row.evidence,
+            diagnosisId: row.id,
+            misconception: row.misconception,
+            confidence: row.confidence,
+            evidence: row.evidence,
         };
     } catch (err) {
         if (err instanceof AppError) throw err;

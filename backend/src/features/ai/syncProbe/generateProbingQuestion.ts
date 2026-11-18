@@ -5,20 +5,38 @@ import { z } from "zod";
 import { models } from "../../../lib/ai/modelConfig.js";
 import { withRetry } from "../../../lib/ai/withRetry.js";
 
-export async function generateProbingQuestion(input: {
+export interface GenerateProbingQuestionInput {
     milestoneTitle: string;
     milestoneDescription: string;
-}): Promise<z.infer<typeof probingQuestionSchema>> {
+    contextChunks?: string[];
+    misconception?: string;
+}
+
+export async function generateProbingQuestion(input: GenerateProbingQuestionInput): Promise<z.infer<typeof probingQuestionSchema>> {
     try {
+        let prompt = `Generate a short concept check-in question for a student.
+            
+Milestone Title: ${input.milestoneTitle}
+Milestone Description: ${input.milestoneDescription}`;
+
+        if (input.misconception) {
+            prompt += `\nIdentified Student Weakness/Misconception: ${input.misconception}
+Please target this specific weakness to help the student overcome their misunderstanding.`;
+        }
+
+        if (input.contextChunks && input.contextChunks.length > 0) {
+            prompt += `\n\nRelevant Context from Student's Uploaded Resources:
+${input.contextChunks.map((chunk, i) => `[Excerpt ${i + 1}]:\n${chunk}`).join("\n\n")}
+
+Use the above context from the student's study materials to make the question directly relevant to what they are learning.`;
+        }
+
+        prompt += `\n\nThe question should be a brief, single question designed to verify their understanding of this specific concept without being overly complex.`;
+
         const { object } = await withRetry(() => generateObject({
             model: models.fastInstruct,
             schema: probingQuestionSchema,
-            prompt: `Generate a short concept check-in question for a student.
-            
-Milestone Title: ${input.milestoneTitle}
-Milestone Description: ${input.milestoneDescription}
-
-The question should be a brief, single question designed to verify their understanding of this specific concept without being overly complex.`,
+            prompt,
         }));
         return object;
     } catch (err) {

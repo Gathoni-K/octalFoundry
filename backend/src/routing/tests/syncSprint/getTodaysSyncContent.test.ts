@@ -1,9 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { getTodaysSyncContent } from "../../../features/ai/syncSprint/getTodaysSyncContent.js";
 import { classifyFrontierMilestones } from "../../../features/ai/roadmap/classifyFrontierMilestones.js";
+import { getStudentWeaknesses } from "../../../services/studentMastery.service.js";
+import { retrieveRelevantContext } from "../../../services/rag.service.js";
 import { db } from "../../../db/client.js";
 
 vi.mock("../../../features/ai/roadmap/classifyFrontierMilestones.js", () => ({ classifyFrontierMilestones: vi.fn() }));
+vi.mock("../../../services/studentMastery.service.js", () => ({ getStudentWeaknesses: vi.fn() }));
+vi.mock("../../../services/rag.service.js", () => ({ retrieveRelevantContext: vi.fn() }));
 vi.mock("../../../db/client.js", () => ({ db: { select: vi.fn() } }));
 
 function mockActiveRoadmaps(roadmaps: any[]) {
@@ -16,6 +20,8 @@ function mockActiveRoadmaps(roadmaps: any[]) {
 describe("getTodaysSyncContent", () => {
     beforeEach(() => {
         vi.mocked(classifyFrontierMilestones).mockReset();
+        vi.mocked(getStudentWeaknesses).mockReset().mockResolvedValue([]);
+        vi.mocked(retrieveRelevantContext).mockReset().mockResolvedValue([]);
         vi.mocked(db.select).mockReset();
     });
 
@@ -127,5 +133,40 @@ describe("getTodaysSyncContent", () => {
         
         expect(result).toHaveLength(2);
         expect(result.map(r => r.roadmapId)).toEqual(["r1", "r3"]);
+    });
+
+    it("enriches result with weakness and retrieved context chunks when weakness exists", async () => {
+        mockActiveRoadmaps([{ id: "r1", topic: "Math" }]);
+        vi.mocked(classifyFrontierMilestones).mockResolvedValueOnce({
+            newMilestones: [{ id: "m1", title: "Linear Equations", order: 1 }],
+            strugglingMilestones: [],
+        });
+        vi.mocked(getStudentWeaknesses).mockResolvedValueOnce([
+            {
+                id: "w1",
+                milestoneId: "m1",
+                milestoneTitle: "Linear Equations",
+                misconception: "Sign flip on negative coefficients",
+                frequency: 4,
+                lastObservedAt: new Date(),
+            },
+        ]);
+        vi.mocked(retrieveRelevantContext).mockResolvedValueOnce([
+            "Always reverse inequality when dividing by negative",
+        ]);
+
+        const result = await getTodaysSyncContent("user-1", WEDNESDAY);
+
+        expect(result).toHaveLength(1);
+        expect(retrieveRelevantContext).toHaveBeenCalledWith("user-1", "Sign flip on negative coefficients", 3);
+        expect(result[0]).toEqual({
+            roadmapId: "r1",
+            roadmapTopic: "Math",
+            window: "midweek",
+            listSource: "new",
+            milestone: { id: "m1", title: "Linear Equations", order: 1 },
+            misconception: "Sign flip on negative coefficients",
+            contextChunks: ["Always reverse inequality when dividing by negative"],
+        });
     });
 });

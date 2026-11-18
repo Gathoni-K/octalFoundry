@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -17,7 +17,9 @@ import { Light as SyntaxHighlighter } from "react-syntax-highlighter";
 import { atomOneDark } from "react-syntax-highlighter/dist/esm/styles/hljs";
 import { submitSubmission, abandonProblemAttempt, type SupportedLanguage, type SubmitResult } from "../api/submissions";
 import { createDiagnosis, type DiagnosisResult } from "../api/diagnosis";
+import { getActiveRoadmap, getMilestones, type Milestone } from "../api/roadmap";
 import { supabase } from "../lib/supabaseClient";
+import { apiClient } from "../lib/apiClient";
 import ModeToggle, { type FocusMode } from "../components/ModeToggle";
 import UploadDropzone from "../components/UploadDropzone";
 
@@ -161,11 +163,20 @@ function FeedbackPanel({
   );
 }
 
-function ChatPanel({ messages, input, onInput }: {
+function ChatPanel({
+  messages,
+  input,
+  onInput,
+  onSend,
+  loading,
+  chatEndRef,
+}: {
   messages: ChatMessage[];
   input: string;
   onInput: (value: string) => void;
-  onSend?: () => void;
+  onSend: () => void;
+  loading?: boolean;
+  chatEndRef: React.RefObject<HTMLDivElement | null>;
 }) {
   return (
     <section className="rounded-2xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-3.5 sm:p-4 shadow-[var(--card-shadow)]">
@@ -174,9 +185,9 @@ function ChatPanel({ messages, input, onInput }: {
           <MessageSquare size={15} className="text-primary shrink-0" aria-hidden="true" />
           <span className="text-xs font-bold text-[var(--text-app)]">In-Chat Takopi</span>
         </div>
-        <span className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
+        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
           <Sparkles size={10} aria-hidden="true" />
-          Coming Soon
+          Live
         </span>
       </div>
 
@@ -187,10 +198,10 @@ function ChatPanel({ messages, input, onInput }: {
               <Sparkles size={16} aria-hidden="true" />
             </div>
             <p className="text-xs font-semibold text-[var(--text-app)]">
-              Interactive Chat Coming Soon
+              Takopi is ready to help
             </p>
             <p className="mt-1 max-w-xs text-[11px] leading-relaxed text-[var(--text-app)]/55">
-              Live in-chat conversation with Takopi is in active development. Reviews and diagnoses are shown above.
+              Submit your work above to start chatting with Takopi about your results.
             </p>
           </div>
         ) : (
@@ -202,25 +213,41 @@ function ChatPanel({ messages, input, onInput }: {
             </div>
           ))
         )}
+        {loading && (
+          <div className="flex justify-start">
+            <div className="flex items-center gap-1.5 rounded-xl border border-[var(--nav-border)] bg-[var(--bg-app)] px-3 py-2">
+              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary/60 [animation-delay:0ms]" />
+              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary/60 [animation-delay:150ms]" />
+              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary/60 [animation-delay:300ms]" />
+            </div>
+          </div>
+        )}
+        <div ref={chatEndRef} />
       </div>
 
-      <div className="flex items-center gap-2 border-t border-[var(--nav-border)] pt-3 opacity-60">
+      <div className="flex items-center gap-2 border-t border-[var(--nav-border)] pt-3">
         <Paperclip size={15} className="text-[var(--text-app)]/30 shrink-0" aria-hidden="true" />
         <input
-          disabled
           value={input}
           onChange={(event) => onInput(event.target.value)}
-          placeholder="In-chat Takopi is coming soon..."
-          className="min-w-0 flex-1 cursor-not-allowed bg-transparent text-base md:text-xs text-[var(--text-app)] outline-none placeholder:text-[var(--text-app)]/40"
-          aria-label="In-chat Takopi is coming soon"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey && !loading) {
+              e.preventDefault();
+              onSend();
+            }
+          }}
+          placeholder="Ask Takopi a follow-up question..."
+          className="min-w-0 flex-1 bg-transparent text-base md:text-xs text-[var(--text-app)] outline-none placeholder:text-[var(--text-app)]/40"
+          aria-label="Chat with Takopi"
         />
         <button
           type="button"
-          disabled
-          className="cursor-not-allowed min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg bg-primary/40 text-white"
-          aria-label="Send disabled"
+          onClick={onSend}
+          disabled={loading || !input.trim()}
+          className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg bg-primary text-white transition-opacity disabled:opacity-40 disabled:cursor-not-allowed hover:bg-orange-600 active:scale-95"
+          aria-label="Send message"
         >
-          <Send size={14} aria-hidden="true" />
+          {loading ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Send size={14} aria-hidden="true" />}
         </button>
       </div>
     </section>
@@ -242,16 +269,57 @@ function AIReviewLab() {
   const [diagnosisError, setDiagnosisError] = useState<string | null>(null);
   const [chatInput, setChatInput] = useState("");
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [chatLoading, setChatLoading] = useState(false);
+  const chatEndRef = useRef<HTMLDivElement | null>(null);
+
+  // Roadmap & Milestone state for contextualized math submissions
+  const [milestones, setMilestones] = useState<Milestone[]>([]);
+  const [selectedMilestoneId, setSelectedMilestoneId] = useState<string>("");
+  const [loadingMilestones, setLoadingMilestones] = useState(false);
+  const [roadmapTopic, setRoadmapTopic] = useState<string | null>(null);
 
   useEffect(() => {
     setError(null);
   }, [mode]);
 
+  useEffect(() => {
+    setLoadingMilestones(true);
+    getActiveRoadmap()
+      .then(async (rm) => {
+        if (!rm) {
+          setMilestones([]);
+          setRoadmapTopic(null);
+          return;
+        }
+        setRoadmapTopic(rm.topic);
+        const list = await getMilestones(rm.id);
+        setMilestones(list);
+        const inProgress = list.find((m) => m.progress === "inProgress") ?? list[0];
+        if (inProgress) {
+          setSelectedMilestoneId(inProgress.id);
+        }
+      })
+      .catch((err: unknown) => {
+        console.error("Failed to load roadmap milestones:", err);
+      })
+      .finally(() => setLoadingMilestones(false));
+  }, []);
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chatMessages, chatLoading]);
+
   const beginDiagnosis = (submission: SubmitResult) => {
     if (submission.route !== "needs_diagnosis") return;
     setDiagnosing(true);
     createDiagnosis(submission.submissionId, submission.problemAttemptId)
-      .then(setDiagnosisResult)
+      .then((res) => {
+        setDiagnosisResult(res);
+        setChatMessages((msgs) => [
+          ...msgs,
+          { role: "ai", text: res.message },
+        ]);
+      })
       .catch(() => setDiagnosisError("The deeper explanation could not be generated right now — try again later."))
       .finally(() => setDiagnosing(false));
   };
@@ -284,6 +352,10 @@ function AIReviewLab() {
       setError("Please choose an image file.");
       return;
     }
+    if (!selectedMilestoneId) {
+      setError("Please select a topic/milestone before submitting.");
+      return;
+    }
     setSubmitting(true);
     setError(null);
     setResult(null);
@@ -295,15 +367,27 @@ function AIReviewLab() {
       const filePath = `${session.user.id}/${crypto.randomUUID()}-${file.name}`;
       const { error: uploadError } = await supabase.storage.from("math-submissions").upload(filePath, file);
       if (uploadError) throw new Error(uploadError.message);
+
+      const selectedMilestone = milestones.find((m) => m.id === selectedMilestoneId);
+      const problemStatement = selectedMilestone
+        ? `${selectedMilestone.title}: ${selectedMilestone.description}`
+        : "Math work submission";
+
       const submission = await submitSubmission({
         submissionType: "math",
+        milestoneId: selectedMilestoneId,
         sourceImagePath: filePath,
-        problemStatement: "Math work submission",
+        problemStatement,
         expectedAnswer: "0",
       });
       setResult(submission);
       beginDiagnosis(submission);
-      setChatMessages([{ role: "ai", text: "Your work has been submitted. I’m reviewing the steps now." }]);
+      setChatMessages([
+        {
+          role: "ai",
+          text: `Your work for "${selectedMilestone?.title ?? "this topic"}" has been submitted. I’m reviewing the steps now.`,
+        },
+      ]);
     } catch (submissionError: unknown) {
       setError(submissionError instanceof Error ? submissionError.message : "Submission failed.");
     } finally {
@@ -326,11 +410,28 @@ function AIReviewLab() {
     }
   };
 
-  const sendChat = () => {
-    if (!chatInput.trim()) return;
+  const sendChat = async () => {
+    if (!chatInput.trim() || chatLoading) return;
     const question = chatInput.trim();
     setChatInput("");
-    setChatMessages((messages) => [...messages, { role: "user", text: question }, { role: "ai", text: "The AI mentor is not yet connected — this feature is coming soon." }]);
+    setChatMessages((msgs) => [...msgs, { role: "user", text: question }]);
+    setChatLoading(true);
+    try {
+      const response = await apiClient.post<{ reply: string }>("/api/diagnosis/chat", {
+        message: question,
+        problemStatement: problemStatement || undefined,
+        diagnosis: diagnosisResult?.message || undefined,
+        history: chatMessages.slice(-10),
+      });
+      setChatMessages((msgs) => [...msgs, { role: "ai", text: response.reply }]);
+    } catch {
+      setChatMessages((msgs) => [
+        ...msgs,
+        { role: "ai", text: "Sorry, I couldn't reach Takopi right now. Please try again." },
+      ]);
+    } finally {
+      setChatLoading(false);
+    }
   };
 
   return (
@@ -345,17 +446,70 @@ function AIReviewLab() {
 
       {mode === "math" ? (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-          <section className="rounded-2xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-4 sm:p-6 shadow-[var(--card-shadow)]">
-            <div className="mb-4 sm:mb-5">
+          <section className="rounded-2xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-4 sm:p-6 shadow-[var(--card-shadow)] space-y-5">
+            <div>
               <h2 className="text-lg sm:text-xl font-bold text-[var(--text-app)]">Submit Your Work</h2>
               <p className="mt-1 text-xs sm:text-sm text-[var(--text-app)]/55">Upload a clear photo of your handwritten math steps for review.</p>
             </div>
-            <UploadDropzone onSubmit={submitMath} submitting={submitting} submitLabel="Submit for AI Review" />
+
+            {/* Milestone Selector */}
+            <div className="space-y-2 p-4 rounded-xl bg-[var(--bg-app)] border border-[var(--nav-border)]">
+              <label htmlFor="math-milestone-select" className="text-xs font-bold text-[var(--text-app)] flex items-center justify-between">
+                <span>Select Learning Topic <span className="text-primary">*</span></span>
+                {roadmapTopic && (
+                  <span className="text-[11px] font-medium text-[var(--text-app)]/50 truncate max-w-[200px]">
+                    {roadmapTopic}
+                  </span>
+                )}
+              </label>
+
+              {loadingMilestones ? (
+                <div className="flex items-center gap-2 text-xs text-[var(--text-app)]/60 py-2">
+                  <Loader2 size={14} className="animate-spin text-primary" />
+                  <span>Loading curriculum milestones...</span>
+                </div>
+              ) : milestones.length > 0 ? (
+                <select
+                  id="math-milestone-select"
+                  value={selectedMilestoneId}
+                  onChange={(e) => {
+                    setSelectedMilestoneId(e.target.value);
+                    if (error) setError(null);
+                  }}
+                  className="w-full px-3 py-2 text-sm rounded-lg bg-[var(--card-bg)] border border-[var(--nav-border)] text-[var(--text-app)] focus:outline-none focus:ring-2 focus:ring-primary min-h-[44px]"
+                >
+                  <option value="" disabled>-- Select a milestone --</option>
+                  {milestones.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.title} {m.progress === "inProgress" ? "(In Progress)" : m.progress === "completed" ? "(Completed)" : ""}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <div className="text-xs text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">
+                  <p className="font-semibold">No active roadmap found.</p>
+                  <p className="mt-1 opacity-80">
+                    Visit the <a href="/learning-path" className="underline font-bold text-primary">Learning Path</a> to activate a roadmap topic so Takopi can evaluate your work against curriculum milestones.
+                  </p>
+                </div>
+              )}
+
+              <p className="text-[11px] text-[var(--text-app)]/55">
+                Select a topic so our AI knows what you're working on and evaluates your work against the right concepts.
+              </p>
+            </div>
+
+            <UploadDropzone
+              disabled={!selectedMilestoneId}
+              onSubmit={submitMath}
+              submitting={submitting}
+              submitLabel={selectedMilestoneId ? "Submit for AI Review" : "Select Topic to Upload"}
+            />
             {error && <p className="mt-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"><XCircle size={14} />{error}</p>}
           </section>
           <div className="flex flex-col gap-4 min-w-0">
             <FeedbackPanel result={result} diagnosing={diagnosing} diagnosisResult={diagnosisResult} diagnosisError={diagnosisError} title="Math Review" />
-            <ChatPanel messages={chatMessages} input={chatInput} onInput={setChatInput} onSend={sendChat} />
+            <ChatPanel messages={chatMessages} input={chatInput} onInput={setChatInput} onSend={sendChat} loading={chatLoading} chatEndRef={chatEndRef} />
           </div>
         </div>
       ) : (
@@ -455,7 +609,7 @@ function AIReviewLab() {
           </div>
           <div className="flex flex-col gap-4 min-w-0">
             <FeedbackPanel result={result} diagnosing={diagnosing} diagnosisResult={diagnosisResult} diagnosisError={diagnosisError} title="Code Review Engine" />
-            <ChatPanel messages={chatMessages} input={chatInput} onInput={setChatInput} onSend={sendChat} />
+            <ChatPanel messages={chatMessages} input={chatInput} onInput={setChatInput} onSend={sendChat} loading={chatLoading} chatEndRef={chatEndRef} />
           </div>
         </div>
       )}

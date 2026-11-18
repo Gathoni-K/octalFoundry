@@ -13,6 +13,7 @@ export const conceptProbes = pgTable("concept_probes", {
     response: text("response"),
     assessment: probeAssessmentEnum("assessment"),
     remark: text("remark"),
+    misconception: text("misconception"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     answeredAt: timestamp("answered_at", { withTimezone: true }),
 }, (t) => [

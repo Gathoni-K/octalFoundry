@@ -44,7 +44,31 @@ describe("generateAndStoreProbe", () => {
         vi.mocked((db as any).returning).mockResolvedValueOnce([{ id: "p1", question: "Q1" }]);
 
         const result = await generateAndStoreProbe("user1");
-        expect(result).toEqual([{ id: "p1", question: "Q1" }]);
+        expect(result).toEqual([{ id: "p1", question: "Q1", milestoneTitle: "T1", misconception: null }]);
+    });
+
+    it("passes contextChunks and misconception to generateProbingQuestion when present", async () => {
+        vi.mocked(getTodaysSyncContent).mockResolvedValueOnce([
+            {
+                window: "midweek",
+                milestone: { id: "m1", title: "T1", order: 1 },
+                contextChunks: ["Excerpt 1"],
+                misconception: "Sign flip error",
+            } as any
+        ]);
+
+        vi.mocked((db as any).where).mockResolvedValueOnce([{ description: "D1", title: "T1" }]);
+        vi.mocked(generateProbingQuestion).mockResolvedValueOnce({ question: "Targeted Q" });
+        vi.mocked((db as any).returning).mockResolvedValueOnce([{ id: "p1", question: "Targeted Q" }]);
+
+        const result = await generateAndStoreProbe("user1");
+        expect(result).toEqual([{ id: "p1", question: "Targeted Q", milestoneTitle: "T1", misconception: "Sign flip error" }]);
+        expect(generateProbingQuestion).toHaveBeenCalledWith({
+            milestoneTitle: "T1",
+            milestoneDescription: "D1",
+            contextChunks: ["Excerpt 1"],
+            misconception: "Sign flip error",
+        });
     });
 
     it("propagates AIProviderError", async () => {

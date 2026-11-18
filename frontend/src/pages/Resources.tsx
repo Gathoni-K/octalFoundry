@@ -184,10 +184,33 @@ const Resources: React.FC = () => {
                <div className="h-10 bg-[var(--bg-app)] rounded-xl w-3/4 mx-auto mb-4"></div>
                <div className="h-10 bg-[var(--bg-app)] rounded-xl w-3/4 mx-auto"></div>
             </div>
+          ) : files.length === 0 ? (
+            /* TRUE EMPTY STATE — no uploads at all */
+            <div className="flex flex-col items-center justify-center gap-5 py-16 px-6 bg-[var(--card-bg)] border-2 border-dashed border-[var(--nav-border)] rounded-2xl text-center">
+              <div className="p-4 bg-tertiary/10 rounded-2xl">
+                <FileText size={36} className="text-tertiary" />
+              </div>
+              <div className="space-y-1.5">
+                <p className="text-base font-bold text-[var(--text-app)]">No resources uploaded yet</p>
+                <p className="text-sm text-[var(--text-app)]/55 max-w-sm leading-relaxed">
+                  Upload your syllabus, lecture notes, or past papers to get personalised practice questions powered by AI.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsUploadModalOpen(true)}
+                className="flex items-center gap-2 px-5 py-2.5 bg-primary text-white rounded-xl text-sm font-semibold shadow-lg shadow-primary/20 hover:-translate-y-[1px] hover:shadow-primary/30 active:scale-95 transition-all"
+              >
+                <Upload size={15} />
+                Upload Your First Resource
+              </button>
+            </div>
           ) : filteredRecentFiles.length === 0 ? (
+            /* SEARCH EMPTY STATE — uploads exist but nothing matches */
             <div className="text-center py-12 bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl">
-              <File size={36} className="mx-auto text-[var(--text-app)]/20 mb-3" />
-              <p className="text-[var(--text-app)]/50 text-sm">No files found.</p>
+              <Search size={30} className="mx-auto text-[var(--text-app)]/20 mb-3" />
+              <p className="text-sm font-semibold text-[var(--text-app)]/60">No files match "{searchQuery}"</p>
+              <p className="mt-1 text-xs text-[var(--text-app)]/40">Try a different search term.</p>
             </div>
           ) : viewMode === 'list' ? (
             /* LIST VIEW MODE */
