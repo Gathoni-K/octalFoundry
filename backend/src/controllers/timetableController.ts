@@ -42,6 +42,7 @@ const confirmEntryRequestSchema = z.object({
 
 const createTimetableRequestSchema = z.object({
     sourceImagePath: z.string().min(1),
+    academicTerm: z.string().optional(),
 }).strict();
 
 // ─── GET /api/timetable/entries ──────────────────────────────────────────────
@@ -163,7 +164,11 @@ export async function createTimetableHandler(
     }
 
     try {
-        const result = await createTimetable(req.user!.id, parsed.data.sourceImagePath);
+        const result = await createTimetable(
+            req.user!.id,
+            parsed.data.sourceImagePath,
+            parsed.data.academicTerm
+        );
         res.status(201).json(result);
     } catch (err) {
         next(err);

@@ -3,10 +3,12 @@ import { sql } from "drizzle-orm";
 import { authenticatedRole, users } from "../users.js";
 
 export const statusEnum = pgEnum("status", ["generating", "active", "archived", "failed"]);
+export const roadmapTypeEnum = pgEnum("roadmap_type", ["academic", "industry"]);
 
 export const roadmap = pgTable("roadmap", {
     id: uuid().primaryKey().defaultRandom().notNull(),
     userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    type: roadmapTypeEnum("type").notNull().default("academic"),
     status: statusEnum("status").notNull().default("generating"),
     topic: varchar("topic", { length: 100 }),
     stepCount: integer("step_count"),

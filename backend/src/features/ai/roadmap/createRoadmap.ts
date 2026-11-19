@@ -18,6 +18,9 @@ async function executeGeneration(roadmapId: string, topic: string): Promise<void
                 title: m.title,
                 description: m.description,
                 order: m.order,
+                category: m.category ?? null,
+                tools: m.tools ?? [],
+                projectIdea: m.projectIdea ?? null,
             }))
             )
             .returning();
@@ -63,9 +66,13 @@ async function executeGeneration(roadmapId: string, topic: string): Promise<void
     }
 }
 
-export async function createRoadmap(userId: string, topic: string): Promise<string> {
+export async function createRoadmap(
+    userId: string,
+    topic: string,
+    type: "academic" | "industry" = "academic"
+): Promise<string> {
     const [roadmapRow] = await db.insert(roadmap)
-    .values({ userId, topic, status: "generating" })
+    .values({ userId, topic, status: "generating", type })
     .returning();
 
     await executeGeneration(roadmapRow.id, topic);

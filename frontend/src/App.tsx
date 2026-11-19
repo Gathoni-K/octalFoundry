@@ -2,7 +2,8 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Sidebar from "./components/Sidebar";
 import ProtectedRoute from "./components/ProtectedRoute";
-import LearningPath from "./pages/LearningPath";
+import ExploreApplications from "./pages/ExploreApplications";
+import MyRoadmaps from "./pages/MyRoadmaps";
 import Dashboard from "./pages/Dashboard";
 import Timetable from "./pages/Timetable";
 import AIReviewLab from "./pages/AIReviewLab";
@@ -74,10 +75,34 @@ export default function App() {
           }
         />
         <Route
+          path="/applications"
+          element={
+            <ProtectedRoute>
+              <AppLayout><ExploreApplications /></AppLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/roadmaps"
+          element={
+            <ProtectedRoute>
+              <AppLayout><MyRoadmaps /></AppLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/learning"
           element={
             <ProtectedRoute>
-              <AppLayout><LearningPath /></AppLayout>
+              <AppLayout><MyRoadmaps /></AppLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/learning-path"
+          element={
+            <ProtectedRoute>
+              <AppLayout><MyRoadmaps /></AppLayout>
             </ProtectedRoute>
           }
         />

@@ -3,6 +3,7 @@ import { apiClient } from "../lib/apiClient";
 export interface Roadmap {
     id: string;
     userId: string;
+    type?: "academic" | "industry";
     status: "generating" | "active" | "archived" | "failed";
     topic: string | null;
     stepCount: number | null;
@@ -17,6 +18,9 @@ export interface Milestone {
     title: string;
     description: string;
     order: number;
+    category?: string | null;
+    tools?: string[] | null;
+    projectIdea?: string | null;
     createdAt: string;
     updatedAt: string;
 }
@@ -28,8 +32,9 @@ export interface PaceCheckpoint {
     setAt: string;
 }
 
-export async function getActiveRoadmap(): Promise<Roadmap | null> {
-    return apiClient.get<Roadmap | null>("/api/roadmap/roadmaps/active");
+export async function getActiveRoadmap(type?: "academic" | "industry"): Promise<Roadmap | null> {
+    const url = type ? `/api/roadmap/roadmaps/active?type=${type}` : "/api/roadmap/roadmaps/active";
+    return apiClient.get<Roadmap | null>(url);
 }
 
 export async function getMilestones(roadmapId: string): Promise<Milestone[]> {
@@ -47,10 +52,14 @@ export async function setPaceCheckpoint(roadmapId: string, checkpointMilestoneId
     await apiClient.post("/api/pace-checkpoint/pace-checkpoints", { roadmapId, checkpointMilestoneId });
 }
 
-export async function createRoadmap(topic: string): Promise<{ roadmapId: string }> {
-    return apiClient.post<{ roadmapId: string }>("/api/roadmap/roadmaps", { topic });
+export async function createRoadmap(topic: string, type: "academic" | "industry" = "academic"): Promise<{ roadmapId: string }> {
+    return apiClient.post<{ roadmapId: string }>("/api/roadmap/roadmaps", { topic, type });
 }
 
 export async function retryRoadmap(roadmapId: string): Promise<{ roadmapId: string }> {
     return apiClient.post<{ roadmapId: string }>(`/api/roadmap/roadmaps/${roadmapId}/retry`);
+}
+
+export async function getAllActiveRoadmaps(): Promise<Roadmap[]> {
+    return apiClient.get<Roadmap[]>("/api/roadmap/roadmaps/active?all=true");
 }

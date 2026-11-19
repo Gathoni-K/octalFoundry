@@ -13,6 +13,8 @@ import {
   ChevronDown,
   Loader2,
   LineChart,
+  Compass,
+  Layers,
 } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import { useAuth } from '../contexts/AuthContext';
@@ -22,6 +24,7 @@ import { useModuleStore } from '../store/StoreGlobleState';
 
 const Navbar: React.FC = () => {
   const { userProfile } = useAuth();
+  const mode = useModeStore((state) => state.mode);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -134,9 +137,13 @@ const Navbar: React.FC = () => {
             <Target size={18} />
             Focus
           </NavLink>
-          <NavLink to="/learning" className={navLinkClass}>
-            <GraduationCap size={18} />
-            Learning
+          <NavLink to="/applications" className={navLinkClass}>
+            <Compass size={18} />
+            {mode === 'Holiday' ? 'Explore Skills' : 'Applications'}
+          </NavLink>
+          <NavLink to="/roadmaps" className={navLinkClass}>
+            <Layers size={18} />
+            Roadmaps
           </NavLink>
         </div>
 
@@ -251,9 +258,13 @@ const Navbar: React.FC = () => {
               <Target size={20} />
               <span>Focus Sessions</span>
             </NavLink>
-            <NavLink to="/learning" className={mobileNavLinkClass}>
-              <GraduationCap size={20} />
-              <span>Learning Path</span>
+            <NavLink to="/applications" className={mobileNavLinkClass}>
+              <Compass size={20} />
+              <span>{mode === 'Holiday' ? 'Explore New Skills' : 'Explore Applications'}</span>
+            </NavLink>
+            <NavLink to="/roadmaps" className={mobileNavLinkClass}>
+              <Layers size={20} />
+              <span>My Roadmaps</span>
             </NavLink>
             <NavLink to="/analytics" className={mobileNavLinkClass}>
               <LineChart size={20} />

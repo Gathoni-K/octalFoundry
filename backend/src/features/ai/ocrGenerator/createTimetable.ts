@@ -26,9 +26,18 @@ export interface CreateTimetableResult {
     }[];
 }
 
-export async function createTimetable(userId: string, sourceImagePath: string): Promise<CreateTimetableResult> {
+export async function createTimetable(
+    userId: string,
+    sourceImagePath: string,
+    academicTerm?: string
+): Promise<CreateTimetableResult> {
     const [timetableRow] = await db.insert(timetables)
-        .values({ userId, sourceImagePath, status: "processing" })
+        .values({
+            userId,
+            sourceImagePath,
+            status: "processing",
+            academicTerm: academicTerm ?? null,
+        })
         .returning();
 
     try {
@@ -90,8 +99,20 @@ export async function createTimetable(userId: string, sourceImagePath: string): 
 
                     for (const unitName of normalizedUnitNames) {
                         await sessionTx.insert(units)
-                            .values({ userId, name: unitName })
-                            .onConflictDoNothing({ target: [units.userId, units.name] });
+                            .values({
+                                userId,
+                                name: unitName,
+                                timetableId: timetableRow.id,
+                                academicTerm: academicTerm ?? null,
+                            })
+                            .onConflictDoUpdate({
+                                target: [units.userId, units.name],
+                                set: {
+                                    timetableId: timetableRow.id,
+                                    academicTerm: academicTerm ?? null,
+                                    updatedAt: new Date(),
+                                },
+                            });
                     }
 
                     const userUnits = await sessionTx.select({ id: units.id, name: units.name })

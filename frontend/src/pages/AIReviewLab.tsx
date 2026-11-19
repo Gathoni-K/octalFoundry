@@ -284,7 +284,7 @@ function AIReviewLab() {
 
   useEffect(() => {
     setLoadingMilestones(true);
-    getActiveRoadmap()
+    getActiveRoadmap("academic")
       .then(async (rm) => {
         if (!rm) {
           setMilestones([]);
@@ -489,7 +489,7 @@ function AIReviewLab() {
                 <div className="text-xs text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">
                   <p className="font-semibold">No active roadmap found.</p>
                   <p className="mt-1 opacity-80">
-                    Visit the <a href="/learning-path" className="underline font-bold text-primary">Learning Path</a> to activate a roadmap topic so Takopi can evaluate your work against curriculum milestones.
+                    Visit <a href="/roadmaps" className="underline font-bold text-primary">My Roadmaps</a> or <a href="/applications" className="underline font-bold text-primary">Explore Applications</a> to activate a roadmap topic so Takopi can evaluate your work against curriculum milestones.
                   </p>
                 </div>
               )}
