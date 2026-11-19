@@ -44,7 +44,7 @@ const Dashboard: React.FC = () => {
     if (!userProfile) return;
     initMode();
 
-    getActiveRoadmap()
+    getActiveRoadmap("academic")
       .then(async (roadmap) => {
         if (!roadmap) {
           setActiveModules([]);

@@ -1,4 +1,4 @@
-import { pgTable, pgEnum, pgPolicy, text, varchar, uuid, integer, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, pgEnum, pgPolicy, text, varchar, uuid, integer, timestamp, jsonb } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { roadmap } from "./roadmap.js";
 import { authenticatedRole } from "../users.js";
@@ -12,6 +12,9 @@ export const milestones = pgTable("milestones", {
     title: varchar("title", { length: 100 }).notNull(),
     description: text("description").notNull(),
     order: integer("order").notNull(),
+    category: text("category"),
+    tools: jsonb("tools").$type<string[]>().default([]),
+    projectIdea: text("project_idea"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [

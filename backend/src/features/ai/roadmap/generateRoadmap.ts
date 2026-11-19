@@ -15,7 +15,11 @@ export async function generateRoadmap(topic: string): Promise<{
             model: models.reasoning,
             schema: roadmapGenerationSchema,
             maxOutputTokens: 4096,
-            prompt: `Break down this learning goal into a chronological list of milestones with dependencies, no more than ${MAX_MILESTONES} milestones: ${topic}`,
+            prompt: `Break down this learning goal into a chronological list of milestones with dependencies, no more than ${MAX_MILESTONES} milestones: ${topic}.
+For each milestone include:
+- category: A tier such as "Foundations", "Core Concepts", or "Production Tools"
+- tools: 1 to 3 relevant real-world tools, frameworks, or libraries (e.g. ["PyTorch", "NumPy"])
+- projectIdea: A 1-sentence hands-on practical project or lab exercise suggestion.`,
         }));
 
     const wasTruncated = object.milestones.length > MAX_MILESTONES;

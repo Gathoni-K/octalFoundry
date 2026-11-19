@@ -1,15 +1,27 @@
 import { NavLink } from "react-router-dom";
-import { LayoutDashboard, Calendar, Target, Settings, Folder } from "lucide-react";
+import {
+  LayoutDashboard,
+  Calendar,
+  Target,
+  Settings,
+  Folder,
+  Compass,
+  Layers,
+} from "lucide-react";
 import StatusBadge from "./StatusBadge";
+import { useModeStore } from "./useModeStore";
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   `flex items-center gap-3 px-4 py-3 rounded-xl transition-all font-medium ${
     isActive
       ? "bg-primary text-white shadow-lg shadow-primary/20"
       : "opacity-70 hover:opacity-100 hover:bg-primary/10 hover:text-primary"
-  }`
+  }`;
 
 const Sidebar = () => {
+  const mode = useModeStore((state) => state.mode);
+  const isHoliday = mode === "Holiday";
+
   return (
     <aside className="hidden md:flex w-64 shrink-0 bg-[var(--card-bg)] text-[var(--text-app)] p-6 flex-col border-r border-[var(--nav-border)] transition-colors duration-300 h-full overflow-y-auto">
       <h2 className="logo mb-10 text-2xl font-extrabold tracking-tight text-primary">FOUNDRY</h2>
@@ -30,6 +42,14 @@ const Sidebar = () => {
         <NavLink to="/focus" className={navLinkClass}>
           <Target size={18} />
           Focus Sessions
+        </NavLink>
+        <NavLink to="/applications" className={navLinkClass}>
+          <Compass size={18} />
+          {isHoliday ? "Explore New Skills" : "Explore Applications"}
+        </NavLink>
+        <NavLink to="/roadmaps" className={navLinkClass}>
+          <Layers size={18} />
+          My Roadmaps
         </NavLink>
       </nav>
 

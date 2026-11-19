@@ -15,6 +15,7 @@ import usersRouter from "./routes/users.routes.js";
 import calendarRouter from "./routes/calendarRoutes.js";
 import resourceRouter from "./routes/resourceRoutes.js";
 import aiChatRouter from "./routes/aiChatRoutes.js";
+import curriculumRouter from "./routes/curriculumRoutes.js";
 
 const ALLOWED_ORIGINS = [
   "http://localhost:5173",
@@ -75,6 +76,7 @@ export function createApp(): Express {
     app.use("/api/calendar", calendarRouter);
     app.use("/api/resources", resourceRouter);
     app.use("/api/ai", aiChatRouter);
+    app.use("/api/curriculum", curriculumRouter);
 
     app.use(errorHandler);
 

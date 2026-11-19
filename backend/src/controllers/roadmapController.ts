@@ -12,6 +12,7 @@ import { AppError } from "../middleware/errorHandler.js";
 
 const createRoadmapRequestSchema = z.object({
     topic: z.string().min(1).max(200),
+    type: z.enum(["academic", "industry"]).optional(),
 });
 
 const roadmapParamsSchema = z.object({
@@ -33,7 +34,7 @@ export async function createRoadmapHandler(
     const userId = req.user!.id;
 
     try {
-        const roadmapId = await createRoadmap(userId, parsed.data.topic);
+        const roadmapId = await createRoadmap(userId, parsed.data.topic, parsed.data.type ?? "academic");
         res.status(201).json({ roadmapId });
     } catch (err) {
         next(err);
@@ -46,18 +47,37 @@ export async function getActiveRoadmapHandler(
     next: NextFunction
 ): Promise<void> {
     const userId = req.user!.id;
+    const requestedType = typeof req.query.type === "string" ? req.query.type : undefined;
+    const returnAll = req.query.all === "true" || requestedType === "all";
+
     try {
-        const [activeRoadmap] = await db
+        const conditions = [
+            eq(roadmap.userId, userId),
+            eq(roadmap.status, "active"),
+        ];
+
+        if (requestedType && requestedType !== "all") {
+            conditions.push(eq(roadmap.type, requestedType as "academic" | "industry"));
+        }
+
+        const activeRoadmaps = await db
             .select()
             .from(roadmap)
-            .where(and(eq(roadmap.userId, userId), eq(roadmap.status, "active")))
-            .limit(1);
+            .where(and(...conditions));
 
-        if (!activeRoadmap) {
+        if (returnAll) {
+            res.status(200).json(activeRoadmaps);
+            return;
+        }
+
+        if (activeRoadmaps.length === 0) {
             res.status(200).json(null);
             return;
         }
-        res.status(200).json(activeRoadmap);
+
+        // Return the roadmap matching the requested type, defaulting to the active academic roadmap
+        const matched = activeRoadmaps.find((r) => r.type === (requestedType || "academic")) ?? activeRoadmaps[0];
+        res.status(200).json(matched);
     } catch (err) {
         next(err);
     }

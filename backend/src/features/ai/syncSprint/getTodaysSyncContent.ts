@@ -26,7 +26,8 @@ export async function getTodaysSyncContent(
         .where(
             and(
                 eq(roadmap.userId, userId),
-                eq(roadmap.status, "active")
+                eq(roadmap.status, "active"),
+                eq(roadmap.type, "academic")
             )
         );
 

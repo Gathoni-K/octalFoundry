@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { generateObject, NoObjectGeneratedError } from "ai";
+
+vi.mock("../../../lib/ai/modelConfig.js", () => ({
+    models: { reasoning: {} },
+}));
+
 import { createRoadmap } from "../../../features/ai/roadmap/createRoadmap.js";
 import { db } from "../../../db/client.js";
 

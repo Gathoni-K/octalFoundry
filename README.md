@@ -80,6 +80,18 @@ flowchart TD
         Resolved --> WeaknessDB
         Increment --> WeaknessDB
     end
+
+    WeaknessDB -.->|"Academic Roadmap Context"| Milestones
+
+    subgraph S5["5. Industry Mapping & Career Roadmap Generation"]
+        Timetable["Timetable Photo<br/>(Vision OCR)"] -->|"Extract Enrolled Units"| Units[("Units Table<br/><code>units</code>")]
+        Units -->|"Unit Names"| CurriculumAI["Curriculum Strategist AI<br/><code>mapUnitsToIndustry.ts</code>"]
+        CurriculumAI -->|"Check Cache"| RecommCache[("Recommendation Cache<br/><code>industry_recommendation_cache</code>")]
+        RecommCache -->|"Cache Hit / Miss"| IndustryCards["Industry Explorer UI<br/><code>LearningPath.tsx</code>"]
+        IndustryCards -->|"Student Selects Career Track"| RoadmapGen["DeepSeek R1<br/><code>createRoadmap.ts</code>"]
+        RoadmapGen -->|"Grouped Phases · Tech Badges · Projects"| IndustryRoadmap[("Roadmap Table<br/><code>type: 'industry'</code>")]
+        IndustryRoadmap --> RoadmapRenderer["Roadmap.sh-Style Renderer<br/>Interactive Milestones & Pace Checkpoints"]
+    end
 ```
 
 ### Stack Breakdown
@@ -111,6 +123,30 @@ flowchart TD
    When a student completes their daily concept check-in, the evaluator classifies their response (`solid`, `partial`, or `weak`). A `"solid"` rating transitions the active misconception record to `"resolved"`, while a `"weak"` rating increments frequency and triggers another remediation cycle.
 5. **Interactive Review Lab Chat** ([`backend/src/features/ai/chat/aiChat.ts`](./backend/src/features/ai/chat/aiChat.ts)):
    Replaced static feedback placeholders with a real-time conversational mentor ("Takopi") grounded in the active problem statement, previous submission code/math OCR, and diagnostic findings.
+6. **Cached Industry Recommendations & Multi-Track Roadmaps** ([`backend/src/db/schema/curriculum/industryRecommendationCache.ts`](./backend/src/db/schema/curriculum/industryRecommendationCache.ts)):
+   To eliminate expensive, redundant inference calls, the `industry_recommendation_cache` table stores AI curriculum analyses keyed by a deterministic `unit_signature` (sorted, comma-delimited active unit names). Returning students experience instant cache hits unless course enrollments change or an explicit `forceRefresh: true` is triggered. Multi-roadmap tenancy enables students to actively pursue multiple distinct industry tracks alongside their academic degree roadmap.
+
+---
+
+### From Classroom to Career (Industry Mapping)
+
+Octal Foundry bridges the gap between university coursework and high-impact software, AI, and engineering careers.
+
+#### 1. OCR Schedule Ingestion
+When a student uploads an image of their class schedule or curriculum registration, our Llama 3.2 Vision OCR pipeline automatically extracts enrolled unit codes and course titles (e.g. `MATH201 — Linear Algebra`, `CS204 — Data Structures & Algorithms`, `STAT301 — Probability Theory`).
+
+#### 2. Curriculum-to-Career Strategist AI ([`backend/src/features/ai/curriculumMapping/mapUnitsToIndustry.ts`](./backend/src/features/ai/curriculumMapping/mapUnitsToIndustry.ts))
+Our curriculum mapping engine analyzes prerequisite dependencies and synthesizes **4 to 6 compelling industry career tracks** powered directly by the student's active subjects. Each career track provides:
+- **Domain Specialization**: Recognizable tech sectors (e.g. *Artificial Intelligence*, *FinTech*, *Distributed Systems*, *Cybersecurity*).
+- **Coursework Connection**: Explains how abstract classroom theorems (like eigenvalues, Markov chains, or graph traversal) directly power production systems.
+- **Target Job Roles**: Real-world titles (e.g. *Machine Learning Engineer*, *Quantitative Developer*, *Platform Reliability Engineer*).
+
+#### 3. Roadmap.sh-Style Sequential Renderer ([`frontend/src/pages/LearningPath.tsx`](./frontend/src/pages/LearningPath.tsx))
+Selecting an industry track commands DeepSeek R1 to generate a structured, tiered career roadmap:
+- **Grouped Progression**: Organized into sequential phases (*Foundations*, *Core Concepts*, *Production Tools & Projects*).
+- **Production Tech Badges**: Explicitly specifies modern frameworks and tools (`PyTorch`, `Kafka`, `Docker`, `Rust`, `Kubernetes`).
+- **Hands-on Project Challenges**: Real-world project briefs integrated directly into milestone cards.
+- **Multi-Roadmap Switching**: Students can create and switch between multiple industry paths simultaneously (e.g., toggling between an *NLP Specialist Track* and a *Quantitative Finance Track*).
 
 ---
 
@@ -121,35 +157,38 @@ octalFoundry/
 ├── backend/
 │   ├── src/
 │   │   ├── config/              # Server configuration and rate limits
-│   │   ├── controllers/         # Express controllers (probes, submissions, chat, sync)
+│   │   ├── controllers/         # Express controllers (probes, submissions, chat, sync, curriculum, roadmap)
 │   │   ├── db/
 │   │   │   ├── client.ts        # Postgres connection pool (postgres.js)
 │   │   │   └── schema/
 │   │   │       ├── conceptDiagnosis/ # studentMastery.ts, diagnoses.ts, submission.ts
+│   │   │       ├── curriculum/       # industryRecommendationCache.ts
 │   │   │       ├── resources/        # resourceDocuments.ts, resourceChunks.ts (pgvector)
-│   │   │       ├── roadmap/          # roadmap.ts, milestones.ts
+│   │   │       ├── roadmap/          # roadmap.ts, milestones.ts, paceCheckpoint.ts
 │   │   │       ├── syncProbe/        # conceptProbes.ts
-│   │   │       └── timetable/        # timetables.ts, timetableEntries.ts
+│   │   │       └── ocrGenerator/     # timetable.ts, units.ts, timetableSessions.ts
 │   │   ├── features/ai/
 │   │   │   ├── chat/            # aiChat.ts (Takopi in-chat mentor)
 │   │   │   ├── conceptDiagnosis/# generateDiagnosis.ts, createDiagnosis.ts
+│   │   │   ├── curriculumMapping/# mapUnitsToIndustry.ts
 │   │   │   ├── hintGeneration/  # toneGuardrail.ts, createMathReview.ts
 │   │   │   ├── mathOcr/         # extractMathSubmission.ts
 │   │   │   ├── ocrGenerator/    # extractTimetable.ts (Vision OCR)
+│   │   │   ├── roadmap/         # createRoadmap.ts, generateRoadmap.ts (DeepSeek R1)
 │   │   │   ├── syncProbe/       # generateAndStoreProbe.ts, evaluateProbeResponse.ts
 │   │   │   └── syncSprint/      # getTodaysSyncContent.ts
-│   │   ├── migrations/          # 0000 to 0013 Drizzle SQL migrations + rollbacks
-│   │   ├── routes/              # Express route groups (/api/sync-probe, /api/diagnosis, etc.)
+│   │   ├── migrations/          # 0000 to 0015 Drizzle SQL migrations + rollbacks
+│   │   ├── routes/              # Express route groups (/api/curriculum, /api/roadmap, /api/sync-probe, etc.)
 │   │   ├── routing/             # Code execution & math expression routing
 │   │   └── services/            # rag.service.ts, studentMastery.service.ts
 │   ├── package.json
 │   └── tsconfig.json
 ├── frontend/
 │   ├── src/
-│   │   ├── api/                 # Typed API functions (probes, diagnosis, resources, roadmap)
+│   │   ├── api/                 # Typed API functions (curriculum, roadmap, probes, diagnosis, resources)
 │   │   ├── components/          # DailyProbeWidget, WeaknessProfileWidget, ChatPanel
 │   │   ├── contexts/            # Supabase AuthContext
-│   │   ├── pages/               # AIReviewLab, Dashboard, Resources, Timetable
+│   │   ├── pages/               # LearningPath, AIReviewLab, Dashboard, Resources, Timetable
 │   │   └── lib/                 # apiClient.ts, supabaseClient.ts
 │   ├── package.json
 │   ├── vite.config.ts
