@@ -146,6 +146,15 @@ export const deleteUser = async (req: Request, res: Response, next: NextFunction
     }
 }
 
+export const markOnboarded = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+        const user = await service.updateUser(req.user!.id, { hasOnboarded: true });
+        res.status(200).json({ hasOnboarded: user.hasOnboarded });
+    } catch (error) {
+        next(error);
+    }
+};
+
 export const getMyWeaknesses = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
         const userId = req.user!.id;

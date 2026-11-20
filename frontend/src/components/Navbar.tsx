@@ -17,6 +17,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
+import StatusBadge from './StatusBadge';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabaseClient';
 import { useModeStore } from './useModeStore';
@@ -126,7 +127,7 @@ const Navbar: React.FC = () => {
             <LayoutDashboard size={18} />
             Dashboard
           </NavLink>
-          <NavLink to="/timetable" className={navLinkClass}>
+          <NavLink to="/timetable" className={navLinkClass} data-tour="timetable-nav">
             <Calendar size={18} />
             Timetable
           </NavLink>
@@ -134,7 +135,7 @@ const Navbar: React.FC = () => {
             <Folder size={18} />
             Resources
           </NavLink>
-          <NavLink to="/focus" className={navLinkClass}>
+          <NavLink to="/focus" className={navLinkClass} data-tour="focus-sessions-nav">
             <Target size={18} />
             Focus
           </NavLink>
@@ -153,6 +154,9 @@ const Navbar: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-4">
+          <div data-tour="mode-toggle">
+            <StatusBadge />
+          </div>
           <ThemeToggle />
           
           <div className="h-6 sm:h-8 w-[1px] bg-[var(--nav-border)] mx-1"></div>

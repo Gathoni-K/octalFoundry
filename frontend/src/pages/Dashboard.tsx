@@ -13,6 +13,7 @@ import { DailyProbeWidget } from '../components/DailyProbeWidget';
 import { getActiveRoadmap, getMilestones } from '../api/roadmap';
 import { getStudentWeaknesses, type StudentWeaknessItem } from '../api/diagnosis';
 import WeaknessProfileWidget from '../components/WeaknessProfileWidget';
+import OnboardingModal from '../components/OnboardingModal';
 
 import { useAuth } from '../contexts/AuthContext';
 
@@ -30,6 +31,10 @@ const Dashboard: React.FC = () => {
   const { userProfile } = useAuth();
   
   const displayName = userProfile?.displayName || userProfile?.email?.split('@')[0] || 'Student';
+  // Derived: show the onboarding modal for first-time users only. No setState needed —
+  // when markOnboarded() is called, the modal sets showDismissed=true to close itself.
+  const [onboardingDismissed, setOnboardingDismissed] = useState(false);
+  const showOnboarding = !onboardingDismissed && userProfile?.hasOnboarded === false;
   const [syncItems, setSyncItems] = useState<SyncWidgetItem[]>([]);
   const [syncWindow, setSyncWindow] = useState<'midweek' | 'weekend' | null>(null);
   const [syncLoading, setSyncLoading] = useState(true);
@@ -118,6 +123,9 @@ const Dashboard: React.FC = () => {
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+      {showOnboarding && (
+        <OnboardingModal onDismiss={() => setOnboardingDismissed(true)} />
+      )}
       <header>
         <h1 className="text-3xl font-bold text-[var(--text-app)] flex items-center gap-3">
           {mode === 'Holiday' && <Home size={28} className="text-tertiary" />}
@@ -125,7 +133,7 @@ const Dashboard: React.FC = () => {
         </h1>
         <p className="text-[var(--text-app)]/60 mt-2">
           {mode === 'Holiday'
-            ? 'Off campus — master industry tech stacks, explore career specializations, and launch real-world builds.'
+            ? 'Off campus, master industry tech stacks, explore career specializations, and launch real-world builds.'
             : "Here's what's happening with your studies today."}
         </p>
         <span className={`inline-block mt-2 px-3 py-1 rounded-full text-xs font-bold ${
@@ -158,7 +166,7 @@ const Dashboard: React.FC = () => {
                 <MidWeekSyncWidget items={syncItems} />
               ) : (
                 <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 text-center text-sm text-[var(--text-app)]/40">
-                  No sync items for today — check back tomorrow.
+                  No sync items for today, check back tomorrow.
                 </div>
               )}
             </div>
@@ -198,7 +206,7 @@ const Dashboard: React.FC = () => {
               <Home size={36} className="text-tertiary" />
             </div>
             <div className="text-center">
-              <h3 className="text-lg font-semibold text-tertiary">Holiday Mode — Off Campus</h3>
+              <h3 className="text-lg font-semibold text-tertiary">Holiday Mode, Off Campus</h3>
               <p className="text-[var(--text-app)]/40 text-sm mt-1">No lectures, but your personal projects keep moving. Stay on track.</p>
             </div>
             <button 

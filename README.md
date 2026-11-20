@@ -122,7 +122,7 @@ flowchart TD
 4. **Adaptive Practice Resolution Loop** ([`backend/src/features/ai/syncProbe/evaluateProbeResponse.ts`](./backend/src/features/ai/syncProbe/evaluateProbeResponse.ts)):
    When a student completes their daily concept check-in, the evaluator classifies their response (`solid`, `partial`, or `weak`). A `"solid"` rating transitions the active misconception record to `"resolved"`, while a `"weak"` rating increments frequency and triggers another remediation cycle.
 5. **Interactive Review Lab Chat** ([`backend/src/features/ai/chat/aiChat.ts`](./backend/src/features/ai/chat/aiChat.ts)):
-   Replaced static feedback placeholders with a real-time conversational mentor ("Takopi") grounded in the active problem statement, previous submission code/math OCR, and diagnostic findings.
+   Replaced static feedback placeholders with a real-time conversational mentor ("OttoAI") grounded in the active problem statement, previous submission code/math OCR, and diagnostic findings.
 6. **Cached Industry Recommendations & Multi-Track Roadmaps** ([`backend/src/db/schema/curriculum/industryRecommendationCache.ts`](./backend/src/db/schema/curriculum/industryRecommendationCache.ts)):
    To eliminate expensive, redundant inference calls, the `industry_recommendation_cache` table stores AI curriculum analyses keyed by a deterministic `unit_signature` (sorted, comma-delimited active unit names). Returning students experience instant cache hits unless course enrollments change or an explicit `forceRefresh: true` is triggered. Multi-roadmap tenancy enables students to actively pursue multiple distinct industry tracks alongside their academic degree roadmap.
 
@@ -168,7 +168,7 @@ octalFoundry/
 │   │   │       ├── syncProbe/        # conceptProbes.ts
 │   │   │       └── ocrGenerator/     # timetable.ts, units.ts, timetableSessions.ts
 │   │   ├── features/ai/
-│   │   │   ├── chat/            # aiChat.ts (Takopi in-chat mentor)
+│   │   │   ├── chat/            # aiChat.ts (OttoAI in-chat mentor)
 │   │   │   ├── conceptDiagnosis/# generateDiagnosis.ts, createDiagnosis.ts
 │   │   │   ├── curriculumMapping/# mapUnitsToIndustry.ts
 │   │   │   ├── hintGeneration/  # toneGuardrail.ts, createMathReview.ts

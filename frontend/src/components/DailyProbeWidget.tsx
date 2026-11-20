@@ -36,7 +36,7 @@ export const DailyProbeWidget: React.FC<Props> = ({ probe, onUpdate }) => {
       onUpdate(updatedProbe);
     } catch (err) {
       console.error(err);
-      setSubmitError("Couldn't submit your response right now — please try again.");
+      setSubmitError("Couldn't submit your response right now, please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -96,6 +96,7 @@ export const DailyProbeWidget: React.FC<Props> = ({ probe, onUpdate }) => {
             </div>
           )}
           <button
+          type="button"
             onClick={handleSubmit}
             disabled={!response.trim() || submitting}
             className="flex items-center justify-center w-full gap-2 px-4 py-2 bg-orange-500 text-white rounded-xl text-sm font-bold hover:bg-orange-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
