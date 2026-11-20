@@ -137,9 +137,15 @@ export default function ExploreApplications() {
     try {
       await createRoadmap(topicTitle.trim(), 'industry');
       navigate('/roadmaps');
-    } catch (err) {
+    } catch (err: unknown) {
       console.error('Failed to create industry roadmap:', err);
-      setError('Failed to generate learning roadmap. Please try again.');
+      let errorMsg = 'Failed to generate industry roadmap. Please try again.';
+      if (err && typeof err === 'object') {
+        const anyErr = err as { response?: { data?: { error?: { message?: string } } }; message?: string };
+        errorMsg = anyErr.response?.data?.error?.message || anyErr.message || errorMsg;
+      }
+      setError(errorMsg);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setGeneratingTrack(null);
     }
@@ -196,8 +202,18 @@ export default function ExploreApplications() {
       </header>
 
       {error && (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs font-medium text-red-600 dark:text-red-400">
-          {error}
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 px-5 py-4 text-xs font-semibold text-red-600 dark:text-red-400 shadow-sm animate-in fade-in slide-in-from-top-2 duration-300">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-red-500/20 text-red-500 font-bold shrink-0">!</span>
+            <span>{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setError(null)}
+            className="text-red-500 hover:text-red-700 dark:hover:text-red-300 font-bold px-2 py-1 rounded-lg hover:bg-red-500/20 transition cursor-pointer"
+          >
+            Dismiss
+          </button>
         </div>
       )}
 
@@ -350,21 +366,33 @@ export default function ExploreApplications() {
                       </p>
                     </div>
 
-                    {/* CONNECTED ENROLLED UNITS (IF PRESENT) */}
+                    {/* CONNECTED ENROLLED UNITS (FOUNDATIONAL COURSEWORK BRIDGE) */}
                     {app.connectedUnits && app.connectedUnits.length > 0 && (
                       <div className="space-y-1.5 pt-2 border-t border-[var(--nav-border)]/60">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-app)]/45">
-                          {isHoliday ? 'Key Technologies' : 'Foundational Coursework'}
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-app)]/45 flex items-center gap-1">
+                          <Layers size={10} className="text-emerald-500" />
+                          {isHoliday ? 'Key Technologies' : 'Foundational Coursework → Applied Tech'}
                         </span>
                         <div className="flex flex-wrap gap-1.5">
-                          {app.connectedUnits.map((u, i) => (
-                            <span
-                              key={i}
-                              className="inline-block text-[11px] font-medium px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20"
-                            >
-                              {u}
-                            </span>
-                          ))}
+                          {app.connectedUnits.map((u, i) => {
+                            const [unitName, applied] = u.includes('→')
+                              ? u.split('→').map((s) => s.trim())
+                              : [u, null];
+                            return (
+                              <span
+                                key={i}
+                                className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20"
+                              >
+                                <span className="font-semibold">{unitName}</span>
+                                {applied && (
+                                  <>
+                                    <span className="text-emerald-500/60 font-bold">→</span>
+                                    <span className="text-[10px] opacity-80">{applied}</span>
+                                  </>
+                                )}
+                              </span>
+                            );
+                          })}
                         </div>
                       </div>
                     )}
@@ -399,7 +427,7 @@ export default function ExploreApplications() {
                     {isGeneratingThis ? (
                       <>
                         <Loader2 size={14} className="animate-spin" />
-                        Synthesizing with DeepSeek R1...
+                        Synthesizing your roadmap...
                       </>
                     ) : (
                       <>

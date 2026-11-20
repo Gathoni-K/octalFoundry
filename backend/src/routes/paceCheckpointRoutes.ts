@@ -7,6 +7,7 @@ const router = Router();
 router.use(authMiddleware);
 
 router.post("/pace-checkpoints", setPaceCheckpointHandler);
+router.post("/roadmaps/:roadmapId/pace-checkpoint", setPaceCheckpointHandler);
 router.get("/roadmaps/:roadmapId/pace-checkpoint", getPaceCheckpointHandler);
 
-export default router;
+export default router;

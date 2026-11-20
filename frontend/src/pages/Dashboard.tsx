@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import ModuleCard from '../components/ModuleCard';
 import WeekendSprintCard from '../components/WeekendSprintCard';
 import ConceptMasteryWidget from '../components/ConceptMasteryWidget';
 import MidWeekSyncWidget from '../components/MidWeekSyncWidget';
-import { BookOpen, Plus, Home } from 'lucide-react';
+import { BookOpen, Plus, Home, Rocket } from 'lucide-react';
 import { useModeStore } from '../components/useModeStore';
 import { getTodaysSyncContent } from '../api/syncContent';
 import { getTodaysProbes, getConceptMastery } from '../api/probes';
@@ -23,6 +24,7 @@ interface SyncWidgetItem {
 }
 
 const Dashboard: React.FC = () => {
+  const navigate = useNavigate();
   const mode = useModeStore((state) => state.mode);
   const initMode = useModeStore((state) => state.initMode);
   const { userProfile } = useAuth();
@@ -119,11 +121,11 @@ const Dashboard: React.FC = () => {
       <header>
         <h1 className="text-3xl font-bold text-[var(--text-app)] flex items-center gap-3">
           {mode === 'Holiday' && <Home size={28} className="text-tertiary" />}
-          {mode === 'Holiday' ? `Working from home, ${displayName}!` : `Welcome back, ${displayName}!`}
+          {mode === 'Holiday' ? `Turn your break into real builds, ${displayName}!` : `Welcome back, ${displayName}!`}
         </h1>
         <p className="text-[var(--text-app)]/60 mt-2">
           {mode === 'Holiday'
-            ? 'Off campus — keep your personal projects moving forward.'
+            ? 'Off campus — master industry tech stacks, explore career specializations, and launch real-world builds.'
             : "Here's what's happening with your studies today."}
         </p>
         <span className={`inline-block mt-2 px-3 py-1 rounded-full text-xs font-bold ${
@@ -200,9 +202,11 @@ const Dashboard: React.FC = () => {
               <p className="text-[var(--text-app)]/40 text-sm mt-1">No lectures, but your personal projects keep moving. Stay on track.</p>
             </div>
             <button 
-            type="button"
-            className="flex items-center gap-2 px-4 py-2 bg-tertiary text-white rounded-lg text-sm font-medium cursor-pointer hover:opacity-90 transition">
-              View Personal Projects
+              type="button"
+              onClick={() => navigate('/applications')}
+              className="flex items-center gap-2 px-5 py-2.5 bg-tertiary text-white rounded-xl text-sm font-bold cursor-pointer hover:opacity-90 transition shadow-md shadow-tertiary/20">
+              <Rocket size={16} />
+              Explore Industry Roadmaps
             </button>
           </div>
           <WeaknessProfileWidget weaknesses={weaknesses} loading={weaknessesLoading} />

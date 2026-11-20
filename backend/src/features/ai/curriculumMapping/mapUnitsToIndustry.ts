@@ -5,11 +5,11 @@ import { models } from "../../../lib/ai/modelConfig.js";
 import { withRetry } from "../../../lib/ai/withRetry.js";
 
 export const industryApplicationSchema = z.object({
-    title: z.string().describe("Name of the real-world industry application, career track, or specialization (e.g. 'Machine Learning & AI', 'Quantitative Finance')"),
-    category: z.string().describe("Broader industry field (e.g. 'Artificial Intelligence', 'FinTech', 'Data Systems & Cloud', 'Cybersecurity', 'Autonomous Systems')"),
-    pitch: z.string().describe("Compelling 1-2 sentence explanation of why this field is exciting and how the student's current subjects power it"),
-    connectedUnits: z.array(z.string()).describe("Which of the student's academic units directly feed into this industry application"),
-    industryRoles: z.array(z.string()).describe("Key job titles in this space (e.g. ['ML Engineer', 'Research Scientist', 'AI Product Developer'])"),
+    title: z.string().describe("Specific real-world technical application or production engineering domain (e.g. 'Autonomous Robotics & SLAM', 'High-Frequency Quantitative Systems', 'Generative AI & LLM Systems') rather than a generic job title"),
+    category: z.string().describe("Broader industry engineering sector (e.g. 'Robotics & Computer Vision', 'FinTech & Quantitative Engineering', 'Distributed Systems & Cloud Infrastructure', 'Applied Cryptography')"),
+    pitch: z.string().describe("Compelling 2-3 sentence explanation acting as an explicit technical bridge: describe the exact mechanism and theoretical principles from the student's coursework that power this production engineering field"),
+    connectedUnits: z.array(z.string()).describe("List of enrolled units with the exact theoretical-to-practical link, formatted as 'Unit Name → Practical Application' (e.g. 'Numerical Analysis → Gradient Descent & Root Finding', 'Linear Algebra → Matrix Transformations & Embeddings')"),
+    industryRoles: z.array(z.string()).describe("2 to 4 key production job titles in this space (e.g. ['Machine Learning Systems Engineer', 'Quantitative Developer', 'Computer Vision Engineer'])"),
 });
 
 export const industryMappingResultSchema = z.object({
@@ -30,18 +30,20 @@ export async function mapUnitsToIndustry(units: string[]): Promise<IndustryMappi
             model: models.fastInstruct,
             schema: industryMappingResultSchema,
             maxOutputTokens: 4096,
-            prompt: `You are an elite academic curriculum strategist and technology industry mentor.
+            prompt: `You are an elite academic curriculum strategist and principal engineer mentor.
 A university student is currently taking the following academic units this semester:
 ${cleanedUnits.map((u, i) => `${i + 1}. ${u}`).join("\n")}
 
-Analyze how these academic units combine and translate into real-world industry applications, modern engineering domains, and high-impact career tracks (such as Machine Learning & AI, Quantitative Finance, Cloud Data Engineering, Embedded Systems & Robotics, Cybersecurity).
+Your mission is to build a direct technical bridge from their classroom mathematics and university theory to cutting-edge, high-impact industry applications and engineering specializations.
+Avoid generic or vague career tracks (do NOT output broad, generic titles like "Software Engineer", "Cloud Data Engineer", or "Web Developer"). Instead, identify specific, advanced engineering domains that directly harness the mathematics, algorithms, and theory from these specific units (e.g., "Artificial Intelligence & Neural Architectures", "High-Frequency Quantitative Trading Engines", "Physics Simulations & 3D Graphics Engines", "Compiler Engineering & Runtime Optimization", "Autonomous Robotics & SLAM", "Cryptographic Protocols & Zero-Knowledge Systems").
+
 Generate 4 to 6 distinct, high-impact industry applications.
 For each application:
-- title: clear, recognizable industry domain or career path
-- category: broad tech or business sector
-- pitch: 1-2 inspiring sentences explaining how their classroom theory directly powers production technology
-- connectedUnits: specify exactly which of the student's enrolled units provide the foundational knowledge for this domain
-- industryRoles: 2 to 4 representative production job roles in this sector.`,
+- title: Specific real-world technical application or domain (e.g. 'Computer Vision & Autonomous Systems', 'Quantitative Trading & Risk Engines')
+- category: Broader industry engineering sector (e.g. 'Robotics & Computer Vision', 'FinTech & Quantitative Engineering', 'Systems & Cloud Infrastructure')
+- pitch: 2-3 inspiring sentences explaining the precise mechanism of how their theoretical coursework directly powers production systems in this domain. Be concrete about the math and algorithms (e.g. "Your Numerical Analysis gives you the exact matrix factorization algorithms needed for graphics rendering, while Linear Algebra powers 3D affine transformations.")
+- connectedUnits: Specify the relevant enrolled units and their practical connection, formatted as "Unit Name → Practical Application" (e.g. "Numerical Analysis → Gradient Descent & Root Finding", "Linear Algebra → Matrix Math & Latent Embeddings", "Probability & Statistics → Stochastic Modeling & Bayesian Inference")
+- industryRoles: 2 to 4 representative production engineering job titles in this space.`,
         }));
 
         return object;

@@ -9,19 +9,19 @@ import { AppError } from "../../../middleware/errorHandler.js";
 
 async function executeGeneration(roadmapId: string, topic: string): Promise<void> {
     try {
-        const { data: generated, wasTruncated } = await generateRoadmap(topic);
+        const { data: generated } = await generateRoadmap(topic);
         
         const insertedMilestones = await db.insert(milestones)
             .values(
-            generated.milestones.map((m) => ({
-                roadmapId: roadmapId,
-                title: m.title,
-                description: m.description,
-                order: m.order,
-                category: m.category ?? null,
-                tools: m.tools ?? [],
-                projectIdea: m.projectIdea ?? null,
-            }))
+                generated.milestones.map((m) => ({
+                    roadmapId: roadmapId,
+                    title: m.title,
+                    description: m.description,
+                    order: m.order,
+                    category: m.category || "Foundations",
+                    tools: m.tools && m.tools.length > 0 ? m.tools : [],
+                    projectIdea: m.projectIdea || null,
+                }))
             )
             .returning();
 
@@ -31,13 +31,13 @@ async function executeGeneration(roadmapId: string, topic: string): Promise<void
 
         const dependencyRows: { milestoneId: string; dependsOnMilestoneId: string }[] =
             generated.milestones.flatMap((m) => {
-            const milestoneId = orderToId.get(m.order);
-            if (!milestoneId) return [];
+                const milestoneId = orderToId.get(m.order);
+                if (!milestoneId) return [];
 
-            return m.dependsOnOrder
-                .map((depOrder) => orderToId.get(depOrder))
-                .filter((id): id is string => id !== undefined)
-                .map((dependsOnMilestoneId) => ({ milestoneId, dependsOnMilestoneId }));
+                return m.dependsOnOrder
+                    .map((depOrder) => orderToId.get(depOrder))
+                    .filter((id): id is string => id !== undefined)
+                    .map((dependsOnMilestoneId) => ({ milestoneId, dependsOnMilestoneId }));
             });
 
         if (dependencyRows.length > 0) {
@@ -55,8 +55,8 @@ async function executeGeneration(roadmapId: string, topic: string): Promise<void
     } catch (err) {
         try {
             await db.update(roadmap)
-            .set({ status: "failed", updatedAt: new Date() })
-            .where(eq(roadmap.id, roadmapId));
+                .set({ status: "failed", updatedAt: new Date() })
+                .where(eq(roadmap.id, roadmapId));
         } catch (updateErr) {
             console.error(`Also failed to mark roadmap ${roadmapId} as failed:`, updateErr);
         }
@@ -69,11 +69,11 @@ async function executeGeneration(roadmapId: string, topic: string): Promise<void
 export async function createRoadmap(
     userId: string,
     topic: string,
-    type: "academic" | "industry" = "academic"
+    type: "academic" | "industry" = "industry"
 ): Promise<string> {
     const [roadmapRow] = await db.insert(roadmap)
-    .values({ userId, topic, status: "generating", type })
-    .returning();
+        .values({ userId, topic, status: "generating", type })
+        .returning();
 
     await executeGeneration(roadmapRow.id, topic);
     return roadmapRow.id;

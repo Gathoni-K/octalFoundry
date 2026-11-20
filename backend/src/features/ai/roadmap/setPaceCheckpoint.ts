@@ -65,6 +65,10 @@ export async function setPaceCheckpoint(
         .values({ roadmapId, checkpointMilestoneId, source })
         .returning();
 
+    if (!row) {
+        throw new AppError("Failed to save pace checkpoint", 500, "CHECKPOINT_SAVE_FAILED");
+    }
+
     return {
         checkpointId: row.id,
         roadmapId: row.roadmapId,

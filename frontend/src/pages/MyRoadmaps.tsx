@@ -32,7 +32,7 @@ export default function MyRoadmaps() {
   const mode = useModeStore((state) => state.mode);
   const isHoliday = mode === 'Holiday';
 
-  const [allRoadmaps, setAllRoadmaps] = useState<Roadmap[]>([]);
+  const [industryRoadmaps, setIndustryRoadmaps] = useState<Roadmap[]>([]);
   const [selectedRoadmapId, setSelectedRoadmapId] = useState<string | null>(null);
   const [milestones, setMilestones] = useState<Milestone[]>([]);
   const [checkpoint, setCheckpoint] = useState<PaceCheckpoint | null>(null);
@@ -43,28 +43,27 @@ export default function MyRoadmaps() {
   const [generatingCustom, setGeneratingCustom] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Derived active roadmap
-  const activeRoadmap = allRoadmaps.find((r) => r.id === selectedRoadmapId) ?? allRoadmaps[0] ?? null;
+  // Derived active roadmap (industry only)
+  const activeRoadmap = industryRoadmaps.find((r) => r.id === selectedRoadmapId) ?? industryRoadmaps[0] ?? null;
 
-  // 1. Fetch all active roadmaps
+  // 1. Fetch all active industry roadmaps (academic roadmaps are never shown here)
   const fetchAllRoadmaps = useCallback(async (selectId?: string) => {
     setLoadingRoadmaps(true);
     try {
-      const roadmaps = await getAllActiveRoadmaps();
-      setAllRoadmaps(roadmaps);
-      if (roadmaps.length > 0) {
-        if (selectId && roadmaps.some((r) => r.id === selectId)) {
+      const roadmaps = await getAllActiveRoadmaps('industry');
+      const onlyIndustry = roadmaps.filter((r) => r.type === 'industry');
+      setIndustryRoadmaps(onlyIndustry);
+      if (onlyIndustry.length > 0) {
+        if (selectId && onlyIndustry.some((r) => r.id === selectId)) {
           setSelectedRoadmapId(selectId);
         } else {
-          // Default to most recent industry track, or first roadmap
-          const preferred = roadmaps.find((r) => r.type === 'industry') ?? roadmaps[0];
-          setSelectedRoadmapId(preferred.id);
+          setSelectedRoadmapId(onlyIndustry[0].id);
         }
       } else {
         setSelectedRoadmapId(null);
       }
     } catch (err) {
-      console.error('Failed to load active roadmaps:', err);
+      console.error('Failed to load active industry roadmaps:', err);
       setError('Could not load your roadmaps.');
     } finally {
       setLoadingRoadmaps(false);
@@ -212,14 +211,14 @@ export default function MyRoadmaps() {
         </div>
       )}
 
-      {/* MULTI-ROADMAP SWITCHER (WHEN 2+ ROADMAPS EXIST) */}
-      {allRoadmaps.length > 1 && (
+      {/* MULTI-ROADMAP SWITCHER (ONLY FOR INDUSTRY TRACKS, WHEN 2+ EXIST) */}
+      {industryRoadmaps.length > 1 && (
         <div className="flex items-center gap-2 flex-wrap rounded-2xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-4 shadow-[var(--card-shadow)]">
           <span className="text-xs font-bold text-[var(--text-app)]/50 uppercase tracking-wider flex items-center gap-1.5 mr-1">
             <Layers size={13} className="text-primary" />
             Your Tracks:
           </span>
-          {allRoadmaps.map((r) => (
+          {industryRoadmaps.map((r) => (
             <button
               key={r.id}
               type="button"
@@ -238,7 +237,7 @@ export default function MyRoadmaps() {
                     : 'bg-black/5 dark:bg-white/5 text-[var(--text-app)]/50'
                 }`}
               >
-                {r.type}
+                Industry
               </span>
             </button>
           ))}

@@ -5,12 +5,6 @@ import { getCurrentPaceCheckpoint } from "../features/ai/roadmap/getCurrentPaceC
 import { AuthenticatedRequest } from "../middleware/authMiddleware.js";
 import { ValidationError } from "../middleware/errorHandler.js";
 
-const setCheckpointRequestSchema = z.object({
-    roadmapId: z.string().uuid(),
-    checkpointMilestoneId: z.string().uuid(),
-}).strict();
-
-
 const getCheckpointParamsSchema = z.object({
     roadmapId: z.string().uuid(),
 }).strict();
@@ -19,11 +13,21 @@ export async function setPaceCheckpointHandler(
     req: AuthenticatedRequest,
     res: Response,
     next: NextFunction
-    ): Promise<void> {
-    const parsed = setCheckpointRequestSchema.safeParse(req.body);
+): Promise<void> {
+    const rawRoadmapId = req.params?.roadmapId || req.body?.roadmapId;
+    const rawMilestoneId = req.body?.checkpointMilestoneId || req.body?.milestoneId;
+
+    const parsed = z.object({
+        roadmapId: z.string().uuid("Invalid roadmap id"),
+        checkpointMilestoneId: z.string().uuid("Invalid milestone id"),
+    }).safeParse({
+        roadmapId: rawRoadmapId,
+        checkpointMilestoneId: rawMilestoneId,
+    });
+
     if (!parsed.success) {
         const firstIssue = parsed.error.issues[0];
-        next(new ValidationError(`Invalid request body: ${firstIssue.path.join(".")} — ${firstIssue.message}`));
+        next(new ValidationError(`Invalid request: ${firstIssue.path.join(".")} — ${firstIssue.message}`));
         return;
     }
 
@@ -31,13 +35,13 @@ export async function setPaceCheckpointHandler(
 
     try {
         const result = await setPaceCheckpoint({
-        source: "student",
-        userId,
-        roadmapId: parsed.data.roadmapId,
-        checkpointMilestoneId: parsed.data.checkpointMilestoneId,
+            source: "student",
+            userId,
+            roadmapId: parsed.data.roadmapId,
+            checkpointMilestoneId: parsed.data.checkpointMilestoneId,
         });
 
-        res.status(201).json(result);
+        res.status(200).json(result);
     } catch (err) {
         next(err);
     }

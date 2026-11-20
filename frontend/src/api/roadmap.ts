@@ -60,6 +60,7 @@ export async function retryRoadmap(roadmapId: string): Promise<{ roadmapId: stri
     return apiClient.post<{ roadmapId: string }>(`/api/roadmap/roadmaps/${roadmapId}/retry`);
 }
 
-export async function getAllActiveRoadmaps(): Promise<Roadmap[]> {
-    return apiClient.get<Roadmap[]>("/api/roadmap/roadmaps/active?all=true");
+export async function getAllActiveRoadmaps(type?: "academic" | "industry"): Promise<Roadmap[]> {
+    const url = type ? `/api/roadmap/roadmaps/active?all=true&type=${type}` : "/api/roadmap/roadmaps/active?all=true";
+    return apiClient.get<Roadmap[]>(url);
 }
