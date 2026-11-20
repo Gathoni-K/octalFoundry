@@ -25,6 +25,7 @@ import { useModuleStore } from '../store/StoreGlobleState';
 const Navbar: React.FC = () => {
   const { userProfile } = useAuth();
   const mode = useModeStore((state) => state.mode);
+  const isHoliday = mode === 'Holiday';
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -137,14 +138,18 @@ const Navbar: React.FC = () => {
             <Target size={18} />
             Focus
           </NavLink>
-          <NavLink to="/applications" className={navLinkClass}>
-            <Compass size={18} />
-            {mode === 'Holiday' ? 'Explore Skills' : 'Applications'}
-          </NavLink>
-          <NavLink to="/roadmaps" className={navLinkClass}>
-            <Layers size={18} />
-            Roadmaps
-          </NavLink>
+          {isHoliday && (
+            <>
+              <NavLink to="/applications" className={navLinkClass}>
+                <Compass size={18} />
+                Applications
+              </NavLink>
+              <NavLink to="/roadmaps" className={navLinkClass}>
+                <Layers size={18} />
+                Roadmaps
+              </NavLink>
+            </>
+          )}
         </div>
 
         <div className="flex items-center gap-2 sm:gap-4">
@@ -258,14 +263,18 @@ const Navbar: React.FC = () => {
               <Target size={20} />
               <span>Focus Sessions</span>
             </NavLink>
-            <NavLink to="/applications" className={mobileNavLinkClass}>
-              <Compass size={20} />
-              <span>{mode === 'Holiday' ? 'Explore New Skills' : 'Explore Applications'}</span>
-            </NavLink>
-            <NavLink to="/roadmaps" className={mobileNavLinkClass}>
-              <Layers size={20} />
-              <span>My Roadmaps</span>
-            </NavLink>
+            {isHoliday && (
+              <>
+                <NavLink to="/applications" className={mobileNavLinkClass}>
+                  <Compass size={20} />
+                  <span>Explore Applications</span>
+                </NavLink>
+                <NavLink to="/roadmaps" className={mobileNavLinkClass}>
+                  <Layers size={20} />
+                  <span>My Roadmaps</span>
+                </NavLink>
+              </>
+            )}
             <NavLink to="/analytics" className={mobileNavLinkClass}>
               <LineChart size={20} />
               <span>Analytics</span>

@@ -43,14 +43,20 @@ const Sidebar = () => {
           <Target size={18} />
           Focus Sessions
         </NavLink>
-        <NavLink to="/applications" className={navLinkClass}>
-          <Compass size={18} />
-          {isHoliday ? "Explore New Skills" : "Explore Applications"}
-        </NavLink>
-        <NavLink to="/roadmaps" className={navLinkClass}>
-          <Layers size={18} />
-          My Roadmaps
-        </NavLink>
+
+        {/* Explore Applications and My Roadmaps are only available in Holiday Mode */}
+        {isHoliday && (
+          <>
+            <NavLink to="/applications" className={navLinkClass}>
+              <Compass size={18} />
+              Explore Applications
+            </NavLink>
+            <NavLink to="/roadmaps" className={navLinkClass}>
+              <Layers size={18} />
+              My Roadmaps
+            </NavLink>
+          </>
+        )}
       </nav>
 
       <button className="mt-10 p-3 bg-tertiary text-white rounded-xl font-bold transition-all hover:translate-y-[-2px] hover:shadow-lg hover:shadow-tertiary/20 active:scale-95">
