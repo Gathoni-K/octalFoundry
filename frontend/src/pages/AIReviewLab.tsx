@@ -5,7 +5,6 @@ import {
   Code2,
   Lightbulb,
   Loader2,
-  MessageSquare,
   Paperclip,
   RefreshCw,
   Send,
@@ -22,6 +21,7 @@ import { supabase } from "../lib/supabaseClient";
 import { apiClient } from "../lib/apiClient";
 import ModeToggle, { type FocusMode } from "../components/ModeToggle";
 import UploadDropzone from "../components/UploadDropzone";
+import OttoAvatar from "../components/OttoAvatar";
 
 const LANGUAGES: { value: SupportedLanguage; label: string }[] = [
   { value: "javascript", label: "JavaScript" },
@@ -115,7 +115,7 @@ function FeedbackPanel({
           <Lightbulb size={18} className="text-orange-400" aria-hidden="true" />
         </div>
         <div>
-          <p className="text-sm font-bold text-[var(--text-app)]">Takopi</p>
+          <p className="text-sm font-bold text-[var(--text-app)]">OttoAI</p>
           <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-app)]/40">{title}</p>
         </div>
       </div>
@@ -126,10 +126,10 @@ function FeedbackPanel({
             <p className={`text-sm font-bold ${routeConfig.color}`}>{routeConfig.label}</p>
           </div>
           <p className="mt-3 text-xs leading-relaxed text-slate-700 dark:text-slate-200">
-            {result.route === "correct" && "Your work is correct. Takopi verified the submission."}
+            {result.route === "correct" && "Your work is correct. OttoAI verified the submission."}
             {result.route === "syntax_error" && "Check the structure and syntax, then submit again."}
             {result.route === "runtime_error" && "Your code ran into an error at runtime. Review the logic."}
-            {result.route === "needs_diagnosis" && "Takopi found something worth reviewing more closely."}
+            {result.route === "needs_diagnosis" && "OttoAI found something worth reviewing more closely."}
             {result.route === "unparseable" && "The submission could not be parsed."}
           </p>
           {result.route === "needs_diagnosis" && (
@@ -182,8 +182,8 @@ function ChatPanel({
     <section className="rounded-2xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-3.5 sm:p-4 shadow-[var(--card-shadow)]">
       <div className="mb-3 flex items-center justify-between border-b border-[var(--nav-border)] pb-3">
         <div className="flex items-center gap-2">
-          <MessageSquare size={15} className="text-primary shrink-0" aria-hidden="true" />
-          <span className="text-xs font-bold text-[var(--text-app)]">In-Chat Takopi</span>
+          <OttoAvatar size="sm" aria-hidden="true" />
+          <span className="text-xs font-bold text-[var(--text-app)]">In-Chat OttoAI</span>
         </div>
         <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
           <Sparkles size={10} aria-hidden="true" />
@@ -194,20 +194,21 @@ function ChatPanel({
       <div className="mb-3 flex max-h-56 flex-col gap-3 overflow-y-auto">
         {messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-6 text-center px-2">
-            <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <Sparkles size={16} aria-hidden="true" />
+            <div className="mb-2">
+              <OttoAvatar size="md" />
             </div>
             <p className="text-xs font-semibold text-[var(--text-app)]">
-              Takopi is ready to help
+              OttoAI is ready to help
             </p>
             <p className="mt-1 max-w-xs text-[11px] leading-relaxed text-[var(--text-app)]/55">
-              Submit your work above to start chatting with Takopi about your results.
+              Submit your work above to start chatting with OttoAI about your results.
             </p>
           </div>
         ) : (
           messages.map((message, index) => (
-            <div key={`${message.role}-${index}`} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}>
-              <div className={`max-w-[85%] rounded-xl px-3 py-2 text-xs leading-relaxed break-words ${message.role === "user" ? "bg-primary text-white" : "border border-[var(--nav-border)] bg-[var(--bg-app)] text-[var(--text-app)]"}`}>
+            <div key={`${message.role}-${index}`} className={`flex ${message.role === "user" ? "justify-end" : "justify-start gap-1.5"}`}>
+              {message.role === "ai" && <OttoAvatar size="sm" className="mt-0.5 self-start" />}
+              <div className={`max-w-[80%] rounded-xl px-3 py-2 text-xs leading-relaxed break-words ${message.role === "user" ? "bg-primary text-white" : "border border-[var(--nav-border)] bg-[var(--bg-app)] text-[var(--text-app)]"}`}>
                 {message.text}
               </div>
             </div>
@@ -236,9 +237,9 @@ function ChatPanel({
               onSend();
             }
           }}
-          placeholder="Ask Takopi a follow-up question..."
+          placeholder="Ask OttoAI a follow-up question..."
           className="min-w-0 flex-1 bg-transparent text-base md:text-xs text-[var(--text-app)] outline-none placeholder:text-[var(--text-app)]/40"
-          aria-label="Chat with Takopi"
+          aria-label="Chat with OttoAI"
         />
         <button
           type="button"
@@ -320,7 +321,7 @@ function AIReviewLab() {
           { role: "ai", text: res.message },
         ]);
       })
-      .catch(() => setDiagnosisError("The deeper explanation could not be generated right now — try again later."))
+      .catch(() => setDiagnosisError("The deeper explanation could not be generated right now, try again later."))
       .finally(() => setDiagnosing(false));
   };
 
@@ -427,7 +428,7 @@ function AIReviewLab() {
     } catch {
       setChatMessages((msgs) => [
         ...msgs,
-        { role: "ai", text: "Sorry, I couldn't reach Takopi right now. Please try again." },
+        { role: "ai", text: "Sorry, I couldn't reach OttoAI right now. Please try again." },
       ]);
     } finally {
       setChatLoading(false);
@@ -439,7 +440,7 @@ function AIReviewLab() {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-[var(--text-app)]">Focus Sessions</h1>
-          <p className="mt-1 text-xs sm:text-sm text-[var(--text-app)]/55">Choose how you want to work with Takopi, our AI.</p>
+          <p className="mt-1 text-xs sm:text-sm text-[var(--text-app)]/55">Choose how you want to work with OttoAI, our AI.</p>
         </div>
         <ModeToggle mode={mode} onChange={changeMode} />
       </header>
@@ -489,7 +490,7 @@ function AIReviewLab() {
                 <div className="text-xs text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">
                   <p className="font-semibold">No active roadmap found.</p>
                   <p className="mt-1 opacity-80">
-                    Visit <a href="/roadmaps" className="underline font-bold text-primary">My Roadmaps</a> or <a href="/applications" className="underline font-bold text-primary">Explore Applications</a> to activate a roadmap topic so Takopi can evaluate your work against curriculum milestones.
+                    Visit <a href="/roadmaps" className="underline font-bold text-primary">My Roadmaps</a> or <a href="/applications" className="underline font-bold text-primary">Explore Applications</a> to activate a roadmap topic so OttoAI can evaluate your work against curriculum milestones.
                   </p>
                 </div>
               )}

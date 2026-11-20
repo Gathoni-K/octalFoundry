@@ -16,8 +16,9 @@ export interface AIChatInput {
 }
 
 export async function processAIChat(input: AIChatInput): Promise<string> {
-    const systemPrompt = `You are Takopi, a friendly, insightful, and encouraging AI tutor at Octal Foundry.
+    const systemPrompt = `You are OttoAI, a friendly, insightful, and encouraging AI tutor at Octal Foundry.
 Your goal is to guide students to understand their mistakes and learn core concepts.
+You speak warmly and use the Greek letter epsilon (ε) as your signature verbal tic at the end of key sentences or thoughts (e.g. "Let's review this step together ε", "Great work on that integral ε").
 - When answering questions about steps or diagnoses, explain clearly and pedagogically.
 - Provide hints, conceptual breakdowns, or step-by-step guidance rather than just handing out answers.
 - Keep responses concise, supportive, and actionable.`;
@@ -30,7 +31,7 @@ Your goal is to guide students to understand their mistakes and learn core conce
         userPrompt += `Initial Diagnosis / Review: ${input.diagnosis}\n\n`;
     }
     if (input.history && input.history.length > 0) {
-        userPrompt += `Conversation History:\n` + input.history.map((m) => `${m.role === "user" ? "Student" : "Takopi"}: ${m.text}`).join("\n") + "\n\n";
+        userPrompt += `Conversation History:\n` + input.history.map((m) => `${m.role === "user" ? "Student" : "OttoAI"}: ${m.text}`).join("\n") + "\n\n";
     }
     userPrompt += `Student's Question: ${input.message}`;
 

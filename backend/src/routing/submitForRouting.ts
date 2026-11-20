@@ -213,7 +213,7 @@ export async function submitForRouting(input: SubmitInput): Promise<SubmitResult
 
         // If the vision OCR successfully extracted mathematical steps from the student's handwritten work,
         // but verifyMathAnswer couldn't reduce the final line to match the placeholder expected answer,
-        // it is not an unparseable system failure — it needs AI diagnosis so Takopi can review the work.
+        // it is not an unparseable system failure, it needs AI diagnosis so OttoAI can review the work.
         if (route === "unparseable" && steps.length > 0) {
             route = "needs_diagnosis";
         }

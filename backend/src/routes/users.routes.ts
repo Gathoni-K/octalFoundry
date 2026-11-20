@@ -15,6 +15,7 @@ router.get('/me', authMiddleware, controller.getMe as any);
 router.get('/me/weaknesses', authMiddleware, controller.getMyWeaknesses as any);
 router.get('/me/calendar-mode', authMiddleware, controller.getMyCalendarMode as any);
 router.patch('/me/calendar-mode', authMiddleware, controller.updateMyCalendarMode as any);
+router.patch('/me/onboarded', authMiddleware, controller.markOnboarded as any);
 
 router.get('/:id', authMiddleware, requireOwnerOrRole('admin'), controller.getUserById);
 router.patch('/:id', authMiddleware, requireOwnerOrRole('admin'), validate(updateUserSchema), controller.updateUser);

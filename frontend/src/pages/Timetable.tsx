@@ -366,7 +366,7 @@ const Timetable = () => {
                 <Calendar size={20} className="text-primary" />
                 Today's Schedule
                 {todayDay && (
-                  <span className="text-xs font-normal text-[var(--text-app)]/40 capitalize ml-1">— {todayDay}</span>
+                  <span className="text-xs font-normal text-[var(--text-app)]/40 capitalize ml-1">, {todayDay}</span>
                 )}
               </h2>
               <div className="flex items-center gap-1 text-[var(--text-app)]/40">

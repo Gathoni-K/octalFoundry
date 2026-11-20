@@ -5,10 +5,15 @@ export interface UserProfile {
     email: string;
     displayName: string;
     role: string;
+    hasOnboarded: boolean;
     createdAt?: string;
     updatedAt?: string;
 }
 
 export async function getMyProfile(): Promise<UserProfile> {
     return apiClient.get<UserProfile>('/api/users/me');
+}
+
+export async function markOnboarded(): Promise<{ hasOnboarded: boolean }> {
+    return apiClient.patch<{ hasOnboarded: boolean }>('/api/users/me/onboarded', {});
 }

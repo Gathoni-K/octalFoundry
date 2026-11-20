@@ -1,4 +1,4 @@
-import { pgTable, pgRole, pgPolicy, pgEnum, uuid, varchar, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, pgRole, pgPolicy, pgEnum, uuid, varchar, timestamp, boolean } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
 export const authenticatedRole = pgRole("authenticated").existing();
@@ -13,6 +13,7 @@ export const users = pgTable("users", {
     email: varchar({ length: 255 }).notNull().unique(),
     role: roleEnum("role").notNull().default("student"),
     calendarMode: calendarEnum("calendar").notNull().default("school"),
+    hasOnboarded: boolean("has_onboarded").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
 }, (t) => [

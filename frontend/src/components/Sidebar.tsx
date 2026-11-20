@@ -31,7 +31,7 @@ const Sidebar = () => {
           <LayoutDashboard size={18} />
           Dashboard
         </NavLink>
-        <NavLink to="/timetable" className={navLinkClass}>
+        <NavLink to="/timetable" className={navLinkClass} data-tour="timetable">
           <Calendar size={18} />
           Timetable
         </NavLink>
@@ -39,7 +39,7 @@ const Sidebar = () => {
           <Folder size={18} />
           Resources
         </NavLink>
-        <NavLink to="/focus" className={navLinkClass}>
+        <NavLink to="/focus" className={navLinkClass} data-tour="focus-sessions">
           <Target size={18} />
           Focus Sessions
         </NavLink>
@@ -59,7 +59,9 @@ const Sidebar = () => {
         )}
       </nav>
 
-      <button className="mt-10 p-3 bg-tertiary text-white rounded-xl font-bold transition-all hover:translate-y-[-2px] hover:shadow-lg hover:shadow-tertiary/20 active:scale-95">
+      <button 
+      type="button"
+      className="mt-10 p-3 bg-tertiary text-white rounded-xl font-bold transition-all hover:translate-y-[-2px] hover:shadow-lg hover:shadow-tertiary/20 active:scale-95">
         Start Focus Session
       </button>
 
@@ -68,7 +70,7 @@ const Sidebar = () => {
           <Settings size={16} />
           <span>Settings</span>
         </div>
-        <div className="flex items-center gap-3 opacity-80">
+        <div className="flex items-center gap-3 opacity-80" data-tour="mode-toggle">
           <StatusBadge />
         </div>
       </div>
