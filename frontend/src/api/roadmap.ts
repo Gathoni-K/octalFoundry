@@ -32,9 +32,19 @@ export interface PaceCheckpoint {
     setAt: string;
 }
 
-export async function getActiveRoadmap(type?: "academic" | "industry"): Promise<Roadmap | null> {
-    const url = type ? `/api/roadmap/roadmaps/active?type=${type}` : "/api/roadmap/roadmaps/active";
-    return apiClient.get<Roadmap | null>(url);
+export interface RoadmapWithMilestones extends Roadmap {
+    milestones?: Milestone[];
+}
+
+export async function getActiveRoadmap(
+    type?: "academic" | "industry",
+    includeMilestones?: boolean
+): Promise<RoadmapWithMilestones | null> {
+    const params = new URLSearchParams();
+    if (type) params.append("type", type);
+    if (includeMilestones) params.append("includeMilestones", "true");
+    const query = params.toString() ? `?${params.toString()}` : "";
+    return apiClient.get<RoadmapWithMilestones | null>(`/api/roadmap/roadmaps/active${query}`);
 }
 
 export async function getMilestones(roadmapId: string): Promise<Milestone[]> {

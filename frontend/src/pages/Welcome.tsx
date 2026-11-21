@@ -1,4 +1,4 @@
-import { Link, Navigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   GraduationCap,
   ArrowRight,
@@ -17,12 +17,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { ThemeToggle } from '../components/ThemeToggle';
 
 export default function Welcome() {
-  const { session, loading } = useAuth();
-
-  // Redirect authenticated scholars directly to the dashboard
-  if (!loading && session) {
-    return <Navigate to="/dashboard" replace />;
-  }
+  const { session } = useAuth();
+  const isLoggedIn = Boolean(session);
 
   return (
     <div className="min-h-screen bg-[var(--bg-app)] text-[var(--text-app)] flex flex-col selection:bg-primary/20 selection:text-primary">
@@ -41,20 +37,32 @@ export default function Welcome() {
           <div className="flex items-center gap-3 sm:gap-4">
             <ThemeToggle />
 
-            <Link
-              to="/login"
-              className="text-sm font-semibold text-[var(--text-app)]/80 hover:text-primary px-3 py-2 transition-colors min-h-[44px] flex items-center"
-            >
-              Log In
-            </Link>
+            {isLoggedIn ? (
+              <Link
+                to="/dashboard"
+                className="bg-primary hover:bg-primary/90 text-white text-sm font-bold px-4 sm:px-5 py-2.5 rounded-xl shadow-md shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98] min-h-[44px] flex items-center gap-2"
+              >
+                <span>Go to Dashboard</span>
+                <ArrowRight size={16} />
+              </Link>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="text-sm font-semibold text-[var(--text-app)]/80 hover:text-primary px-3 py-2 transition-colors min-h-[44px] flex items-center"
+                >
+                  Log In
+                </Link>
 
-            <Link
-              to="/signup"
-              className="bg-primary hover:bg-primary/90 text-white text-sm font-bold px-4 sm:px-5 py-2.5 rounded-xl shadow-md shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98] min-h-[44px] flex items-center gap-2"
-            >
-              <span>Sign Up</span>
-              <ArrowRight size={16} />
-            </Link>
+                <Link
+                  to="/signup"
+                  className="bg-primary hover:bg-primary/90 text-white text-sm font-bold px-4 sm:px-5 py-2.5 rounded-xl shadow-md shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98] min-h-[44px] flex items-center gap-2"
+                >
+                  <span>Sign Up</span>
+                  <ArrowRight size={16} />
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -75,19 +83,31 @@ export default function Welcome() {
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link
-              to="/signup"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-primary hover:bg-primary/90 text-white text-base sm:text-lg font-bold px-8 py-4 rounded-2xl shadow-xl shadow-primary/25 transition-all hover:-translate-y-0.5 active:translate-y-0 min-h-[52px]"
-            >
-              <span>Sign Up to Get Started</span>
-              <ArrowRight size={20} />
-            </Link>
-            <Link
-              to="/login"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 text-[var(--text-app)]/80 hover:text-[var(--text-app)] bg-[var(--text-app)]/5 hover:bg-[var(--text-app)]/10 text-base font-semibold px-6 py-4 rounded-2xl border border-[var(--nav-border)] transition-all min-h-[52px]"
-            >
-              Already have an account? Log in
-            </Link>
+            {isLoggedIn ? (
+              <Link
+                to="/dashboard"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-primary hover:bg-primary/90 text-white text-base sm:text-lg font-bold px-8 py-4 rounded-2xl shadow-xl shadow-primary/25 transition-all hover:-translate-y-0.5 active:translate-y-0 min-h-[52px]"
+              >
+                <span>Go to Dashboard</span>
+                <ArrowRight size={20} />
+              </Link>
+            ) : (
+              <>
+                <Link
+                  to="/signup"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-primary hover:bg-primary/90 text-white text-base sm:text-lg font-bold px-8 py-4 rounded-2xl shadow-xl shadow-primary/25 transition-all hover:-translate-y-0.5 active:translate-y-0 min-h-[52px]"
+                >
+                  <span>Sign Up</span>
+                  <ArrowRight size={20} />
+                </Link>
+                <Link
+                  to="/login"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 text-[var(--text-app)]/80 hover:text-[var(--text-app)] bg-[var(--text-app)]/5 hover:bg-[var(--text-app)]/10 text-base font-semibold px-6 py-4 rounded-2xl border border-[var(--nav-border)] transition-all min-h-[52px]"
+                >
+                  Already have an account? Log in
+                </Link>
+              </>
+            )}
           </div>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-6 text-xs sm:text-sm text-[var(--text-app)]/50 font-medium">
@@ -392,13 +412,23 @@ export default function Welcome() {
             Join other students who use Octal Foundry to master math and code on their own time.
           </p>
 
-          <Link
-            to="/signup"
-            className="inline-flex items-center justify-center gap-3 bg-primary hover:bg-primary/90 text-white text-base sm:text-lg font-bold px-8 py-4 rounded-2xl shadow-xl shadow-primary/25 transition-all hover:scale-[1.02] active:scale-[0.98] min-h-[52px]"
-          >
-            <span>Sign Up Today</span>
-            <ArrowRight size={20} />
-          </Link>
+          {isLoggedIn ? (
+            <Link
+              to="/dashboard"
+              className="inline-flex items-center justify-center gap-3 bg-primary hover:bg-primary/90 text-white text-base sm:text-lg font-bold px-8 py-4 rounded-2xl shadow-xl shadow-primary/25 transition-all hover:scale-[1.02] active:scale-[0.98] min-h-[52px]"
+            >
+              <span>Go to Dashboard</span>
+              <ArrowRight size={20} />
+            </Link>
+          ) : (
+            <Link
+              to="/signup"
+              className="inline-flex items-center justify-center gap-3 bg-primary hover:bg-primary/90 text-white text-base sm:text-lg font-bold px-8 py-4 rounded-2xl shadow-xl shadow-primary/25 transition-all hover:scale-[1.02] active:scale-[0.98] min-h-[52px]"
+            >
+              <span>Sign Up</span>
+              <ArrowRight size={20} />
+            </Link>
+          )}
         </div>
       </section>
 
@@ -411,12 +441,20 @@ export default function Welcome() {
           </div>
 
           <div className="flex items-center gap-6">
-            <Link to="/login" className="hover:text-primary transition-colors">
-              Log In
-            </Link>
-            <Link to="/signup" className="hover:text-primary transition-colors">
-              Sign Up
-            </Link>
+            {isLoggedIn ? (
+              <Link to="/dashboard" className="hover:text-primary transition-colors">
+                Dashboard
+              </Link>
+            ) : (
+              <>
+                <Link to="/login" className="hover:text-primary transition-colors">
+                  Log In
+                </Link>
+                <Link to="/signup" className="hover:text-primary transition-colors">
+                  Sign Up
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </footer>

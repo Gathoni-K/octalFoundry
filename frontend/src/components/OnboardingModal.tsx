@@ -123,6 +123,12 @@ export default function OnboardingModal({ onDismiss }: OnboardingModalProps) {
     setFinishing(true);
     try {
       await markOnboarded();
+      const cached = sessionStorage.getItem('octal_user_profile_cache');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        parsed.hasOnboarded = true;
+        sessionStorage.setItem('octal_user_profile_cache', JSON.stringify(parsed));
+      }
     } catch {
       // non-critical error, dismiss anyway
     }
@@ -132,8 +138,14 @@ export default function OnboardingModal({ onDismiss }: OnboardingModalProps) {
   const handleSkip = async () => {
     try {
       await markOnboarded();
+      const cached = sessionStorage.getItem('octal_user_profile_cache');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        parsed.hasOnboarded = true;
+        sessionStorage.setItem('octal_user_profile_cache', JSON.stringify(parsed));
+      }
     } catch {
-      // ignore
+      // non-critical error, dismiss anyway
     }
     onDismiss();
   };
@@ -340,6 +352,20 @@ export default function OnboardingModal({ onDismiss }: OnboardingModalProps) {
               {!isTyping && <ArrowRight size={13} />}
             </button>
           )}
+        </div>
+
+        {/* Skip conversational prompt */}
+        <div className="mt-4 pt-3 border-t border-[var(--nav-border)]/50 text-center">
+          <p className="text-xs text-[var(--text-app)]/60">
+            Should I show you around or{' '}
+            <button
+              type="button"
+              onClick={handleSkip}
+              className="text-primary font-semibold hover:underline cursor-pointer"
+            >
+              you'll find your way?
+            </button>
+          </p>
         </div>
       </div>
     </section>

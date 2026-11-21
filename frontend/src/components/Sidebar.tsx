@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import StatusBadge from "./StatusBadge";
 import { useModeStore } from "./useModeStore";
+import InstallPWAButton from "./InstallPWAButton";
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   `flex items-center gap-3 px-4 py-3 rounded-xl transition-all font-medium ${
@@ -66,6 +67,7 @@ const Sidebar = () => {
       </button>
 
       <div className="mt-auto pt-6 flex flex-col gap-4 text-sm">
+        <InstallPWAButton />
         <div className="flex items-center gap-3 cursor-pointer opacity-60 hover:opacity-100 transition-opacity">
           <Settings size={16} />
           <span>Settings</span>

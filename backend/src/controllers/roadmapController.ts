@@ -77,6 +77,17 @@ export async function getActiveRoadmapHandler(
 
         // Return the roadmap matching the requested type, defaulting to the active academic roadmap
         const matched = activeRoadmaps.find((r) => r.type === (requestedType || "academic")) ?? activeRoadmaps[0];
+
+        if (req.query.includeMilestones === "true" && matched) {
+            const milestoneRows = await db
+                .select()
+                .from(milestones)
+                .where(eq(milestones.roadmapId, matched.id))
+                .orderBy(asc(milestones.order));
+            res.status(200).json({ ...matched, milestones: milestoneRows });
+            return;
+        }
+
         res.status(200).json(matched);
     } catch (err) {
         next(err);

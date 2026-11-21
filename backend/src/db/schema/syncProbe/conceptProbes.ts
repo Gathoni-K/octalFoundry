@@ -1,4 +1,4 @@
-import { pgTable, pgEnum, pgPolicy, text, uuid, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, pgEnum, pgPolicy, text, uuid, timestamp, index } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { users, authenticatedRole } from "../users.js";
 import { milestones } from "../roadmap/milestones.js";
@@ -17,6 +17,9 @@ export const conceptProbes = pgTable("concept_probes", {
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     answeredAt: timestamp("answered_at", { withTimezone: true }),
 }, (t) => [
+    index("idx_concept_probes_user_id").on(t.userId),
+    index("idx_concept_probes_milestone_id").on(t.milestoneId),
+    index("idx_concept_probes_user_created").on(t.userId, t.createdAt),
     pgPolicy("users can view their own probes", {
         for: "select",
         to: authenticatedRole,
