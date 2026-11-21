@@ -22,6 +22,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabaseClient';
 import { useModeStore } from './useModeStore';
 import { useModuleStore } from '../store/StoreGlobleState';
+import InstallPWAButton from './InstallPWAButton';
 
 const Navbar: React.FC = () => {
   const { userProfile } = useAuth();
@@ -284,7 +285,8 @@ const Navbar: React.FC = () => {
               <span>Analytics</span>
             </NavLink>
 
-            <div className="pt-2 mt-2 border-t border-[var(--nav-border)]">
+            <div className="pt-2 mt-2 border-t border-[var(--nav-border)] space-y-2">
+              <InstallPWAButton />
               <button
                 type="button"
                 disabled={signingOut}

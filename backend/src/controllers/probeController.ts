@@ -5,6 +5,10 @@ import { submitProbeResponse } from "../features/ai/syncProbe/submitProbeRespons
 import { getConceptMastery } from "../features/ai/syncProbe/getConceptMastery.js";
 import { AuthenticatedRequest } from "../middleware/authMiddleware.js";
 import { ValidationError } from "../middleware/errorHandler.js";
+import { db } from "../db/client.js";
+import { conceptProbes } from "../db/schema/syncProbe/conceptProbes.js";
+import { milestones } from "../db/schema/roadmap/milestones.js";
+import { eq, and, gte } from "drizzle-orm";
 
 const submitProbeResponseSchema = z.object({
     probeId: z.string().uuid(),
@@ -18,8 +22,52 @@ export async function getTodaysProbeHandler(
 ): Promise<void> {
     const userId = req.user!.id;
     try {
-        const probes = await generateAndStoreProbe(userId);
-        res.status(200).json(probes);
+        const startOfDay = new Date();
+        startOfDay.setHours(0, 0, 0, 0);
+
+        // Fast path: check if probe was already generated today
+        const existingProbes = await db
+            .select({
+                id: conceptProbes.id,
+                userId: conceptProbes.userId,
+                milestoneId: conceptProbes.milestoneId,
+                question: conceptProbes.question,
+                response: conceptProbes.response,
+                assessment: conceptProbes.assessment,
+                remark: conceptProbes.remark,
+                misconception: conceptProbes.misconception,
+                createdAt: conceptProbes.createdAt,
+                answeredAt: conceptProbes.answeredAt,
+                milestoneTitle: milestones.title,
+            })
+            .from(conceptProbes)
+            .innerJoin(milestones, eq(conceptProbes.milestoneId, milestones.id))
+            .where(
+                and(
+                    eq(conceptProbes.userId, userId),
+                    gte(conceptProbes.createdAt, startOfDay)
+                )
+            );
+
+        if (existingProbes.length > 0) {
+            res.status(200).json(existingProbes);
+            return;
+        }
+
+        // If explicitly requested to wait (e.g. background polling or test)
+        if (req.query.wait === "true" || req.body?.wait === true) {
+            const probes = await generateAndStoreProbe(userId);
+            res.status(200).json(probes);
+            return;
+        }
+
+        // Defer AI Generation: kick off in background without blocking dashboard load
+        void generateAndStoreProbe(userId).catch((err) => {
+            console.error("Deferred probe generation failed:", err);
+        });
+
+        // Return pending status immediately to unblock the dashboard network waterfall
+        res.status(200).json({ status: "pending", message: "Generating your daily probe...", probes: [] });
     } catch (err) {
         next(err);
     }

@@ -56,7 +56,24 @@ export function createApp(): Express {
     }));
     app.use(express.json());
 
+    // Cold start monitoring: measure time on first request if it takes >3000ms
+    let isFirstRequest = true;
+    app.use((req, res, next) => {
+        if (isFirstRequest) {
+            isFirstRequest = false;
+            const startTime = Date.now();
+            res.on("finish", () => {
+                const elapsed = Date.now() - startTime;
+                if (elapsed > 3000) {
+                    console.log(`[Cold Start Alert] First request ${req.method} ${req.originalUrl || req.url} took ${elapsed}ms to respond.`);
+                }
+            });
+        }
+        next();
+    });
+
     app.use("/health", healthRouter);
+    app.use("/api/health", healthRouter);
 
     app.use((req, res, next) =>
       req.method === 'OPTIONS' ? next() : authMiddleware(req, res, next)

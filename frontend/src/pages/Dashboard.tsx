@@ -1,19 +1,20 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ModuleCard from '../components/ModuleCard';
 import WeekendSprintCard from '../components/WeekendSprintCard';
 import ConceptMasteryWidget from '../components/ConceptMasteryWidget';
 import MidWeekSyncWidget from '../components/MidWeekSyncWidget';
-import { BookOpen, Plus, Home, Rocket } from 'lucide-react';
+import { BookOpen, Plus, Home, Rocket, Loader2 } from 'lucide-react';
 import { useModeStore } from '../components/useModeStore';
 import { getTodaysSyncContent } from '../api/syncContent';
 import { getTodaysProbes, getConceptMastery } from '../api/probes';
-import type { Probe, ConceptMastery } from '../api/probes'
+import type { Probe, ConceptMastery } from '../api/probes';
 import { DailyProbeWidget } from '../components/DailyProbeWidget';
-import { getActiveRoadmap, getMilestones } from '../api/roadmap';
+import { getActiveRoadmap } from '../api/roadmap';
 import { getStudentWeaknesses, type StudentWeaknessItem } from '../api/diagnosis';
 import WeaknessProfileWidget from '../components/WeaknessProfileWidget';
 import OnboardingModal from '../components/OnboardingModal';
+import DashboardSkeleton from '../components/DashboardSkeleton';
 
 import { useAuth } from '../contexts/AuthContext';
 
@@ -24,6 +25,32 @@ interface SyncWidgetItem {
   done: boolean;
 }
 
+const CACHE_KEYS = {
+  modules: 'octal_cache_active_modules',
+  sync: 'octal_cache_sync_items',
+  syncWindow: 'octal_cache_sync_window',
+  concepts: 'octal_cache_concepts',
+  weaknesses: 'octal_cache_weaknesses',
+  probes: 'octal_cache_probes',
+};
+
+function getStorage<T>(key: string, fallback: T): T {
+  try {
+    const raw = sessionStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function setStorage<T>(key: string, value: T): void {
+  try {
+    sessionStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // ignore quota errors
+  }
+}
+
 const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   const mode = useModeStore((state) => state.mode);
@@ -31,95 +58,171 @@ const Dashboard: React.FC = () => {
   const { userProfile } = useAuth();
   
   const displayName = userProfile?.displayName || userProfile?.email?.split('@')[0] || 'Student';
-  // Derived: show the onboarding modal for first-time users only. No setState needed —
-  // when markOnboarded() is called, the modal sets showDismissed=true to close itself.
   const [onboardingDismissed, setOnboardingDismissed] = useState(false);
   const showOnboarding = !onboardingDismissed && userProfile?.hasOnboarded === false;
-  const [syncItems, setSyncItems] = useState<SyncWidgetItem[]>([]);
-  const [syncWindow, setSyncWindow] = useState<'midweek' | 'weekend' | null>(null);
-  const [syncLoading, setSyncLoading] = useState(true);
-  const [probes, setProbes] = useState<Probe[]>([]);
-  const [probesLoading, setProbesLoading] = useState(true);
-  const [concepts, setConcepts] = useState<ConceptMastery[]>([]);
-  const [conceptsLoading, setConceptsLoading] = useState(true);
-  const [activeModules, setActiveModules] = useState<{id: string, lessonName: string, progress: number, locked: boolean}[]>([]);
-  const [modulesLoading, setModulesLoading] = useState(true);
-  const [weaknesses, setWeaknesses] = useState<StudentWeaknessItem[]>([]);
-  const [weaknessesLoading, setWeaknessesLoading] = useState(true);
 
-  useEffect(() => {
-    if (!userProfile) return;
+  // Initialize with cached sessionStorage data for instantaneous 0ms visual hydration
+  const [syncItems, setSyncItems] = useState<SyncWidgetItem[]>(() =>
+    getStorage<SyncWidgetItem[]>(CACHE_KEYS.sync, [])
+  );
+  const [syncWindow, setSyncWindow] = useState<'midweek' | 'weekend' | null>(() =>
+    getStorage<'midweek' | 'weekend' | null>(CACHE_KEYS.syncWindow, null)
+  );
+  const [syncLoading, setSyncLoading] = useState(() => !sessionStorage.getItem(CACHE_KEYS.sync));
+
+  const [probes, setProbes] = useState<Probe[]>(() =>
+    getStorage<Probe[]>(CACHE_KEYS.probes, [])
+  );
+  const [probesLoading, setProbesLoading] = useState(() => !sessionStorage.getItem(CACHE_KEYS.probes));
+  const [probeGenerating, setProbeGenerating] = useState(false);
+
+  const [concepts, setConcepts] = useState<ConceptMastery[]>(() =>
+    getStorage<ConceptMastery[]>(CACHE_KEYS.concepts, [])
+  );
+  const [conceptsLoading, setConceptsLoading] = useState(() => !sessionStorage.getItem(CACHE_KEYS.concepts));
+
+  const [activeModules, setActiveModules] = useState<{ id: string; lessonName: string; progress: number; locked: boolean }[]>(() =>
+    getStorage(CACHE_KEYS.modules, [])
+  );
+  const [modulesLoading, setModulesLoading] = useState(() => !sessionStorage.getItem(CACHE_KEYS.modules));
+
+  const [weaknesses, setWeaknesses] = useState<StudentWeaknessItem[]>(() =>
+    getStorage<StudentWeaknessItem[]>(CACHE_KEYS.weaknesses, [])
+  );
+  const [weaknessesLoading, setWeaknessesLoading] = useState(() => !sessionStorage.getItem(CACHE_KEYS.weaknesses));
+
+  const pollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const loadDashboardData = useCallback(async () => {
     initMode();
 
-    getActiveRoadmap("academic")
-      .then(async (roadmap) => {
-        if (!roadmap) {
-          setActiveModules([]);
-          return;
-        }
-        const milestones = await getMilestones(roadmap.id);
+    // PARALLEL EXECUTION: Fire all 5 independent dashboard network calls simultaneously
+    const [roadmapRes, syncRes, probesRes, conceptsRes, weaknessesRes] = await Promise.allSettled([
+      // 1. Fetch active roadmap with milestones joined in 1 single roundtrip
+      getActiveRoadmap("academic", true),
+      // 2. Fetch today's sync sprint content
+      getTodaysSyncContent(),
+      // 3. Fetch daily probe (or deferred background status)
+      getTodaysProbes(),
+      // 4. Fetch concept mastery breakdown
+      getConceptMastery(),
+      // 5. Fetch student weaknesses profile
+      getStudentWeaknesses(),
+    ]);
+
+    // Handle Active Roadmap & Modules (0 network waterfall — milestones included!)
+    if (roadmapRes.status === "fulfilled") {
+      const roadmap = roadmapRes.value;
+      if (roadmap) {
+        const milestones = roadmap.milestones ?? [];
         const total = milestones.length;
-        const completed = milestones.filter(m => m.progress === 'completed').length;
-        const inProgress = milestones.filter(m => m.progress === 'inProgress').length;
-        let progress = 0;
-        if (total > 0) {
-          progress = Math.round(((completed + (inProgress * 0.5)) / total) * 100);
-        }
-        setActiveModules([{
+        const completed = milestones.filter((m) => m.progress === 'completed').length;
+        const inProgress = milestones.filter((m) => m.progress === 'inProgress').length;
+        const progress = total > 0 ? Math.round(((completed + inProgress * 0.5) / total) * 100) : 0;
+        const modules = [{
           id: roadmap.id,
           lessonName: roadmap.topic || 'Your Roadmap',
           progress,
-          locked: false
-        }]);
-      })
-      .catch((error) => {
-        console.error("getActiveRoadmap failed:", error);
+          locked: false,
+        }];
+        setActiveModules(modules);
+        setStorage(CACHE_KEYS.modules, modules);
+      } else {
         setActiveModules([]);
-      })
-      .finally(() => setModulesLoading(false));
+        setStorage(CACHE_KEYS.modules, []);
+      }
+    } else {
+      console.error("getActiveRoadmap failed:", roadmapRes.reason);
+    }
+    setModulesLoading(false);
 
-    getTodaysSyncContent()
-      .then((items) => {
-        if (items.length > 0) setSyncWindow(items[0].window);
-        setSyncItems(
-          items.map((item, idx) => ({
-            id: idx + 1,
-            label: item.milestone.title,
-            duration: '5m',
-            done: false,
-          }))
-        );
-      })
-      .catch((error) => {
-        console.error("getTodaysSyncContent failed:", error);
-        setSyncItems([]);
-      })
-      .finally(() => setSyncLoading(false));
+    // Handle Sync Items
+    if (syncRes.status === "fulfilled") {
+      const items = syncRes.value;
+      if (items.length > 0) {
+        setSyncWindow(items[0].window);
+        setStorage(CACHE_KEYS.syncWindow, items[0].window);
+      }
+      const mapped = items.map((item, idx) => ({
+        id: idx + 1,
+        label: item.milestone.title,
+        duration: '5m',
+        done: false,
+      }));
+      setSyncItems(mapped);
+      setStorage(CACHE_KEYS.sync, mapped);
+    } else {
+      console.error("getTodaysSyncContent failed:", syncRes.reason);
+    }
+    setSyncLoading(false);
 
-    getTodaysProbes()
-      .then(setProbes)
-      .catch((error) => {
-        console.error("getTodaysProbes failed:", error);
-        setProbes([]);
-      })
-      .finally(() => setProbesLoading(false));
+    // Handle Daily Probes (with Deferred AI Generation handling)
+    if (probesRes.status === "fulfilled") {
+      const result = probesRes.value;
+      if (Array.isArray(result)) {
+        setProbes(result);
+        setStorage(CACHE_KEYS.probes, result);
+        setProbeGenerating(false);
+      } else if (result && typeof result === "object" && result.status === "pending") {
+        // AI is generating probe in background — show spinner just for probe widget without blocking dashboard
+        setProbeGenerating(true);
+        // Poll once after 3.5s to pick up newly inserted probe
+        pollTimeoutRef.current = setTimeout(async () => {
+          try {
+            const fresh = await getTodaysProbes();
+            if (Array.isArray(fresh) && fresh.length > 0) {
+              setProbes(fresh);
+              setStorage(CACHE_KEYS.probes, fresh);
+            }
+          } catch {
+            // ignore poll failure
+          } finally {
+            setProbeGenerating(false);
+          }
+        }, 3500);
+      }
+    } else {
+      console.error("getTodaysProbes failed:", probesRes.reason);
+    }
+    setProbesLoading(false);
 
-    getConceptMastery()
-      .then(setConcepts)
-      .catch((error) => {
-        console.error("getConceptMastery failed:", error);
-        setConcepts([]);
-      })
-      .finally(() => setConceptsLoading(false));
+    // Handle Concept Mastery
+    if (conceptsRes.status === "fulfilled") {
+      setConcepts(conceptsRes.value);
+      setStorage(CACHE_KEYS.concepts, conceptsRes.value);
+    } else {
+      console.error("getConceptMastery failed:", conceptsRes.reason);
+    }
+    setConceptsLoading(false);
 
-    getStudentWeaknesses()
-      .then((res) => setWeaknesses(res.weaknesses))
-      .catch((error) => {
-        console.error("getStudentWeaknesses failed:", error);
-        setWeaknesses([]);
-      })
-      .finally(() => setWeaknessesLoading(false));
-  }, [userProfile, initMode]);
+    // Handle Student Weaknesses
+    if (weaknessesRes.status === "fulfilled") {
+      setWeaknesses(weaknessesRes.value.weaknesses);
+      setStorage(CACHE_KEYS.weaknesses, weaknessesRes.value.weaknesses);
+    } else {
+      console.error("getStudentWeaknesses failed:", weaknessesRes.reason);
+    }
+    setWeaknessesLoading(false);
+  }, [initMode]);
+
+  useEffect(() => {
+    if (!userProfile) return;
+    void loadDashboardData();
+
+    return () => {
+      if (pollTimeoutRef.current) {
+        clearTimeout(pollTimeoutRef.current);
+      }
+    };
+  }, [userProfile, loadDashboardData]);
+
+  // If initial load with zero cache, show full Dashboard Skeleton
+  const isInitialFullLoading =
+    modulesLoading && syncLoading && conceptsLoading && weaknessesLoading && probesLoading;
+
+  if (isInitialFullLoading) {
+    return <DashboardSkeleton />;
+  }
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -179,11 +282,21 @@ const Dashboard: React.FC = () => {
                 No active concepts to diagnose right now. Great job!
               </div>
             )}
-            <div className={probes.length > 0 ? "lg:col-span-2" : "lg:col-span-3"}>
+            <div className={(probesLoading || probeGenerating || probes.length > 0) ? "lg:col-span-2" : "lg:col-span-3"}>
               <WeaknessProfileWidget weaknesses={weaknesses} loading={weaknessesLoading} />
             </div>
             {probesLoading ? (
               <div className="lg:col-span-1 bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 animate-pulse h-32" />
+            ) : probeGenerating ? (
+              <div className="lg:col-span-1 bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 shadow-[var(--card-shadow)] flex flex-col items-center justify-center text-center space-y-2.5 min-h-[140px]">
+                <div className="flex items-center gap-2 text-primary font-bold text-xs">
+                  <Loader2 size={15} className="animate-spin text-primary" />
+                  <span>Generating daily probe...</span>
+                </div>
+                <p className="text-[11px] text-[var(--text-app)]/50 max-w-[200px]">
+                  OttoAI is crafting a targeted question based on your active units.
+                </p>
+              </div>
             ) : probes.length > 0 ? (
               <div className="lg:col-span-1 space-y-4">
                 {probes.map(probe => (

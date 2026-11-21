@@ -1,4 +1,4 @@
-import { pgTable, pgEnum, varchar, pgPolicy, timestamp, integer, uuid } from "drizzle-orm/pg-core";
+import { pgTable, pgEnum, varchar, pgPolicy, timestamp, integer, uuid, index } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { authenticatedRole, users } from "../users.js";
 
@@ -15,6 +15,8 @@ export const roadmap = pgTable("roadmap", {
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [
+    index("idx_roadmap_user_id").on(t.userId),
+    index("idx_roadmap_user_status_type").on(t.userId, t.status, t.type),
     pgPolicy("users can view their own roadmaps", {
         for: "select",
         to: authenticatedRole,

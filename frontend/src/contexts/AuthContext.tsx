@@ -10,6 +10,29 @@ interface AuthContextType {
     loading: boolean;
 }
 
+const USER_PROFILE_CACHE_KEY = 'octal_user_profile_cache';
+
+function getCachedUserProfile(): UserProfile | null {
+    try {
+        const item = sessionStorage.getItem(USER_PROFILE_CACHE_KEY);
+        return item ? JSON.parse(item) : null;
+    } catch {
+        return null;
+    }
+}
+
+function setCachedUserProfile(profile: UserProfile | null) {
+    try {
+        if (profile) {
+            sessionStorage.setItem(USER_PROFILE_CACHE_KEY, JSON.stringify(profile));
+        } else {
+            sessionStorage.removeItem(USER_PROFILE_CACHE_KEY);
+        }
+    } catch {
+        // ignore storage errors
+    }
+}
+
 const AuthContext = createContext<AuthContextType>({
     session: null,
     userProfile: null,
@@ -21,8 +44,8 @@ export const useAuth = () => useContext(AuthContext);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const [session, setSession] = useState<Session | null>(null);
-    const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-    const [loading, setLoading] = useState(true);
+    const [userProfile, setUserProfile] = useState<UserProfile | null>(() => getCachedUserProfile());
+    const [loading, setLoading] = useState<boolean>(() => !getCachedUserProfile());
     // Track current user ID via ref so the auth-state listener can guard against
     // silent token refreshes without reading stale state from a closure.
     const currentUserIdRef = useRef<string | null>(null);
@@ -38,10 +61,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 try {
                     const profile = await getMyProfile();
                     setUserProfile(profile);
+                    setCachedUserProfile(profile);
                 } catch (error) {
                     console.error('Failed to fetch user profile:', error);
-                    setUserProfile(null);
+                    if (!getCachedUserProfile()) {
+                        setUserProfile(null);
+                    }
                 }
+            } else {
+                setUserProfile(null);
+                setCachedUserProfile(null);
             }
             setLoading(false);
         });
@@ -56,18 +85,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setSession(newSession);
 
             if (newSession) {
-                setLoading(true);
+                if (!getCachedUserProfile()) {
+                    setLoading(true);
+                }
                 try {
                     const profile = await getMyProfile();
                     setUserProfile(profile);
+                    setCachedUserProfile(profile);
                 } catch (error) {
                     console.error('Failed to fetch user profile:', error);
-                    setUserProfile(null);
+                    if (!getCachedUserProfile()) {
+                        setUserProfile(null);
+                    }
                 } finally {
                     setLoading(false);
                 }
             } else {
                 setUserProfile(null);
+                setCachedUserProfile(null);
                 setLoading(false);
             }
         });
