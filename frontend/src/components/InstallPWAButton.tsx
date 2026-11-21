@@ -55,15 +55,33 @@ export const InstallPWAButton: React.FC<{ className?: string }> = ({ className =
 
   return (
     <>
-      <button
-        type="button"
-        onClick={handleInstallClick}
-        className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold bg-primary/10 text-primary border border-primary/20 hover:bg-primary hover:text-white transition-all cursor-pointer shadow-sm w-full justify-center ${className}`}
-        aria-label="Install OctalFoundry app"
-      >
-        <Download size={14} />
-        <span>Install App</span>
-      </button>
+      <div className="relative group">
+        {/* "New" badge */}
+        <span
+          aria-hidden="true"
+          className="absolute -top-1.5 -right-1.5 z-10 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[8px] font-black text-white shadow-md shadow-primary/50 select-none"
+        >
+          ↓
+        </span>
+
+        <button
+          type="button"
+          onClick={handleInstallClick}
+          className={`relative flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold w-full justify-center cursor-pointer transition-all duration-200
+            bg-[var(--card-bg)] text-primary
+            border border-primary
+            shadow-[0_0_14px_rgba(230,126,34,0.18)]
+            hover:bg-primary/10
+            hover:shadow-[0_0_22px_rgba(230,126,34,0.35)]
+            hover:scale-[1.02]
+            active:scale-[0.98]
+            ${className}`}
+          aria-label="Install OctalFoundry app"
+        >
+          <Download size={14} className="transition-transform duration-300 group-hover:animate-bounce" />
+          <span>Install App</span>
+        </button>
+      </div>
 
       {showModal && (
         <div
