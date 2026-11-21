@@ -41,6 +41,7 @@ export default function Auth({ initialMode }: AuthProps) {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [pendingVerification, setPendingVerification] = useState(false);
 
@@ -48,6 +49,25 @@ export default function Auth({ initialMode }: AuthProps) {
     setSelectedMode(newMode);
     setErrorMessage(null);
     window.history.replaceState(null, '', newMode === 'signup' ? '/signup' : '/login');
+  };
+
+  const handleGoogleLogin = async () => {
+    setGoogleLoading(true);
+    setErrorMessage(null);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin + '/dashboard',
+        },
+      });
+      if (error) throw error;
+      // Browser will redirect to Google — no need to setGoogleLoading(false)
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Google sign-in failed. Please try again.';
+      setErrorMessage(message);
+      setGoogleLoading(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -361,27 +381,25 @@ export default function Auth({ initialMode }: AuthProps) {
                   )}
                 </div>
 
-                {/* Deferred Social Logins */}
-                <div className="mt-6 pt-6 border-t border-[var(--nav-border)] space-y-2.5">
+                {/* Social Login */}
+                <div className="mt-6 pt-6 border-t border-[var(--nav-border)]">
                   <button
                     type="button"
-                    disabled
-                    className="w-full py-2.5 px-3 rounded-xl border border-[var(--nav-border)] text-xs font-semibold text-[var(--text-app)]/40 bg-[var(--text-app)]/5 cursor-not-allowed flex items-center justify-center gap-2"
+                    onClick={handleGoogleLogin}
+                    disabled={loading || googleLoading}
+                    className="w-full py-2.5 px-3 rounded-xl border border-[var(--nav-border)] text-sm font-semibold text-[var(--text-app)] bg-[var(--bg-app)] hover:bg-[var(--text-app)]/5 hover:border-primary/40 transition-all cursor-pointer flex items-center justify-center gap-2.5 min-h-[44px] disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <span>Continue with Google</span>
-                    <span className="text-[10px] uppercase font-bold text-[var(--text-app)]/30 tracking-wider">
-                      (Coming soon)
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled
-                    className="w-full py-2.5 px-3 rounded-xl border border-[var(--nav-border)] text-xs font-semibold text-[var(--text-app)]/40 bg-[var(--text-app)]/5 cursor-not-allowed flex items-center justify-center gap-2"
-                  >
-                    <span>Continue with Edu ID</span>
-                    <span className="text-[10px] uppercase font-bold text-[var(--text-app)]/30 tracking-wider">
-                      (Coming soon)
-                    </span>
+                    {googleLoading ? (
+                      <Loader2 size={16} className="animate-spin text-primary" />
+                    ) : (
+                      <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true">
+                        <path fill="#4285F4" d="M44.5 20H24v8.5h11.8C34.7 33.9 29.9 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 5.9 1.1 8.1 2.9l6.4-6.4C34.6 5.1 29.6 3 24 3 12.4 3 3 12.4 3 24s9.4 21 21 21c10.5 0 20-7.5 20-21 0-1.4-.1-2.7-.5-4z" />
+                        <path fill="#34A853" d="M6.3 14.7l7 5.1C15 16.1 19.2 13 24 13c3.1 0 5.9 1.1 8.1 2.9l6.4-6.4C34.6 5.1 29.6 3 24 3 16.1 3 9.3 7.9 6.3 14.7z" />
+                        <path fill="#FBBC05" d="M24 45c5.5 0 10.5-1.9 14.4-5.1l-6.7-5.5C29.7 36 27 37 24 37c-5.9 0-10.7-3.9-11.9-9.1l-7 5.4C8.5 41 15.7 45 24 45z" />
+                        <path fill="#EA4335" d="M44.5 20H24v8.5h11.8c-.9 2.9-2.8 5.3-5.3 7l6.7 5.5C41.4 37.4 44.5 31.2 44.5 24c0-1.4-.1-2.7-.5-4z" />
+                      </svg>
+                    )}
+                    <span>{googleLoading ? 'Redirecting...' : 'Continue with Google'}</span>
                   </button>
                 </div>
               </div>
