@@ -55,15 +55,23 @@ export default function Auth({ initialMode }: AuthProps) {
     setGoogleLoading(true);
     setErrorMessage(null);
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
+      console.log("Initiating Google OAuth...");
+      const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: window.location.origin + '/dashboard',
+          redirectTo: `${window.location.origin}/dashboard`,
+          queryParams: {
+            prompt: 'select_account',
+          },
         },
       });
       if (error) throw error;
-      // Browser will redirect to Google — no need to setGoogleLoading(false)
+      if (data?.url) {
+        console.log("OAuth authorization URL:", data.url);
+      }
+      // Browser will redirect to Google via data.url
     } catch (err: unknown) {
+      console.error("Google login error:", err);
       const message = err instanceof Error ? err.message : 'Google sign-in failed. Please try again.';
       setErrorMessage(message);
       setGoogleLoading(false);
