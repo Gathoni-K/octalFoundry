@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Download, X, Info } from 'lucide-react';
+import React, { useEffect, useState, useMemo } from 'react';
+import { Download, X, Info, Share } from 'lucide-react';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -17,7 +17,7 @@ function getIsStandalone(): boolean {
 export const InstallPWAButton: React.FC<{ className?: string }> = ({ className = '' }) => {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isStandalone] = useState(getIsStandalone);
-  const [showModal, setShowModal] = useState(false);
+  const [modalType, setModalType] = useState<'ios' | 'firefox' | 'other' | null>(null);
 
   useEffect(() => {
     const handleBeforeInstallPrompt = (e: Event) => {
@@ -32,6 +32,16 @@ export const InstallPWAButton: React.FC<{ className?: string }> = ({ className =
     };
   }, []);
 
+  const { isIOS, isFirefox } = useMemo(() => {
+    if (typeof navigator === 'undefined') return { isIOS: false, isFirefox: false };
+    const ua = navigator.userAgent;
+    const iOS =
+      /iphone|ipad|ipod/i.test(ua) ||
+      (navigator.maxTouchPoints > 1 && /macintosh/i.test(ua));
+    const ff = /firefox/i.test(ua) && !iOS;
+    return { isIOS: iOS, isFirefox: ff };
+  }, []);
+
   if (isStandalone) {
     return null;
   }
@@ -43,15 +53,17 @@ export const InstallPWAButton: React.FC<{ className?: string }> = ({ className =
       if (choice.outcome === 'accepted') {
         setInstallPrompt(null);
       }
+      return;
+    }
+
+    if (isIOS) {
+      setModalType('ios');
+    } else if (isFirefox) {
+      setModalType('firefox');
     } else {
-      // Fallback for Firefox, iOS Safari, or when beforeinstallprompt has not fired
-      setShowModal(true);
+      setModalType('other');
     }
   };
-
-  const isFirefox = typeof navigator !== 'undefined' && /firefox/i.test(navigator.userAgent);
-  const isIOS = typeof navigator !== 'undefined' && /iphone|ipad|ipod/i.test(navigator.userAgent);
-  const isAndroid = typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent);
 
   return (
     <>
@@ -83,7 +95,7 @@ export const InstallPWAButton: React.FC<{ className?: string }> = ({ className =
         </button>
       </div>
 
-      {showModal && (
+      {modalType && (
         <div
           role="dialog"
           aria-modal="true"
@@ -93,14 +105,18 @@ export const InstallPWAButton: React.FC<{ className?: string }> = ({ className =
           <div className="relative w-full max-w-md rounded-2xl bg-[var(--card-bg)] border border-[var(--nav-border)] p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-primary">
-                <Info size={18} />
+                {modalType === 'ios' ? <Share size={18} /> : <Info size={18} />}
                 <h3 id="pwa-install-title" className="text-base font-bold text-[var(--text-app)]">
-                  Install OctalFoundry
+                  {modalType === 'ios'
+                    ? 'Install on iOS'
+                    : modalType === 'firefox'
+                    ? 'Browser Not Supported'
+                    : 'Install OctalFoundry'}
                 </h3>
               </div>
               <button
                 type="button"
-                onClick={() => setShowModal(false)}
+                onClick={() => setModalType(null)}
                 className="rounded-lg p-1 text-[var(--text-app)]/50 hover:text-[var(--text-app)] hover:bg-[var(--text-app)]/10 transition-colors cursor-pointer"
                 aria-label="Close dialog"
               >
@@ -109,34 +125,30 @@ export const InstallPWAButton: React.FC<{ className?: string }> = ({ className =
             </div>
 
             <div className="text-sm text-[var(--text-app)]/80 space-y-3 leading-relaxed">
-              {isFirefox && !isAndroid ? (
-                <div className="space-y-2">
-                  <p className="font-semibold text-orange-500">
-                    Desktop Firefox does not support native PWA installation.
+              {modalType === 'ios' ? (
+                <div className="space-y-3">
+                  <p className="text-xs sm:text-sm font-medium">
+                    Tap the Share icon, then scroll down and tap &apos;Add to Home Screen&apos;.
                   </p>
-                  <p className="text-xs">
-                    Mozilla discontinued Site-Specific Browser (PWA) installation in desktop Firefox.
-                  </p>
-                  <div className="p-3 bg-[var(--bg-app)] border border-[var(--nav-border)] rounded-xl text-xs space-y-1.5">
-                    <p className="font-semibold text-[var(--text-app)]">How to install as an app:</p>
-                    <p>• <strong>Desktop:</strong> Open OctalFoundry in Google Chrome, Microsoft Edge, or Brave, and click the install icon in the address bar.</p>
-                    <p>• <strong>Firefox Mobile (Android):</strong> Tap the three dots (⋮) menu and select <strong>&quot;Install&quot;</strong> or <strong>&quot;Add to Home screen&quot;</strong>.</p>
-                  </div>
-                </div>
-              ) : isIOS ? (
-                <div className="space-y-2">
-                  <p className="font-semibold text-[var(--text-app)]">Install on iPhone / iPad (Safari):</p>
-                  <ol className="list-decimal list-inside space-y-1 text-xs">
-                    <li>Tap the <strong>Share</strong> button (box with an arrow pointing up) in Safari.</li>
-                    <li>Scroll down and tap <strong>&quot;Add to Home Screen&quot;</strong>.</li>
-                    <li>Tap <strong>&quot;Add&quot;</strong> in the top right corner.</li>
+                  <ol className="list-decimal list-inside space-y-1.5 text-xs bg-[var(--bg-app)] border border-[var(--nav-border)] p-3 rounded-xl">
+                    <li>Tap the <strong>Share</strong> button (square with arrow) in Safari.</li>
+                    <li>Scroll down the options and tap <strong>&quot;Add to Home Screen&quot;</strong>.</li>
+                    <li>Tap <strong>&quot;Add&quot;</strong> in the top-right corner to finish.</li>
                   </ol>
+                </div>
+              ) : modalType === 'firefox' ? (
+                <div className="space-y-2.5">
+                  <p className="text-xs sm:text-sm font-medium text-[var(--text-app)]">
+                    Your browser doesn&apos;t support one-click installation. Please use Chrome, Edge, or Safari to install the app.
+                  </p>
+                  <p className="text-xs text-[var(--text-app)]/60">
+                    Desktop Firefox does not support progressive web apps (PWAs). Open OctalFoundry in Google Chrome or Microsoft Edge for the one-click install experience.
+                  </p>
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <p className="font-semibold text-[var(--text-app)]">Install via your browser menu:</p>
-                  <p className="text-xs">
-                    Look for the <strong>Install</strong> icon in your browser&apos;s address bar, or open your browser&apos;s menu (⋮) and click <strong>&quot;Install OctalFoundry&quot;</strong> or <strong>&quot;Add to Home screen&quot;</strong>.
+                  <p className="text-xs sm:text-sm font-medium">
+                    To install the app, click the <strong>Install</strong> icon in your browser&apos;s address bar, or open your browser&apos;s menu (⋮) and select <strong>&quot;Install OctalFoundry&quot;</strong>.
                   </p>
                 </div>
               )}
@@ -144,7 +156,7 @@ export const InstallPWAButton: React.FC<{ className?: string }> = ({ className =
 
             <button
               type="button"
-              onClick={() => setShowModal(false)}
+              onClick={() => setModalType(null)}
               className="w-full py-2.5 rounded-xl bg-primary text-white text-xs font-bold shadow-md shadow-primary/20 hover:bg-orange-600 active:scale-[0.98] transition-all cursor-pointer"
             >
               Got it
