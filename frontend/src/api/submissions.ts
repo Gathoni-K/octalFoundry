@@ -19,7 +19,7 @@ export interface SubmitCodePayload {
 
 export interface SubmitMathPayload {
     submissionType: "math";
-    milestoneId: string;
+    milestoneId?: string;
     problemStatement: string;
     sourceImagePath: string;
     expectedAnswer: string;

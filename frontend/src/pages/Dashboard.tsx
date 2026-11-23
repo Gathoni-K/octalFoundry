@@ -1,16 +1,14 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import ModuleCard from '../components/ModuleCard';
 import WeekendSprintCard from '../components/WeekendSprintCard';
 import ConceptMasteryWidget from '../components/ConceptMasteryWidget';
 import MidWeekSyncWidget from '../components/MidWeekSyncWidget';
-import { BookOpen, Plus, Home, Rocket, Loader2 } from 'lucide-react';
+import { Home, Rocket, Loader2 } from 'lucide-react';
 import { useModeStore } from '../components/useModeStore';
 import { getTodaysSyncContent } from '../api/syncContent';
 import { getTodaysProbes, getConceptMastery } from '../api/probes';
 import type { Probe, ConceptMastery } from '../api/probes';
 import { DailyProbeWidget } from '../components/DailyProbeWidget';
-import { getActiveRoadmap } from '../api/roadmap';
 import { getStudentWeaknesses, type StudentWeaknessItem } from '../api/diagnosis';
 import WeaknessProfileWidget from '../components/WeaknessProfileWidget';
 import OnboardingModal from '../components/OnboardingModal';
@@ -25,7 +23,6 @@ interface SyncWidgetItem {
 }
 
 const CACHE_KEYS = {
-  modules: 'octal_cache_active_modules',
   sync: 'octal_cache_sync_items',
   syncWindow: 'octal_cache_sync_window',
   concepts: 'octal_cache_concepts',
@@ -91,11 +88,6 @@ const Dashboard: React.FC = () => {
   );
   const [conceptsLoading, setConceptsLoading] = useState(() => !sessionStorage.getItem(CACHE_KEYS.concepts));
 
-  const [activeModules, setActiveModules] = useState<{ id: string; lessonName: string; progress: number; locked: boolean }[]>(() =>
-    getStorage(CACHE_KEYS.modules, [])
-  );
-  const [modulesLoading, setModulesLoading] = useState(() => !sessionStorage.getItem(CACHE_KEYS.modules));
-
   const [weaknesses, setWeaknesses] = useState<StudentWeaknessItem[]>(() =>
     getStorage<StudentWeaknessItem[]>(CACHE_KEYS.weaknesses, [])
   );
@@ -107,36 +99,7 @@ const Dashboard: React.FC = () => {
   const loadDashboardData = useCallback(() => {
     initMode();
 
-    // 1. Active Roadmap & Modules
-    getActiveRoadmap("academic", true)
-      .then((roadmap) => {
-        if (roadmap) {
-          const milestones = roadmap.milestones ?? [];
-          const total = milestones.length;
-          const completed = milestones.filter((m) => m.progress === 'completed').length;
-          const inProgress = milestones.filter((m) => m.progress === 'inProgress').length;
-          const progress = total > 0 ? Math.round(((completed + inProgress * 0.5) / total) * 100) : 0;
-          const modules = [{
-            id: roadmap.id,
-            lessonName: roadmap.topic || 'Your Roadmap',
-            progress,
-            locked: false,
-          }];
-          setActiveModules(modules);
-          setStorage(CACHE_KEYS.modules, modules);
-        } else {
-          setActiveModules([]);
-          setStorage(CACHE_KEYS.modules, []);
-        }
-      })
-      .catch((err) => {
-        console.error("getActiveRoadmap failed:", err);
-      })
-      .finally(() => {
-        setModulesLoading(false);
-      });
-
-    // 2. Today's Sync Sprint Content
+    // 1. Today's Sync Sprint Content
     getTodaysSyncContent()
       .then((items) => {
         if (items.length > 0) {
@@ -337,53 +300,6 @@ const Dashboard: React.FC = () => {
           <WeaknessProfileWidget weaknesses={weaknesses} loading={weaknessesLoading} />
         </section>
       )}
-
-      <section>
-        {modulesLoading ? (
-          <>
-            <h2 className="text-xl font-semibold mb-6 flex items-center gap-2 text-[var(--text-app)]">
-              <span className="w-2 h-6 bg-orange-500 rounded-full"></span>
-              Active Modules
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl h-40 animate-pulse" />
-            </div>
-          </>
-        ) : activeModules.length > 0 ? (
-          <>
-            <h2 className="text-xl font-semibold mb-6 flex items-center gap-2 text-[var(--text-app)]">
-              <span className="w-2 h-6 bg-orange-500 rounded-full"></span>
-              Active Modules
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {activeModules.map((module) => (
-                <ModuleCard
-                  key={module.id}
-                  lessonName={module.lessonName}
-                  progress={module.progress}
-                  locked={module.locked}
-                />
-              ))}
-            </div>
-          </>
-        ) : (
-          <div className="flex flex-col items-center justify-center py-16 gap-4 border border-dashed border-gray-300 rounded-xl">
-            <div className="p-4 bg-gray-100 rounded-full">
-              <BookOpen className="w-8 h-8 text-gray-400" />
-            </div>
-            <div className="text-center">
-              <h3 className="text-lg font-semibold text-gray-700">Hey {displayName}, want to hit that project?</h3>
-              <p className="text-gray-400 text-sm mt-1">Your modules will show up here once you're enrolled.</p>
-            </div>
-            <button
-            type="button"
-            className="flex items-center gap-2 px-4 py-2 bg-orange-500 text-white rounded-lg text-sm font-medium cursor-pointer hover:bg-orange-600 transition">
-              <Plus className="w-4 h-4" />
-              Add Module
-            </button>
-          </div>
-        )}
-      </section>
     </div>
   );
 };
