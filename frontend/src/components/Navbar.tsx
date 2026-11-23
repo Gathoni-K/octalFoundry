@@ -17,6 +17,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
+import { useTheme } from '../hooks/useTheme';
 import StatusBadge from './StatusBadge';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabaseClient';
@@ -34,6 +35,8 @@ const Navbar: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const { theme, toggleTheme } = useTheme();
 
   const displayName = userProfile?.displayName || userProfile?.email?.split('@')[0] || 'Student';
   const email = userProfile?.email || '';
@@ -106,11 +109,14 @@ const Navbar: React.FC = () => {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[var(--text-app)] hover:bg-[var(--text-app)]/5 transition-colors"
+            className="md:hidden flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-[var(--text-app)] bg-[var(--card-bg)] border border-[var(--nav-border)] hover:border-primary/40 hover:bg-primary/5 transition-all active:scale-95 min-h-[44px]"
             aria-label={mobileMenuOpen ? 'Close menu' : 'Open navigation menu'}
             aria-expanded={mobileMenuOpen}
           >
-            {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
+            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+            <span className="text-xs font-semibold leading-none select-none">
+              {mobileMenuOpen ? 'Close' : 'Menu'}
+            </span>
           </button>
 
           <Link to="/dashboard" className="flex items-center gap-2.5 sm:gap-3">
@@ -154,13 +160,17 @@ const Navbar: React.FC = () => {
           )}
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-4">
+        <div className="flex items-center gap-2 sm:gap-3">
+          {/* Mode toggle — always visible; icons-only on mobile, icons+text on desktop */}
           <div data-tour="mode-toggle">
             <StatusBadge />
           </div>
-          <ThemeToggle />
-          
-          <div className="h-6 sm:h-8 w-[1px] bg-[var(--nav-border)] mx-1"></div>
+          {/* Theme toggle — desktop only; shown in mobile drawer instead */}
+          <div className="hidden md:flex">
+            <ThemeToggle />
+          </div>
+
+          <div className="hidden md:block h-6 sm:h-8 w-[1px] bg-[var(--nav-border)] mx-1"></div>
           
           {/* Profile Dropdown Container */}
           <div className="relative" ref={dropdownRef}>
@@ -287,6 +297,21 @@ const Navbar: React.FC = () => {
 
             <div className="pt-2 mt-2 border-t border-[var(--nav-border)] space-y-2">
               <InstallPWAButton />
+
+              {/* Theme toggle row (mobile-only) */}
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="w-full flex items-center gap-3 px-4 py-3 min-h-[44px] rounded-xl text-sm font-medium text-[var(--text-app)]/80 hover:bg-[var(--text-app)]/5 hover:text-[var(--text-app)] transition-colors cursor-pointer"
+              >
+                {theme === 'light' ? (
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                ) : (
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                )}
+                <span>Theme: {theme === 'light' ? 'Light' : 'Dark'}</span>
+              </button>
+
               <button
                 type="button"
                 disabled={signingOut}
