@@ -274,6 +274,7 @@ function AIReviewLab() {
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
   // Roadmap & Milestone state for contextualized math submissions
+  const [topic, setTopic] = useState("");
   const [milestones, setMilestones] = useState<Milestone[]>([]);
   const [selectedMilestoneId, setSelectedMilestoneId] = useState<string>("");
   const [loadingMilestones, setLoadingMilestones] = useState(false);
@@ -298,6 +299,7 @@ function AIReviewLab() {
         const inProgress = list.find((m) => m.progress === "inProgress") ?? list[0];
         if (inProgress) {
           setSelectedMilestoneId(inProgress.id);
+          setTopic(inProgress.title);
         }
       })
       .catch((err: unknown) => {
@@ -353,8 +355,8 @@ function AIReviewLab() {
       setError("Please choose an image file.");
       return;
     }
-    if (!selectedMilestoneId) {
-      setError("Please select a topic/milestone before submitting.");
+    if (!topic.trim()) {
+      setError("Please enter what you want to study before submitting.");
       return;
     }
     setSubmitting(true);
@@ -369,14 +371,16 @@ function AIReviewLab() {
       const { error: uploadError } = await supabase.storage.from("math-submissions").upload(filePath, file);
       if (uploadError) throw new Error(uploadError.message);
 
-      const selectedMilestone = milestones.find((m) => m.id === selectedMilestoneId);
-      const problemStatement = selectedMilestone
-        ? `${selectedMilestone.title}: ${selectedMilestone.description}`
-        : "Math work submission";
+      const matchedMilestone = milestones.find(
+        (m) => m.title.trim().toLowerCase() === topic.trim().toLowerCase() || m.id === selectedMilestoneId
+      );
+      const problemStatement = matchedMilestone
+        ? `${matchedMilestone.title}: ${matchedMilestone.description}`
+        : topic.trim();
 
       const submission = await submitSubmission({
         submissionType: "math",
-        milestoneId: selectedMilestoneId,
+        milestoneId: matchedMilestone ? matchedMilestone.id : undefined,
         sourceImagePath: filePath,
         problemStatement,
         expectedAnswer: "0",
@@ -386,7 +390,7 @@ function AIReviewLab() {
       setChatMessages([
         {
           role: "ai",
-          text: `Your work for "${selectedMilestone?.title ?? "this topic"}" has been submitted. I’m reviewing the steps now.`,
+          text: `Your work for "${topic.trim()}" has been submitted. I’m reviewing the steps now.`,
         },
       ]);
     } catch (submissionError: unknown) {
@@ -453,58 +457,61 @@ function AIReviewLab() {
               <p className="mt-1 text-xs sm:text-sm text-[var(--text-app)]/55">Upload a clear photo of your handwritten math steps for review.</p>
             </div>
 
-            {/* Milestone Selector */}
+            {/* Topic Input Field */}
             <div className="space-y-2 p-4 rounded-xl bg-[var(--bg-app)] border border-[var(--nav-border)]">
-              <label htmlFor="math-milestone-select" className="text-xs font-bold text-[var(--text-app)] flex items-center justify-between">
-                <span>Select Learning Topic <span className="text-primary">*</span></span>
+              <label htmlFor="math-topic-input" className="text-xs font-bold text-[var(--text-app)] flex items-center justify-between">
+                <span>Learning Topic <span className="text-primary">*</span></span>
                 {roadmapTopic && (
-                  <span className="text-[11px] font-medium text-[var(--text-app)]/50 truncate max-w-[200px]">
+                  <span className="text-[11px] font-medium text-[var(--text-app)]/50 truncate max-w-[200px]" title={roadmapTopic}>
                     {roadmapTopic}
                   </span>
                 )}
               </label>
 
-              {loadingMilestones ? (
-                <div className="flex items-center gap-2 text-xs text-[var(--text-app)]/60 py-2">
-                  <Loader2 size={14} className="animate-spin text-primary" />
-                  <span>Loading curriculum milestones...</span>
-                </div>
-              ) : milestones.length > 0 ? (
-                <select
-                  id="math-milestone-select"
-                  value={selectedMilestoneId}
+              <div className="relative">
+                <input
+                  id="math-topic-input"
+                  type="text"
+                  list="milestone-suggestions"
+                  value={topic}
                   onChange={(e) => {
-                    setSelectedMilestoneId(e.target.value);
+                    const val = e.target.value;
+                    setTopic(val);
+                    const matched = milestones.find(
+                      (m) => m.title.trim().toLowerCase() === val.trim().toLowerCase()
+                    );
+                    setSelectedMilestoneId(matched ? matched.id : "");
                     if (error) setError(null);
                   }}
-                  className="w-full px-3 py-2 text-sm rounded-lg bg-[var(--card-bg)] border border-[var(--nav-border)] text-[var(--text-app)] focus:outline-none focus:ring-2 focus:ring-primary min-h-[44px]"
-                >
-                  <option value="" disabled>-- Select a milestone --</option>
-                  {milestones.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.title} {m.progress === "inProgress" ? "(In Progress)" : m.progress === "completed" ? "(Completed)" : ""}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <div className="text-xs text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">
-                  <p className="font-semibold">No active roadmap found.</p>
-                  <p className="mt-1 opacity-80">
-                    Visit <a href="/roadmaps" className="underline font-bold text-primary">My Roadmaps</a> or <a href="/applications" className="underline font-bold text-primary">Explore Applications</a> to activate a roadmap topic so OttoAI can evaluate your work against curriculum milestones.
-                  </p>
+                  placeholder="e.g. Analyzing Research Data, Linear Algebra, Calculus..."
+                  className="w-full px-3 py-2.5 text-sm rounded-lg bg-[var(--card-bg)] border border-[var(--nav-border)] text-[var(--text-app)] placeholder:text-[var(--text-app)]/40 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary min-h-[44px] transition"
+                />
+                {milestones.length > 0 && (
+                  <datalist id="milestone-suggestions">
+                    {milestones.map((m) => (
+                      <option key={m.id} value={m.title} />
+                    ))}
+                  </datalist>
+                )}
+              </div>
+
+              {loadingMilestones && (
+                <div className="flex items-center gap-2 text-xs text-[var(--text-app)]/60 py-1">
+                  <Loader2 size={12} className="animate-spin text-primary" />
+                  <span>Loading curriculum suggestions...</span>
                 </div>
               )}
 
               <p className="text-[11px] text-[var(--text-app)]/55">
-                Select a topic so our AI knows what you're working on and evaluates your work against the right concepts.
+                Type what you're working on so OttoAI knows what you're studying and evaluates your work against the right concepts.
               </p>
             </div>
 
             <UploadDropzone
-              disabled={!selectedMilestoneId}
+              disabled={!topic.trim()}
               onSubmit={submitMath}
               submitting={submitting}
-              submitLabel={selectedMilestoneId ? "Submit for AI Review" : "Select Topic to Upload"}
+              submitLabel={topic.trim() ? "Submit for AI Review" : "Enter Topic to Upload"}
             />
             {error && <p className="mt-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"><XCircle size={14} />{error}</p>}
           </section>

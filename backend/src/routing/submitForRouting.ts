@@ -19,7 +19,7 @@ interface SubmitCodeInput {
 
 interface SubmitMathInput {
     userId: string;
-    milestoneId: string;
+    milestoneId?: string;
     problemStatement: string;
     submissionType: "math";
     sourceImagePath: string;
