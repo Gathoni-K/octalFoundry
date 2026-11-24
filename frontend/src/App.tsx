@@ -1,10 +1,11 @@
-import React, { lazy, Suspense } from "react";
+import React, { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Sidebar from "./components/Sidebar";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { AuthProvider } from "./contexts/AuthContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
+import { warmupBackend } from "./lib/apiClient";
 import "./App.css";
 
 // Lazy-loaded route components for performance optimization and fast initial load
@@ -47,6 +48,11 @@ function AppLayout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
+  useEffect(() => {
+    // Ping backend on app launch to wake up Render during initial landing/login view
+    warmupBackend();
+  }, []);
+
   return (
     <ThemeProvider>
       <AuthProvider>

@@ -1,7 +1,19 @@
+import { useEffect, useState } from 'react';
+import OttoAvatar from './OttoAvatar';
+
 const CONCEPT_SKELETON_KEYS = ['concept-sk-1', 'concept-sk-2', 'concept-sk-3', 'concept-sk-4'];
 const WEAKNESS_SKELETON_KEYS = ['weakness-sk-1', 'weakness-sk-2', 'weakness-sk-3'];
 
 export default function DashboardSkeleton() {
+  const [isWakingUp, setIsWakingUp] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsWakingUp(true);
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
     <div
       className="space-y-8 animate-in fade-in duration-300 select-none"
@@ -10,6 +22,28 @@ export default function DashboardSkeleton() {
       aria-label="Loading dashboard..."
     >
       <span className="sr-only">Loading dashboard...</span>
+
+      {/* Waking Up Otto Notice (appears when cold start takes > 3s) */}
+      {isWakingUp && (
+        <div className="p-4 sm:p-5 rounded-2xl bg-primary/10 border border-primary/25 flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left shadow-lg shadow-primary/5 animate-in fade-in slide-in-from-top-3 duration-500">
+          <div className="p-2.5 rounded-2xl bg-[var(--card-bg)] border border-primary/30 shrink-0 animate-pulse shadow-sm">
+            <OttoAvatar size="md" />
+          </div>
+          <div className="space-y-1">
+            <h3 className="text-sm sm:text-base font-bold text-primary flex items-center justify-center sm:justify-start gap-2">
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary"></span>
+              </span>
+              Waking up Otto...
+            </h3>
+            <p className="text-xs sm:text-sm text-[var(--text-app)]/75">
+              Your backend server was asleep, this might take up to 30 seconds.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Header Skeleton */}
       <header className="space-y-3">
         <div className="h-8 w-64 bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-xl animate-pulse" />
@@ -85,4 +119,3 @@ export default function DashboardSkeleton() {
     </div>
   );
 }
-

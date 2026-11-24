@@ -25,6 +25,25 @@ function buildUrl(path: string): string {
     return `${API_BASE_URL}${cleanPath}`;
 }
 
+/**
+ * Fire a lightweight ping to the backend health endpoint immediately on load.
+ * Fails silently so it never blocks the UI, but prompts Render to start waking
+ * up the server while the user is viewing the landing page or logging in.
+ */
+export function warmupBackend(): void {
+    try {
+        const url = buildUrl("/api/health");
+        fetch(url, { method: "GET" }).catch(() => {
+            // Fails silently by design
+        });
+    } catch {
+        // Ignore initialization errors
+    }
+}
+
+// Trigger warmup immediately upon module load
+warmupBackend();
+
 function cleanJwtToken(rawToken: string | undefined): string {
     if (!rawToken) return "";
     const trimmed = rawToken.trim().replace(/^["']|["']$/g, "");
@@ -97,74 +116,84 @@ async function handleResponse<T>(response: Response): Promise<T> {
     return body as T;
 }
 
+/**
+ * Executes a network request with automatic retry for server cold starts (Render sleep).
+ * If the request fails with a network error or 502/503/504, waits 3 seconds and retries up to 2 times.
+ */
+async function requestWithRetry<T>(
+    method: "GET" | "POST" | "PATCH" | "DELETE",
+    path: string,
+    body?: unknown,
+    maxRetries = 2,
+    delayMs = 3000
+): Promise<T> {
+    const url = buildUrl(path);
+
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+            let headers = await getAuthHeader();
+            let response = await fetch(url, {
+                method,
+                headers,
+                body: body !== undefined ? JSON.stringify(body) : undefined,
+                credentials: "include",
+            });
+
+            // Handle 401 token refresh
+            if (response.status === 401) {
+                headers = await refreshAuthSession();
+                response = await fetch(url, {
+                    method,
+                    headers,
+                    body: body !== undefined ? JSON.stringify(body) : undefined,
+                    credentials: "include",
+                });
+            }
+
+            // If Render is cold-starting or temporarily sleeping (502, 503, 504)
+            if ((response.status === 502 || response.status === 503 || response.status === 504) && attempt < maxRetries) {
+                console.warn(
+                    `[apiClient] Backend returned ${response.status} (likely cold starting). Retrying in ${delayMs / 1000}s... (Attempt ${attempt + 1}/${maxRetries})`
+                );
+                await new Promise((resolve) => setTimeout(resolve, delayMs));
+                continue;
+            }
+
+            return await handleResponse<T>(response);
+        } catch (error: unknown) {
+            // Do not retry client 4xx errors
+            if (error instanceof ApiError && error.statusCode < 500) {
+                throw error;
+            }
+
+            // Retry network failures, timeouts, and connection aborts
+            if (attempt < maxRetries) {
+                console.warn(
+                    `[apiClient] Request to ${path} failed (${error instanceof Error ? error.message : String(error)}). Server may be waking up. Retrying in ${delayMs / 1000}s... (Attempt ${attempt + 1}/${maxRetries})`
+                );
+                await new Promise((resolve) => setTimeout(resolve, delayMs));
+                continue;
+            }
+            throw error;
+        }
+    }
+    throw new ApiError("Server unreachable after retries", "NETWORK_ERROR", 503);
+}
+
 export const apiClient = {
-    async get<T>(path: string): Promise<T> {
-        const headers = await getAuthHeader();
-        let response = await fetch(buildUrl(path), { method: "GET", headers, credentials: "include" });
-        if (response.status === 401) {
-            response = await fetch(buildUrl(path), {
-                method: "GET",
-                headers: await refreshAuthSession(),
-                credentials: "include",
-            });
-        }
-        return handleResponse<T>(response);
+    get<T>(path: string): Promise<T> {
+        return requestWithRetry<T>("GET", path);
     },
 
-    async post<T>(path: string, body?: unknown): Promise<T> {
-        const headers = await getAuthHeader();
-        let response = await fetch(buildUrl(path), {
-            method: "POST",
-            headers,
-            body: JSON.stringify(body),
-            credentials: "include",
-        });
-        if (response.status === 401) {
-            response = await fetch(buildUrl(path), {
-                method: "POST",
-                headers: await refreshAuthSession(),
-                body: JSON.stringify(body),
-                credentials: "include",
-            });
-        }
-        return handleResponse<T>(response);
+    post<T>(path: string, body?: unknown): Promise<T> {
+        return requestWithRetry<T>("POST", path, body);
     },
 
-    async patch<T>(path: string, body?: unknown): Promise<T> {
-        const headers = await getAuthHeader();
-        let response = await fetch(buildUrl(path), {
-            method: "PATCH",
-            headers,
-            body: body ? JSON.stringify(body) : undefined,
-            credentials: "include",
-        });
-        if (response.status === 401) {
-            response = await fetch(buildUrl(path), {
-                method: "PATCH",
-                headers: await refreshAuthSession(),
-                body: body ? JSON.stringify(body) : undefined,
-                credentials: "include",
-            });
-        }
-        return handleResponse<T>(response);
+    patch<T>(path: string, body?: unknown): Promise<T> {
+        return requestWithRetry<T>("PATCH", path, body);
     },
 
-    async delete<T>(path: string, body?: unknown): Promise<T> {
-        const headers = await getAuthHeader();
-        let response = await fetch(buildUrl(path), {
-            method: "DELETE",
-            headers,
-            body: body ? JSON.stringify(body) : undefined,
-            credentials: "include",
-        });
-        if (response.status === 401) {
-            response = await fetch(buildUrl(path), {
-                method: "DELETE",
-                headers: await refreshAuthSession(),
-                body: body ? JSON.stringify(body) : undefined,
-                credentials: "include",
-            });
-        }
-        return handleResponse<T>(response);
+    delete<T>(path: string, body?: unknown): Promise<T> {
+        return requestWithRetry<T>("DELETE", path, body);
     },
 };
