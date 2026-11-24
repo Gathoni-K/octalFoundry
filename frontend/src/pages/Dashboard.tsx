@@ -12,6 +12,7 @@ import { DailyProbeWidget } from '../components/DailyProbeWidget';
 import { getStudentWeaknesses, type StudentWeaknessItem } from '../api/diagnosis';
 import WeaknessProfileWidget from '../components/WeaknessProfileWidget';
 import OnboardingModal from '../components/OnboardingModal';
+import OttoAvatar from '../components/OttoAvatar';
 
 import { useAuth } from '../contexts/AuthContext';
 
@@ -92,6 +93,20 @@ const Dashboard: React.FC = () => {
     getStorage<StudentWeaknessItem[]>(CACHE_KEYS.weaknesses, [])
   );
   const [weaknessesLoading, setWeaknessesLoading] = useState(() => !sessionStorage.getItem(CACHE_KEYS.weaknesses));
+
+  const isAnyWidgetLoading = syncLoading || probesLoading || conceptsLoading || weaknessesLoading;
+  const [isWakingUp, setIsWakingUp] = useState(false);
+
+  useEffect(() => {
+    if (!isAnyWidgetLoading) {
+      setIsWakingUp(false);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setIsWakingUp(true);
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [isAnyWidgetLoading]);
 
   const pollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -214,6 +229,27 @@ const Dashboard: React.FC = () => {
           {mode} Mode
         </span>
       </header>
+
+      {/* Waking Up Otto Notice (appears if widgets loading takes > 3s on Render cold start) */}
+      {isWakingUp && isAnyWidgetLoading && (
+        <div className="p-4 sm:p-5 rounded-2xl bg-primary/10 border border-primary/25 flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left shadow-lg shadow-primary/5 animate-in fade-in slide-in-from-top-3 duration-500">
+          <div className="p-2.5 rounded-2xl bg-[var(--card-bg)] border border-primary/30 shrink-0 animate-pulse shadow-sm">
+            <OttoAvatar size="md" />
+          </div>
+          <div className="space-y-1">
+            <h3 className="text-sm sm:text-base font-bold text-primary flex items-center justify-center sm:justify-start gap-2">
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary"></span>
+              </span>
+              Waking up Otto...
+            </h3>
+            <p className="text-xs sm:text-sm text-[var(--text-app)]/75">
+              Your backend server was asleep, this might take up to 30 seconds.
+            </p>
+          </div>
+        </div>
+      )}
 
       {mode === 'Semester' && (
         <section>
