@@ -12,6 +12,9 @@ import { eq, and, sql } from "drizzle-orm";
 export interface EvaluateProbeResponseInput {
     question: string;
     response: string;
+    questionType?: "multiple_choice" | "free_text";
+    selectedOption?: string;
+    correctAnswer?: string;
     userId?: string;
     milestoneId?: string;
     misconception?: string;
@@ -19,18 +22,33 @@ export interface EvaluateProbeResponseInput {
 
 export async function evaluateProbeResponse(input: EvaluateProbeResponseInput): Promise<z.infer<typeof probeEvaluationSchema>> {
     try {
-        const { object, usage } = await withRetry(() => generateObject({
-            model: models.fastInstruct,
-            schema: probeEvaluationSchema,
-            prompt: `Evaluate the student's response to the concept check-in question.
+        let object: z.infer<typeof probeEvaluationSchema>;
+
+        const isMultipleChoice =
+            (input.questionType === "multiple_choice" || input.selectedOption !== undefined) &&
+            input.correctAnswer !== undefined;
+
+        if (isMultipleChoice) {
+            const chosen = (input.selectedOption ?? input.response).trim().toLowerCase();
+            const expected = input.correctAnswer!.trim().toLowerCase();
+            object =
+                chosen === expected
+                    ? { assessment: "solid", remark: "Correct! Well done." }
+                    : { assessment: "weak", remark: "Not quite — review this concept and try again." };
+        } else {
+            const result = await withRetry(() => generateObject({
+                model: models.fastInstruct,
+                schema: probeEvaluationSchema,
+                prompt: `Evaluate the student's response to the concept check-in question.
             
 Question: ${input.question}
 Student Response: ${input.response}
 
 Assess if the student's understanding is "solid", "partial", or "weak", and provide a brief encouraging remark to show the student.`,
-        }));
-
-        await trackAIUsage(input.userId, "probe_evaluation", MODEL_IDS.fastInstruct, usage);
+            }));
+            object = result.object;
+            await trackAIUsage(input.userId, "probe_evaluation", MODEL_IDS.fastInstruct, result.usage);
+        }
 
         if (input.userId && input.milestoneId) {
             try {

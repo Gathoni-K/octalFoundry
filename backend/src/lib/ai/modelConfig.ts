@@ -3,7 +3,8 @@ import { cloudflareProvider } from "./providers.js";
 export const MODEL_IDS = {
     fastInstruct: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     reasoning: "@cf/deepseek-ai/deepseek-r1-distill-qwen-32b",
-    guardrail: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    // Downgraded from 70B to 3B for fast, cheap tone guardrail checks
+    guardrail: "@cf/meta/llama-3.2-3b-instruct",
     vision: "@cf/meta/llama-3.2-11b-vision-instruct",
     embeddings: "@cf/baai/bge-base-en-v1.5",
 } as const;

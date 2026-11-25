@@ -48,7 +48,10 @@ function repairMathJSON(text: string): string {
                     };
                 });
 
-                return JSON.stringify({ steps: translatedSteps });
+                return JSON.stringify({
+                    steps: translatedSteps,
+                    ...(parsed.diagnosis && typeof parsed.diagnosis === "object" ? { diagnosis: parsed.diagnosis } : {}),
+                });
             }
         } catch {
             // JSON parsing failed; continue to freeform text extraction below
@@ -92,7 +95,7 @@ export async function extractMathSubmission(imageUrl: string, userId?: string): 
             model: models.vision,
             schema: mathExtractionSchema,
             maxOutputTokens: 4096,
-            instructions: "You are a mathematical OCR transcription engine. Extract every mathematical line and step written in the image. Output valid JSON in the format: { \"steps\": [ { \"stepNumber\": 1, \"content\": \"...\", \"confidence\": \"high\" | \"medium\" | \"low\" } ] }. Do not include markdown code blocks or explanatory conversational text.",
+            instructions: "You are a mathematical OCR transcription and diagnosis engine. Extract every mathematical line and step written in the image AND diagnose any conceptual misconception in the student's work. Output valid JSON in the format: { \"steps\": [ { \"stepNumber\": 1, \"content\": \"...\", \"confidence\": \"high\" | \"medium\" | \"low\" } ], \"diagnosis\": { \"misconception\": \"...\", \"confidence\": \"high\" | \"medium\" | \"low\", \"evidence\": \"...\" } }. Do not include markdown code blocks or explanatory conversational text.",
             experimental_repairText: async ({ text }) => repairMathJSON(text),
             messages: [
                 {
@@ -100,7 +103,7 @@ export async function extractMathSubmission(imageUrl: string, userId?: string): 
                     content: [
                         {
                             type: "text",
-                            text: "Extract and transcribe every mathematical step and equation from this submission. Transcribe exactly what the student wrote step by step. Output each step with stepNumber, content, and confidence."
+                            text: "Extract and transcribe every mathematical step and equation from this submission, and provide a diagnosis (misconception, confidence, evidence) of any conceptual mistake. Output each step with stepNumber, content, and confidence, plus the diagnosis object."
                         },
                         { type: "file", data: imageUrl, mediaType }
                     ]
