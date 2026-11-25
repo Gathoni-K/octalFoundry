@@ -8,6 +8,8 @@ interface EnvConfig {
     supabaseUrl: string;
     supabaseServiceRoleKey: string;
     supabaseJwtSecret: string;
+    cloudFlareApiToken: string;
+    cloudFlareAccountId: string;
 }
 
 function requireEnv( key: string) : string {
@@ -28,4 +30,6 @@ export const env: EnvConfig = {
     supabaseUrl: requireEnv("SUPABASE_URL"),
     supabaseServiceRoleKey: requireEnv("SUPABASE_SERVICE_ROLE_KEY"),
     supabaseJwtSecret: requireEnv("SUPABASE_JWT_SECRET"),
+    cloudFlareAccountId: requireEnv("CLOUDFLARE_ACCOUNT_ID"),
+    cloudFlareApiToken: requireEnv("CLOUDFLARE_API_TOKEN"),
 }

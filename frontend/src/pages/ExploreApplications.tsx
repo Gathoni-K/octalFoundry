@@ -341,11 +341,11 @@ export default function ExploreApplications() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {recommendations.map((app, idx) => {
+            {recommendations.map((app) => {
               const isGeneratingThis = generatingTrack === app.title;
               return (
                 <div
-                  key={`${app.title}-${idx}`}
+                  key={`${app.category}-${app.title}`}
                   className="group flex flex-col justify-between rounded-2xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-6 shadow-[var(--card-shadow)] hover:border-primary/60 hover:-translate-y-1 hover:shadow-primary/20 transition-all duration-300 relative overflow-hidden"
                 >
                   <div className="space-y-4">
@@ -374,13 +374,13 @@ export default function ExploreApplications() {
                           {isHoliday ? 'Key Technologies' : 'Foundational Coursework → Applied Tech'}
                         </span>
                         <div className="flex flex-wrap gap-1.5">
-                          {app.connectedUnits.map((u, i) => {
+                          {app.connectedUnits.map((u) => {
                             const [unitName, applied] = u.includes('→')
                               ? u.split('→').map((s) => s.trim())
                               : [u, null];
                             return (
                               <span
-                                key={i}
+                                key={u}
                                 className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20"
                               >
                                 <span className="font-semibold">{unitName}</span>
@@ -404,9 +404,9 @@ export default function ExploreApplications() {
                           <Briefcase size={10} /> Target Industry Roles
                         </span>
                         <div className="flex flex-wrap gap-1.5">
-                          {app.industryRoles.map((role, i) => (
+                          {app.industryRoles.map((role) => (
                             <span
-                              key={i}
+                              key={role}
                               className="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-md bg-gray-100 dark:bg-gray-800 text-[var(--text-app)]/80"
                             >
                               {role}

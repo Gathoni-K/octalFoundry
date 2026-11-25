@@ -249,8 +249,8 @@ export default function MyRoadmaps() {
         <div className="space-y-6">
           <div className="h-28 rounded-2xl bg-[var(--card-bg)] border border-[var(--nav-border)] animate-pulse" />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-56 rounded-2xl bg-[var(--card-bg)] border border-[var(--nav-border)] animate-pulse" />
+            {['skeleton-1', 'skeleton-2', 'skeleton-3', 'skeleton-4'].map((id) => (
+              <div key={id} className="h-56 rounded-2xl bg-[var(--card-bg)] border border-[var(--nav-border)] animate-pulse" />
             ))}
           </div>
         </div>
@@ -444,9 +444,9 @@ export default function MyRoadmaps() {
                                 <Terminal size={10} /> Production Tech Stack
                               </span>
                               <div className="flex flex-wrap gap-1.5">
-                                {milestone.tools.map((tool, tIdx) => (
+                                {milestone.tools.map((tool) => (
                                   <span
-                                    key={tIdx}
+                                    key={tool}
                                     className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-gray-950 text-gray-200 border border-white/10 shadow-xs"
                                   >
                                     <span className="h-1.5 w-1.5 rounded-full bg-orange-400" />

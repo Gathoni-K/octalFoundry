@@ -1,10 +1,11 @@
 import { Response, NextFunction } from "express";
 import { db } from "../db/client.js";
 import { aiUsageLogs } from "../db/schema/ai/aiUsage.js";
+import { userActivityLogs } from "../db/schema/userActivity.js";
 import { users } from "../db/schema/users.js";
 import { AuthenticatedRequest } from "../middleware/authMiddleware.js";
 import { ForbiddenError } from "../middleware/errorHandler.js";
-import { desc, eq, sql } from "drizzle-orm";
+import { desc, eq, gte, sql } from "drizzle-orm";
 
 // Estimated blended cost per 1,000 tokens (USD) based on Cloudflare Workers AI pricing
 const DEFAULT_COST_PER_1K_TOKENS_USD = 0.0005;
@@ -116,6 +117,52 @@ export async function getAdminAiUsageHandler(
                 requests: Number(row.requests),
                 estimatedCostUsd: estimateCostUsd(Number(row.totalTokens)),
             })),
+        });
+    } catch (err) {
+        next(err);
+    }
+}
+
+export async function getAdminAnalyticsHandler(
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction
+): Promise<void> {
+    if (req.user?.role !== "admin") {
+        next(new ForbiddenError("Admin access required"));
+        return;
+    }
+
+    try {
+        const startOfDay = new Date();
+        startOfDay.setUTCHours(0, 0, 0, 0);
+
+        const startOfMonth = new Date();
+        startOfMonth.setUTCDate(1);
+        startOfMonth.setUTCHours(0, 0, 0, 0);
+
+        const [[totalUsersRow], [dauRow], [mauRow]] = await Promise.all([
+            db.select({ count: sql<number>`count(*)::int` }).from(users),
+            db
+                .select({ count: sql<number>`count(distinct ${userActivityLogs.userId})::int` })
+                .from(userActivityLogs)
+                .where(gte(userActivityLogs.createdAt, startOfDay)),
+            db
+                .select({ count: sql<number>`count(distinct ${userActivityLogs.userId})::int` })
+                .from(userActivityLogs)
+                .where(gte(userActivityLogs.createdAt, startOfMonth)),
+        ]);
+
+        const totalUsers = Number(totalUsersRow?.count ?? 0);
+        const dau = Number(dauRow?.count ?? 0);
+        const mau = Number(mauRow?.count ?? 0);
+        const dauMauRatio = mau > 0 ? Number((dau / mau).toFixed(4)) : 0;
+
+        res.status(200).json({
+            totalUsers,
+            dau,
+            mau,
+            dauMauRatio,
         });
     } catch (err) {
         next(err);
