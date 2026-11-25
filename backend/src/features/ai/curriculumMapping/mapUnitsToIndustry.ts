@@ -1,8 +1,9 @@
 import { generateObject, NoObjectGeneratedError } from "ai";
 import { z } from "zod";
 import { AIProviderError } from "../../../middleware/errorHandler.js";
-import { models } from "../../../lib/ai/modelConfig.js";
+import { models, MODEL_IDS } from "../../../lib/ai/modelConfig.js";
 import { withRetry } from "../../../lib/ai/withRetry.js";
+import { trackAIUsage } from "../../../lib/ai/tracker.js";
 
 export const industryApplicationSchema = z.object({
     title: z.string().describe("Specific real-world technical application or production engineering domain (e.g. 'Autonomous Robotics & SLAM', 'High-Frequency Quantitative Systems', 'Generative AI & LLM Systems') rather than a generic job title"),
@@ -19,14 +20,14 @@ export const industryMappingResultSchema = z.object({
 export type IndustryApplication = z.infer<typeof industryApplicationSchema>;
 export type IndustryMappingResult = z.infer<typeof industryMappingResultSchema>;
 
-export async function mapUnitsToIndustry(units: string[]): Promise<IndustryMappingResult> {
+export async function mapUnitsToIndustry(units: string[], userId?: string): Promise<IndustryMappingResult> {
     const cleanedUnits = units.map((u) => u.trim()).filter(Boolean);
     if (cleanedUnits.length === 0) {
         return { applications: [] };
     }
 
     try {
-        const { object } = await withRetry(() => generateObject({
+        const { object, usage } = await withRetry(() => generateObject({
             model: models.fastInstruct,
             schema: industryMappingResultSchema,
             maxOutputTokens: 4096,
@@ -45,6 +46,8 @@ For each application:
 - connectedUnits: Specify the relevant enrolled units and their practical connection, formatted as "Unit Name → Practical Application" (e.g. "Numerical Analysis → Gradient Descent & Root Finding", "Linear Algebra → Matrix Math & Latent Embeddings", "Probability & Statistics → Stochastic Modeling & Bayesian Inference")
 - industryRoles: 2 to 4 representative production engineering job titles in this space.`,
         }));
+
+        await trackAIUsage(userId, "industry_mapping", MODEL_IDS.fastInstruct, usage);
 
         return object;
     } catch (err) {

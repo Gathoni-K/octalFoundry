@@ -2,14 +2,16 @@ import { generateObject, NoObjectGeneratedError } from "ai";
 import { AIProviderError } from "../../../middleware/errorHandler.js";
 import { probingQuestionSchema } from "./probeSchema.js";
 import { z } from "zod";
-import { models } from "../../../lib/ai/modelConfig.js";
+import { models, MODEL_IDS } from "../../../lib/ai/modelConfig.js";
 import { withRetry } from "../../../lib/ai/withRetry.js";
+import { trackAIUsage } from "../../../lib/ai/tracker.js";
 
 export interface GenerateProbingQuestionInput {
     milestoneTitle: string;
     milestoneDescription: string;
     contextChunks?: string[];
     misconception?: string;
+    userId?: string;
 }
 
 export async function generateProbingQuestion(input: GenerateProbingQuestionInput): Promise<z.infer<typeof probingQuestionSchema>> {
@@ -33,11 +35,12 @@ Use the above context from the student's study materials to make the question di
 
         prompt += `\n\nThe question should be a brief, single question designed to verify their understanding of this specific concept without being overly complex.`;
 
-        const { object } = await withRetry(() => generateObject({
+        const { object, usage } = await withRetry(() => generateObject({
             model: models.fastInstruct,
             schema: probingQuestionSchema,
             prompt,
         }));
+        await trackAIUsage(input.userId, "probe_generation", MODEL_IDS.fastInstruct, usage);
         return object;
     } catch (err) {
         if (NoObjectGeneratedError.isInstance(err)) {

@@ -201,7 +201,7 @@ export async function submitForRouting(input: SubmitInput): Promise<SubmitResult
             throw new AppError("Failed to store submission", 500, "SUBMISSION_STORAGE_ERROR");
         }
 
-        const steps = await processMathSubmission(phase1.submissionId, input.sourceImagePath);
+        const steps = await processMathSubmission(phase1.submissionId, input.sourceImagePath, input.userId);
 
         const finalStep = steps.reduce((prev, current) => (prev.stepNumber > current.stepNumber) ? prev : current);
 

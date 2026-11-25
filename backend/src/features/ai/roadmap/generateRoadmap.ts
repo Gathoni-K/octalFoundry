@@ -1,12 +1,13 @@
 import { generateObject, NoObjectGeneratedError } from "ai";
 import { roadmapGenerationSchema, type RoadmapGeneration } from "./roadmapSchema.js";
 import { AIProviderError } from "../../../middleware/errorHandler.js";
-import { models } from "../../../lib/ai/modelConfig.js";
+import { models, MODEL_IDS } from "../../../lib/ai/modelConfig.js";
 import { withRetry } from "../../../lib/ai/withRetry.js";
+import { trackAIUsage } from "../../../lib/ai/tracker.js";
 
 const MAX_MILESTONES = 10;
 
-export async function generateRoadmap(topic: string): Promise<{
+export async function generateRoadmap(topic: string, userId?: string): Promise<{
     data: RoadmapGeneration;
     wasTruncated: boolean;
 }> {
@@ -29,12 +30,13 @@ For each milestone include:
 
         // Try primary reasoning model with retry
         try {
-            const { object } = await withRetry(() => generateObject({
+            const { object, usage } = await withRetry(() => generateObject({
                 model: models.reasoning,
                 schema: roadmapGenerationSchema,
                 maxOutputTokens: 4096,
                 prompt,
             }));
+            await trackAIUsage(userId, "roadmap_generation", MODEL_IDS.reasoning, usage);
             generatedObject = object;
         } catch (primaryErr) {
             if (NoObjectGeneratedError.isInstance(primaryErr)) {
@@ -48,6 +50,7 @@ For each milestone include:
                 maxOutputTokens: 4096,
                 prompt,
             }));
+            await trackAIUsage(userId, "roadmap_generation", MODEL_IDS.fastInstruct, fallbackRes?.usage);
             generatedObject = fallbackRes?.object;
         }
 

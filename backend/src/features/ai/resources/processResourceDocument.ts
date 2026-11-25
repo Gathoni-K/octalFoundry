@@ -3,8 +3,9 @@ import { resourceDocuments, resourceChunks } from "../../../db/schema/resources/
 import { extractDocumentContent } from "./extractDocumentContent.js";
 import { chunkText } from "./chunkText.js";
 import { embedMany } from "ai";
-import { models } from "../../../lib/ai/modelConfig.js";
+import { models, MODEL_IDS } from "../../../lib/ai/modelConfig.js";
 import { withRetry } from "../../../lib/ai/withRetry.js";
+import { trackAIUsage } from "../../../lib/ai/tracker.js";
 import { AppError, AIProviderError } from "../../../middleware/errorHandler.js";
 import { eq } from "drizzle-orm";
 
@@ -25,13 +26,15 @@ export async function processResourceDocument(
             throw new AppError("No extractable text found in document", 400, "EMPTY_DOCUMENT");
         }
 
-        const { embeddings } = await withRetry(() => embedMany({
+        const { embeddings, usage } = await withRetry(() => embedMany({
             model: models.embeddings,
             values: chunks,
         })).catch((err) => {
             console.error("Resource embedding provider error:", err);
             throw new AIProviderError("Failed to generate embeddings for document chunks");
         });
+
+        await trackAIUsage(userId, "embedding", MODEL_IDS.embeddings, usage);
 
         await db.insert(resourceChunks).values(
             chunks.map((chunk, i) => ({

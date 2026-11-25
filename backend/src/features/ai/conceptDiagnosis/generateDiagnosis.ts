@@ -1,8 +1,9 @@
 import { generateObject, NoObjectGeneratedError } from "ai";
 import { diagnosisGenerationSchema, type DiagnosisGeneration } from "./diagnosisSchema.js";
 import { AIProviderError } from "../../../middleware/errorHandler.js";
-import { models } from "../../../lib/ai/modelConfig.js";
+import { models, MODEL_IDS } from "../../../lib/ai/modelConfig.js";
 import { withRetry } from "../../../lib/ai/withRetry.js";
+import { trackAIUsage } from "../../../lib/ai/tracker.js";
 
 export interface PriorSubmission {
     attemptNumber: number;
@@ -22,7 +23,8 @@ export async function generateDiagnosis(
     problemStatement: string,
     submissionHistory: PriorSubmission[],
     priorDiagnoses: PriorDiagnosis[],
-    milestoneContext?: { title: string; description: string }
+    milestoneContext?: { title: string; description: string },
+    userId?: string
 ): Promise<DiagnosisGeneration> {
     const recentSubmissions = submissionHistory.slice(-MAX_SUBMISSION_HISTORY);
 
@@ -41,12 +43,14 @@ export async function generateDiagnosis(
         : "";
 
     try {
-        const { object } = await withRetry(() => generateObject({
+        const { object, usage } = await withRetry(() => generateObject({
             model: models.reasoning,
             schema: diagnosisGenerationSchema,
             maxOutputTokens: 4096,
             prompt: `A student is working on this problem:\n${problemStatement}\n\n${milestoneSection}Their submission history (most recent ${recentSubmissions.length} attempts):\n${historyText}\n\n${priorDiagnosesText}\n\nDiagnose the specific conceptual misunderstanding causing their current mistake. Be precise about what they misunderstand relative to the target milestone concept, not just that they're wrong. If prior diagnoses exist, note whether this is a persisting or evolving issue.`,
         }));
+
+        await trackAIUsage(userId, "diagnosis", MODEL_IDS.reasoning, usage);
 
         return object;
     } catch (err) {

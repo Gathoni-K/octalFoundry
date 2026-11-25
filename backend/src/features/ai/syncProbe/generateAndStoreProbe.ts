@@ -32,6 +32,7 @@ export async function generateAndStoreProbe(userId: string) {
             milestoneDescription: description,
             contextChunks: content.contextChunks,
             misconception: content.misconception,
+            userId,
         });
 
         const [inserted] = await db.insert(conceptProbes).values({

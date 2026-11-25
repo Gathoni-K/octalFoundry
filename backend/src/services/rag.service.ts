@@ -12,7 +12,7 @@ export async function retrieveRelevantContext(
         return [];
     }
 
-    const queryEmbedding = await generateEmbedding(queryText.trim());
+    const queryEmbedding = await generateEmbedding(queryText.trim(), userId);
 
     const similarity = cosineDistance(resourceChunks.embedding, queryEmbedding);
 

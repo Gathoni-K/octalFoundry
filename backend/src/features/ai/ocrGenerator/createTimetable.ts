@@ -49,7 +49,7 @@ export async function createTimetable(
             throw new AppError("Failed to access uploaded image", 500, "STORAGE_ERROR");
         }
 
-        const generated = await extractTimetable(signedUrlData.signedUrl);
+        const generated = await extractTimetable(signedUrlData.signedUrl, userId);
 
         // Filter out placeholder junk the small model sometimes invents
         const validEntries = generated.entries.filter(

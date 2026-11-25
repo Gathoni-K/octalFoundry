@@ -12,6 +12,13 @@ import type { AuthenticatedRequest } from "../../../middleware/authMiddleware.js
 
 vi.mock("../../../lib/ai/modelConfig.js", () => ({
     models: { fastInstruct: {} },
+    MODEL_IDS: {
+        fastInstruct: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+        reasoning: "@cf/deepseek-ai/deepseek-r1-distill-qwen-32b",
+        guardrail: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+        vision: "@cf/meta/llama-3.2-11b-vision-instruct",
+        embeddings: "@cf/baai/bge-base-en-v1.5",
+    },
 }));
 
 vi.mock("ai", () => ({

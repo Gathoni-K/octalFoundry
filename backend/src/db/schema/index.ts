@@ -7,3 +7,4 @@ export * from './academicTerms.js';
 export * from './syncProbe/schema.js';
 export * from './resources/schema.js';
 export * from './curriculum/industryRecommendationCache.js';
+export * from './ai/aiUsage.js';

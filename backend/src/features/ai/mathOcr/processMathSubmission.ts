@@ -9,7 +9,7 @@ import type { InferInsertModel } from "drizzle-orm";
 
 const SIGNED_URL_EXPIRY_SECONDS = 60 * 5;
 
-export async function processMathSubmission(submissionId: string, sourceImagePath: string) {
+export async function processMathSubmission(submissionId: string, sourceImagePath: string, userId?: string) {
     try {
         const { data: signedUrlData, error: signedUrlError } = await supabaseAdmin.storage
             .from("math-submissions")
@@ -19,7 +19,7 @@ export async function processMathSubmission(submissionId: string, sourceImagePat
             throw new AppError("Failed to access uploaded image", 500, "STORAGE_ERROR");
         }
 
-        const generated = await extractMathSubmission(signedUrlData.signedUrl);
+        const generated = await extractMathSubmission(signedUrlData.signedUrl, userId);
 
         type NewStep = InferInsertModel<typeof mathSubmissionSteps>;
 
