@@ -16,12 +16,13 @@ import {
     getScheduleHandler,
 } from "../controllers/sessionController.js";
 import { timetableRateLimit } from "../middleware/timetableRateLimit.js";
+import { trackActivity } from "../middleware/trackActivity.js";
 
 const router = Router();
 
 // ─── Legacy / existing routes (kept for backward compatibility) ───────────────
-router.get("/entries", getMyTimetableEntriesHandler);
-router.post("/timetables", timetableRateLimit, createTimetableHandler);
+router.get("/entries", trackActivity("view_timetable"), getMyTimetableEntriesHandler);
+router.post("/timetables", timetableRateLimit, trackActivity("upload_timetable"), createTimetableHandler);
 
 // Old confirm route: `:entryId` accepts both legacy-entry-ids and session-ids.
 router.patch("/timetable-entries/:entryId/confirm", confirmTimetableEntryHandler);

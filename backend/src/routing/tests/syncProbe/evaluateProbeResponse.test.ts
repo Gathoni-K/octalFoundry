@@ -60,6 +60,28 @@ describe("evaluateProbeResponse", () => {
         expect(result).toEqual({ assessment: "weak", remark: "Try again!" });
     });
 
+    it("evaluates multiple-choice probes deterministically without calling AI", async () => {
+        const solidResult = await evaluateProbeResponse({
+            question: "What is 2 + 2?",
+            response: "B",
+            questionType: "multiple_choice",
+            selectedOption: "B",
+            correctAnswer: "b",
+        });
+        expect(solidResult.assessment).toBe("solid");
+        expect(generateObject).not.toHaveBeenCalled();
+
+        const weakResult = await evaluateProbeResponse({
+            question: "What is 2 + 2?",
+            response: "A",
+            questionType: "multiple_choice",
+            selectedOption: "A",
+            correctAnswer: "B",
+        });
+        expect(weakResult.assessment).toBe("weak");
+        expect(generateObject).not.toHaveBeenCalled();
+    });
+
     it("throws AIProviderError on NoObjectGeneratedError", async () => {
         const err = new Error();
         Object.setPrototypeOf(err, NoObjectGeneratedError.prototype);
