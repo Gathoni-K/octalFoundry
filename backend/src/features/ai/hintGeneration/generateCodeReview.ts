@@ -1,15 +1,17 @@
 import { generateObject, NoObjectGeneratedError } from "ai";
 import { codeReviewSchema, type CodeReviewGeneration } from "./codeReviewSchema.js";
 import { AIProviderError } from "../../../middleware/errorHandler.js";
-import { models } from "../../../lib/ai/modelConfig.js";
+import { models, MODEL_IDS } from "../../../lib/ai/modelConfig.js";
 import { withRetry } from "../../../lib/ai/withRetry.js";
+import { trackAIUsage } from "../../../lib/ai/tracker.js";
 
 export async function generateCodeReview(
     content: string,
-    language: string
+    language: string,
+    userId?: string
 ): Promise<CodeReviewGeneration> {
     try {
-        const { object } = await withRetry(() => generateObject({
+        const { object, usage } = await withRetry(() => generateObject({
             model: models.fastInstruct,
             schema: codeReviewSchema,
             prompt: `You are a supportive engineering mentor reviewing a student's ${language} code submission.
@@ -28,6 +30,7 @@ Student's ${language} code:
 ${content}
 \`\`\``,
         }));
+        await trackAIUsage(userId, "hint_generation", MODEL_IDS.fastInstruct, usage);
         return object;
     } catch (err) {
         if (NoObjectGeneratedError.isInstance(err)) {

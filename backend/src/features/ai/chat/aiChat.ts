@@ -1,6 +1,7 @@
 import { generateText } from "ai";
-import { models } from "../../../lib/ai/modelConfig.js";
+import { models, MODEL_IDS } from "../../../lib/ai/modelConfig.js";
 import { withRetry } from "../../../lib/ai/withRetry.js";
+import { trackAIUsage } from "../../../lib/ai/tracker.js";
 import { AIProviderError } from "../../../middleware/errorHandler.js";
 
 export interface AIChatMessage {
@@ -13,6 +14,7 @@ export interface AIChatInput {
     problemStatement?: string;
     diagnosis?: string;
     history?: AIChatMessage[];
+    userId?: string;
 }
 
 export async function processAIChat(input: AIChatInput): Promise<string> {
@@ -36,11 +38,12 @@ You speak warmly and use the Greek letter epsilon (ε) as your signature verbal 
     userPrompt += `Student's Question: ${input.message}`;
 
     try {
-        const { text } = await withRetry(() => generateText({
+        const { text, usage } = await withRetry(() => generateText({
             model: models.fastInstruct,
             system: systemPrompt,
             prompt: userPrompt,
         }));
+        await trackAIUsage(input.userId, "chat", MODEL_IDS.fastInstruct, usage);
         return text;
     } catch (err) {
         console.error("AI Chat generation error:", err);

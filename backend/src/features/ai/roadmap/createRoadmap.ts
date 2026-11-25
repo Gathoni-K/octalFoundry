@@ -7,9 +7,9 @@ import { eq } from "drizzle-orm";
 
 import { AppError } from "../../../middleware/errorHandler.js";
 
-async function executeGeneration(roadmapId: string, topic: string): Promise<void> {
+async function executeGeneration(roadmapId: string, topic: string, userId?: string): Promise<void> {
     try {
-        const { data: generated } = await generateRoadmap(topic);
+        const { data: generated } = await generateRoadmap(topic, userId);
         
         const insertedMilestones = await db.insert(milestones)
             .values(
@@ -75,7 +75,7 @@ export async function createRoadmap(
         .values({ userId, topic, status: "generating", type })
         .returning();
 
-    await executeGeneration(roadmapRow.id, topic);
+    await executeGeneration(roadmapRow.id, topic, userId);
     return roadmapRow.id;
 }
 

@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { generateObject, NoObjectGeneratedError } from "ai";
 import { AIProviderError } from "../../../middleware/errorHandler.js";
-import { models } from "../../../lib/ai/modelConfig.js";
+import { models, MODEL_IDS } from "../../../lib/ai/modelConfig.js";
 import { withRetry } from "../../../lib/ai/withRetry.js";
+import { trackAIUsage } from "../../../lib/ai/tracker.js";
 
 const NEGATIVE_PATTERNS = /\b(wrong|incorrect|bad|terrible|stupid|awful|never|always|fail|broken)\b/i;
 
@@ -22,7 +23,8 @@ export const toneGuardrailSchema = z.object({
 export type ToneGuardrailResult = z.infer<typeof toneGuardrailSchema>;
 
 export async function checkReviewTone(
-    comments: Array<{ lineNumber: number; comment: string }>
+    comments: Array<{ lineNumber: number; comment: string }>,
+    userId?: string
 ): Promise<ToneGuardrailResult> {
     // An empty comment set is trivially safe, no AI call needed.
     if (comments.length === 0) {
@@ -38,7 +40,7 @@ export async function checkReviewTone(
     }
 
     try {
-        const { object } = await withRetry(() => generateObject({
+        const { object, usage } = await withRetry(() => generateObject({
             model: models.guardrail,
             schema: toneGuardrailSchema,
             prompt: `You are a tone safety reviewer for an educational coding platform aimed at learners.
@@ -54,6 +56,7 @@ If ANY comment is punitive, discouraging, or answer-revealing, set passed = fals
 Comments to evaluate:
 ${commentBlock}`,
         }));
+        await trackAIUsage(userId, "tone_guardrail", MODEL_IDS.guardrail, usage);
         return object;
     } catch (err) {
         if (NoObjectGeneratedError.isInstance(err)) {
@@ -64,7 +67,8 @@ ${commentBlock}`,
 }
 
 export async function checkMathReviewTone(
-    comments: Array<{ stepNumber: number; comment: string }>
+    comments: Array<{ stepNumber: number; comment: string }>,
+    userId?: string
 ): Promise<ToneGuardrailResult> {
     if (comments.length === 0) {
         return { passed: true, reason: "No comments to evaluate." };
@@ -79,7 +83,7 @@ export async function checkMathReviewTone(
     }
 
     try {
-        const { object } = await withRetry(() => generateObject({
+        const { object, usage } = await withRetry(() => generateObject({
             model: models.guardrail,
             schema: toneGuardrailSchema,
             prompt: `You are a tone safety reviewer for an educational mathematics platform aimed at learners.
@@ -95,6 +99,7 @@ If ANY comment is punitive, discouraging, or answer-revealing, set passed = fals
 Comments to evaluate:
 ${commentBlock}`,
         }));
+        await trackAIUsage(userId, "tone_guardrail", MODEL_IDS.guardrail, usage);
         return object;
     } catch (err) {
         if (NoObjectGeneratedError.isInstance(err)) {
@@ -104,13 +109,13 @@ ${commentBlock}`,
     }
 }
 
-export async function checkRemarkTone(remark: string): Promise<ToneGuardrailResult> {
+export async function checkRemarkTone(remark: string, userId?: string): Promise<ToneGuardrailResult> {
     if (quickToneCheck(remark)) {
         return { passed: true, reason: "Passed quick heuristic check." };
     }
 
     try {
-        const { object } = await withRetry(() => generateObject({
+        const { object, usage } = await withRetry(() => generateObject({
             model: models.guardrail,
             schema: toneGuardrailSchema,
             prompt: `You are a tone safety reviewer for an educational coding platform aimed at learners.
@@ -126,6 +131,7 @@ If the remark is punitive, discouraging, or answer-revealing, set passed = false
 Remark to evaluate:
 ${remark}`,
         }));
+        await trackAIUsage(userId, "tone_guardrail", MODEL_IDS.guardrail, usage);
         return object;
     } catch (err) {
         if (NoObjectGeneratedError.isInstance(err)) {

@@ -27,7 +27,10 @@ export async function aiChatHandler(
     }
 
     try {
-        const reply = await processAIChat(parsed.data);
+        const reply = await processAIChat({
+            ...parsed.data,
+            userId: req.user?.id,
+        });
         res.status(200).json({ reply });
     } catch (err) {
         next(err);

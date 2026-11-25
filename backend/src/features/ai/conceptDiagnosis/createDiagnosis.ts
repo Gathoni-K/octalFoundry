@@ -91,8 +91,8 @@ export async function createDiagnosis(
     const priorDiagnoses: PriorDiagnosis[] = priorDiagnosisRows;
 
     const generated = milestoneContext
-        ? await generateDiagnosis(attempt.problemStatement, submissionHistory, priorDiagnoses, milestoneContext)
-        : await generateDiagnosis(attempt.problemStatement, submissionHistory, priorDiagnoses);
+        ? await generateDiagnosis(attempt.problemStatement, submissionHistory, priorDiagnoses, milestoneContext, attempt.userId ?? undefined)
+        : await generateDiagnosis(attempt.problemStatement, submissionHistory, priorDiagnoses, undefined, attempt.userId ?? undefined);
 
     try {
         const [row] = await db.insert(diagnoses)

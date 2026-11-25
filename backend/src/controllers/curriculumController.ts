@@ -180,7 +180,7 @@ export async function getIndustryRecommendationsHandler(
         }
 
         // Call AI
-        const recommendations = await mapUnitsToIndustry(unitNames);
+        const recommendations = await mapUnitsToIndustry(unitNames, userId);
 
         // Upsert into cache
         await db

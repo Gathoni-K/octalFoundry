@@ -1,8 +1,9 @@
 import { generateObject, NoObjectGeneratedError } from "ai";
 import { mathExtractionSchema, type MathExtractionGeneration } from "./mathExtractionSchema.js";
 import { AIProviderError } from "../../../middleware/errorHandler.js";
-import { models } from "../../../lib/ai/modelConfig.js";
+import { models, MODEL_IDS } from "../../../lib/ai/modelConfig.js";
 import { withRetry } from "../../../lib/ai/withRetry.js";
+import { trackAIUsage } from "../../../lib/ai/tracker.js";
 
 function repairMathJSON(text: string): string {
     // 1. Try to find and parse JSON object or array first
@@ -84,10 +85,10 @@ function repairMathJSON(text: string): string {
     return text;
 }
 
-export async function extractMathSubmission(imageUrl: string): Promise<MathExtractionGeneration> {
+export async function extractMathSubmission(imageUrl: string, userId?: string): Promise<MathExtractionGeneration> {
     const mediaType = imageUrl.toLowerCase().includes(".png") ? "image/png" : "image/jpeg";
     try {
-        const { object } = await withRetry(() => generateObject({
+        const { object, usage } = await withRetry(() => generateObject({
             model: models.vision,
             schema: mathExtractionSchema,
             maxOutputTokens: 4096,
@@ -106,6 +107,7 @@ export async function extractMathSubmission(imageUrl: string): Promise<MathExtra
                 }
             ]
         }));
+        await trackAIUsage(userId, "ocr_math", MODEL_IDS.vision, usage);
         return object;
     } catch (err) {
         console.error("Math AI extraction provider error:", err);

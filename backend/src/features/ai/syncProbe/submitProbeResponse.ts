@@ -37,7 +37,7 @@ export async function submitProbeResponse(probeId: string, userId: string, respo
         misconception: probe.misconception ?? undefined,
     });
 
-    const toneCheck = await checkRemarkTone(evaluation.remark);
+    const toneCheck = await checkRemarkTone(evaluation.remark, userId);
     const finalRemark = toneCheck.passed ? evaluation.remark : "Keep exploring — every attempt builds understanding.";
 
     const [updated] = await db.update(conceptProbes)

@@ -1,8 +1,9 @@
 import { generateObject, NoObjectGeneratedError } from "ai";
 import { timetableExtractionSchema, type TimetableExtractionGeneration } from "./timetableExtractionSchema.js";
 import { AIProviderError } from "../../../middleware/errorHandler.js";
-import { models } from "../../../lib/ai/modelConfig.js";
+import { models, MODEL_IDS } from "../../../lib/ai/modelConfig.js";
 import { withRetry } from "../../../lib/ai/withRetry.js";
+import { trackAIUsage } from "../../../lib/ai/tracker.js";
 
 function normalizeTime(value: unknown): string {
     if (typeof value !== "string" && typeof value !== "number") return "00:00";
@@ -169,11 +170,11 @@ function repairMarkdownJSON(text: string): string {
     }
 }
 
-export async function extractTimetable(imageUrl: string): Promise<TimetableExtractionGeneration> {
+export async function extractTimetable(imageUrl: string, userId?: string): Promise<TimetableExtractionGeneration> {
     const mediaType = imageUrl.toLowerCase().includes(".png") ? "image/png" : "image/jpeg";
 
     try {
-        const { object } = await withRetry(() => generateObject({
+        const { object, usage } = await withRetry(() => generateObject({
             model: models.vision,
             schema: timetableExtractionSchema,
             maxOutputTokens: 4096,
@@ -196,6 +197,8 @@ export async function extractTimetable(imageUrl: string): Promise<TimetableExtra
             ],
             experimental_repairText: async ({ text }) => repairMarkdownJSON(text),
         }));
+
+        await trackAIUsage(userId, "ocr_timetable", MODEL_IDS.vision, usage);
 
         return object;
     } catch (err) {
