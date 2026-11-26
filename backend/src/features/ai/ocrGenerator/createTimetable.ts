@@ -3,7 +3,7 @@ import { timetables, timetableEntries, units, timetableSessions } from "../../..
 import { extractTimetable } from "./extractTimetable.js";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin.js";
 import { AppError } from "../../../middleware/errorHandler.js";
-import { eq, and } from "drizzle-orm";
+import { eq, and, ne } from "drizzle-orm";
 import type { InferInsertModel } from "drizzle-orm";
 import { resolveTimetableEntryRoadmap } from "../ocrGenerator/resolveTimetableEntryRoadmap.js";
 import { normalizeSessionTimes } from "../../../lib/timeHelpers.js";
@@ -71,6 +71,13 @@ export async function createTimetable(
         type NewTimetableEntry = InferInsertModel<typeof timetableEntries>;
 
         const insertedEntries = await db.transaction(async (tx) => {
+            // 0. Clean Slate: remove previous timetables, sessions, and units for this user
+            await tx.delete(timetableSessions).where(eq(timetableSessions.userId, userId));
+            await tx.delete(units).where(eq(units.userId, userId));
+            await tx.delete(timetables).where(
+                and(eq(timetables.userId, userId), ne(timetables.id, timetableRow.id))
+            );
+
             // 1. Insert into timetableEntries (legacy table preserved for rollback)
             const entries = await tx.insert(timetableEntries)
                 .values(
