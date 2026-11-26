@@ -236,7 +236,14 @@ const Timetable = () => {
         if (typeof maybeError.message === "string") customMsg = maybeError.message;
       }
 
-      const message = ERROR_MESSAGE_MAP[code] || customMsg || "Upload failed. Please try again.";
+      const baseMessage =
+        ERROR_MESSAGE_MAP[code] ||
+        customMsg ||
+        "Upload failed. We couldn't read the new timetable.";
+      const message =
+        modules.length > 0 && !baseMessage.includes("previous schedule")
+          ? `${baseMessage} Your previous schedule has been kept.`
+          : baseMessage;
       setUploadError({ code, message });
       setUploadPhase("error");
     }
@@ -310,6 +317,11 @@ const Timetable = () => {
             </div>
           ) : (
             <div className="bg-[var(--card-bg)] border-2 border-dashed border-[var(--nav-border)] p-10 rounded-2xl text-center shadow-[var(--card-shadow)] group hover:border-primary/50 transition-colors">
+              {modules.length > 0 && (
+                <p className="mb-4 text-xs font-medium text-amber-600 dark:text-amber-400">
+                  Note: Uploading a new timetable will replace your current schedule.
+                </p>
+              )}
               <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
                 <Upload size={28} className="text-primary" />
               </div>
