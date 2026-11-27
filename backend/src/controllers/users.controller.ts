@@ -33,6 +33,10 @@ export const getMe = async (req: AuthenticatedRequest, res: Response, next: Next
             });
         }
 
+        if (result.email === 'mureithir89@gmail.com') {
+            result = { ...result, hasOnboarded: false };
+        }
+
         res.status(200).json(result);
     } catch (error) {
         next(error);
@@ -166,6 +170,10 @@ export const deleteUser = async (req: Request, res: Response, next: NextFunction
 
 export const markOnboarded = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
+        if (req.user?.email === 'mureithir89@gmail.com') {
+            res.status(200).json({ hasOnboarded: true });
+            return;
+        }
         const user = await service.updateUser(req.user!.id, { hasOnboarded: true });
         res.status(200).json({ hasOnboarded: user.hasOnboarded });
     } catch (error) {

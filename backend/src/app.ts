@@ -12,6 +12,7 @@ import probeRouter from "./routes/probeRoutes.js";
 import paceCheckpointRouter from "./routes/paceCheckpointRoutes.js";
 import analyticsRouter from "./routes/analyticsRoutes.js";
 import usersRouter from "./routes/users.routes.js";
+import authRouter from "./routes/authRoutes.js";
 import calendarRouter from "./routes/calendarRoutes.js";
 import resourceRouter from "./routes/resourceRoutes.js";
 import aiChatRouter from "./routes/aiChatRoutes.js";
@@ -75,6 +76,7 @@ export function createApp(): Express {
 
     app.use("/health", healthRouter);
     app.use("/api/health", healthRouter);
+    app.use("/api/auth", authRouter);
 
     app.use((req, res, next) =>
       req.method === 'OPTIONS' ? next() : authMiddleware(req, res, next)

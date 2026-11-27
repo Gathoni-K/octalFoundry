@@ -24,44 +24,6 @@ import {
 } from '../api/curriculum';
 import { useModeStore } from '../components/useModeStore';
 
-const HOLIDAY_DEFAULT_UNITS = [
-  'Full-Stack Web Engineering',
-  'Artificial Intelligence & LLMs',
-  'Cloud Systems & DevOps',
-  'Algorithms & System Design',
-];
-
-const FALLBACK_HOLIDAY_TRACKS: IndustryApplication[] = [
-  {
-    title: 'Autonomous AI Agents & Tool Use',
-    category: 'Artificial Intelligence',
-    pitch: 'Harness LLMs, embeddings, and MCP servers to build autonomous software agents that can reason and execute real work.',
-    connectedUnits: ['AI & LLMs', 'System Design'],
-    industryRoles: ['AI Systems Engineer', 'Full-Stack AI Developer'],
-  },
-  {
-    title: 'Production Full-Stack SaaS',
-    category: 'Software Engineering',
-    pitch: 'Architect and deploy an end-to-end modern web application with auth, database migrations, serverless APIs, and edge caching.',
-    connectedUnits: ['Web Engineering', 'Cloud Systems'],
-    industryRoles: ['Full-Stack Engineer', 'Product Software Engineer'],
-  },
-  {
-    title: 'High-Throughput Distributed Data Systems',
-    category: 'Data & Infrastructure',
-    pitch: 'Design real-time event streaming pipelines with Kafka, vector search indexes, and resilient microservice architectures.',
-    connectedUnits: ['Cloud Systems', 'Algorithms'],
-    industryRoles: ['Distributed Systems Engineer', 'Data Platform Engineer'],
-  },
-  {
-    title: 'Quantitative Trading & Algorithmic FinTech',
-    category: 'FinTech',
-    pitch: 'Apply mathematical modeling and low-latency backtesting engines to trade assets and evaluate market risk.',
-    connectedUnits: ['Algorithms', 'System Design'],
-    industryRoles: ['Quantitative Developer', 'FinTech Engineer'],
-  },
-];
-
 export default function ExploreApplications() {
   const navigate = useNavigate();
   const mode = useModeStore((state) => state.mode);
@@ -76,29 +38,15 @@ export default function ExploreApplications() {
   const [customTopic, setCustomTopic] = useState('');
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!isHoliday) {
+      navigate('/dashboard', { replace: true });
+    }
+  }, [isHoliday, navigate]);
+
   const fetchCurriculumAndRecommendations = useCallback(
     async (forceRefresh = false) => {
       setError(null);
-
-      if (isHoliday) {
-        // Holiday Mode: use curated/trending topics to inspire personal projects
-        setLoadingRecommendations(true);
-        try {
-          const recsRes = await getIndustryRecommendations(HOLIDAY_DEFAULT_UNITS, forceRefresh);
-          if (recsRes.applications && recsRes.applications.length > 0) {
-            setRecommendations(recsRes.applications);
-          } else {
-            setRecommendations(FALLBACK_HOLIDAY_TRACKS);
-          }
-        } catch {
-          setRecommendations(FALLBACK_HOLIDAY_TRACKS);
-        } finally {
-          setLoadingRecommendations(false);
-        }
-        return;
-      }
-
-      // Semester Mode: extract from active timetable units
       setLoadingUnits(true);
       try {
         const unitsRes = await getCurrentUnits();
@@ -123,7 +71,7 @@ export default function ExploreApplications() {
         setLoadingRecommendations(false);
       }
     },
-    [isHoliday]
+    []
   );
 
   useEffect(() => {
