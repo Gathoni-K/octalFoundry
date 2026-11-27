@@ -20,18 +20,23 @@ import { ThemeToggle } from './ThemeToggle';
 import { useTheme } from '../hooks/useTheme';
 import StatusBadge from './StatusBadge';
 import { useAuth } from '../contexts/AuthContext';
+import { updateUsername } from '../api/users';
 import { supabase } from '../lib/supabaseClient';
 import { useModeStore } from './useModeStore';
 import { useModuleStore } from '../store/StoreGlobleState';
 import InstallPWAButton from './InstallPWAButton';
 
 const Navbar: React.FC = () => {
-  const { userProfile } = useAuth();
+  const { userProfile, updateLocalProfile } = useAuth();
   const mode = useModeStore((state) => state.mode);
   const isHoliday = mode === 'Holiday';
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [editUsernameOpen, setEditUsernameOpen] = useState(false);
+  const [newDisplayName, setNewDisplayName] = useState('');
+  const [savingUsername, setSavingUsername] = useState(false);
+  const [usernameError, setUsernameError] = useState<string | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -224,6 +229,21 @@ const Navbar: React.FC = () => {
                     <span>Analytics & Profile</span>
                   </Link>
 
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setProfileDropdownOpen(false);
+                      setNewDisplayName(userProfile?.displayName ?? '');
+                      setUsernameError(null);
+                      setEditUsernameOpen(true);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-[var(--text-app)] hover:bg-[var(--text-app)]/5 transition-colors min-h-[44px] cursor-pointer text-left"
+                  >
+                    <User size={17} />
+                    <span>Edit Username</span>
+                  </button>
+
                   <div className="my-1 border-t border-[var(--nav-border)]"></div>
 
                   <button
@@ -328,6 +348,64 @@ const Navbar: React.FC = () => {
             </div>
           </div>
           <div className="flex-1" onClick={() => setMobileMenuOpen(false)} aria-hidden="true" />
+        </div>
+      )}
+      {/* Edit Username Modal */}
+      {editUsernameOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+          <div className="w-full max-w-sm rounded-2xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-6 shadow-xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-[var(--text-app)]">Edit Username</h3>
+              <button
+                type="button"
+                onClick={() => setEditUsernameOpen(false)}
+                className="text-[var(--text-app)]/50 hover:text-[var(--text-app)] cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <input
+              type="text"
+              value={newDisplayName}
+              onChange={(e) => setNewDisplayName(e.target.value)}
+              placeholder="Enter display name"
+              maxLength={100}
+              className="w-full rounded-xl border border-[var(--nav-border)] bg-[var(--app-bg)] px-3 py-2 text-sm text-[var(--text-app)] focus:outline-none focus:ring-2 focus:ring-primary/50"
+            />
+            {usernameError && (
+              <p className="text-xs text-red-500">{usernameError}</p>
+            )}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditUsernameOpen(false)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-[var(--text-app)]/70 hover:bg-[var(--text-app)]/5 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={savingUsername || !newDisplayName.trim()}
+                onClick={async () => {
+                  setSavingUsername(true);
+                  setUsernameError(null);
+                  try {
+                    const updated = await updateUsername(newDisplayName.trim());
+                    updateLocalProfile(updated);
+                    setEditUsernameOpen(false);
+                  } catch (err) {
+                    const message = err instanceof Error ? err.message : 'Failed to update username. Please try again.';
+                    setUsernameError(message);
+                  } finally {
+                    setSavingUsername(false);
+                  }
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-primary text-white hover:brightness-110 disabled:opacity-50 cursor-pointer"
+              >
+                {savingUsername ? 'Saving...' : 'Save'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </>

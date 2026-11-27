@@ -286,7 +286,7 @@ function AIReviewLab() {
 
   useEffect(() => {
     setLoadingMilestones(true);
-    getActiveRoadmap("academic")
+    getActiveRoadmap("academic", true)
       .then(async (rm) => {
         if (!rm) {
           setMilestones([]);
@@ -294,7 +294,9 @@ function AIReviewLab() {
           return;
         }
         setRoadmapTopic(rm.topic);
-        const list = await getMilestones(rm.id);
+        const list = rm.milestones && rm.milestones.length > 0
+          ? rm.milestones
+          : await getMilestones(rm.id);
         setMilestones(list);
         const inProgress = list.find((m) => m.progress === "inProgress") ?? list[0];
         if (inProgress) {
@@ -343,7 +345,8 @@ function AIReviewLab() {
       setIsEditing(false);
       beginDiagnosis(submission);
     } catch (submissionError: unknown) {
-      setError(submissionError instanceof Error ? submissionError.message : "Submission failed.");
+      const msg = submissionError instanceof Error ? submissionError.message : "Submission failed.";
+      setError(`Upload failed: ${msg} (Check network or Cloudflare keys)`);
     } finally {
       setSubmitting(false);
     }
@@ -355,10 +358,7 @@ function AIReviewLab() {
       setError("Please choose an image file.");
       return;
     }
-    if (!topic.trim()) {
-      setError("Please enter what you want to study before submitting.");
-      return;
-    }
+    const activeTopic = topic.trim() || (milestones[0]?.title ?? "General Mathematics");
     setSubmitting(true);
     setError(null);
     setResult(null);
@@ -372,11 +372,11 @@ function AIReviewLab() {
       if (uploadError) throw new Error(uploadError.message);
 
       const matchedMilestone = milestones.find(
-        (m) => m.title.trim().toLowerCase() === topic.trim().toLowerCase() || m.id === selectedMilestoneId
+        (m) => m.title.trim().toLowerCase() === activeTopic.toLowerCase() || m.id === selectedMilestoneId
       );
       const problemStatement = matchedMilestone
         ? `${matchedMilestone.title}: ${matchedMilestone.description}`
-        : topic.trim();
+        : activeTopic;
 
       const submission = await submitSubmission({
         submissionType: "math",
@@ -394,7 +394,8 @@ function AIReviewLab() {
         },
       ]);
     } catch (submissionError: unknown) {
-      setError(submissionError instanceof Error ? submissionError.message : "Submission failed.");
+      const msg = submissionError instanceof Error ? submissionError.message : "Submission failed.";
+      setError(`Upload failed: ${msg} (Check network or Cloudflare keys)`);
     } finally {
       setSubmitting(false);
     }
@@ -418,6 +419,7 @@ function AIReviewLab() {
   const sendChat = async () => {
     if (!chatInput.trim() || chatLoading) return;
     const question = chatInput.trim();
+    console.log("Chat submitted:", question);
     setChatInput("");
     setChatMessages((msgs) => [...msgs, { role: "user", text: question }]);
     setChatLoading(true);
@@ -469,10 +471,8 @@ function AIReviewLab() {
               </label>
 
               <div className="relative">
-                <input
+                <select
                   id="math-topic-input"
-                  type="text"
-                  list="milestone-suggestions"
                   value={topic}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -483,16 +483,20 @@ function AIReviewLab() {
                     setSelectedMilestoneId(matched ? matched.id : "");
                     if (error) setError(null);
                   }}
-                  placeholder="e.g. Analyzing Research Data, Linear Algebra, Calculus..."
-                  className="w-full px-3 py-2.5 text-sm rounded-lg bg-[var(--card-bg)] border border-[var(--nav-border)] text-[var(--text-app)] placeholder:text-[var(--text-app)]/40 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary min-h-[44px] transition"
-                />
-                {milestones.length > 0 && (
-                  <datalist id="milestone-suggestions">
-                    {milestones.map((m) => (
-                      <option key={m.id} value={m.title} />
-                    ))}
-                  </datalist>
-                )}
+                  className="w-full px-3 py-2.5 text-sm rounded-lg bg-[var(--card-bg)] border border-[var(--nav-border)] text-[var(--text-app)] focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary min-h-[44px] transition"
+                >
+                  {milestones.length > 0 ? (
+                    milestones.map((m) => (
+                      <option key={m.id} value={m.title}>
+                        {m.title}
+                      </option>
+                    ))
+                  ) : (
+                    <option value="" disabled>
+                      No milestones found — create an academic roadmap
+                    </option>
+                  )}
+                </select>
               </div>
 
               {loadingMilestones && (
@@ -501,17 +505,13 @@ function AIReviewLab() {
                   <span>Loading curriculum suggestions...</span>
                 </div>
               )}
-
-              <p className="text-[11px] text-[var(--text-app)]/55">
-                Type what you're working on so OttoAI knows what you're studying and evaluates your work against the right concepts.
-              </p>
             </div>
 
             <UploadDropzone
-              disabled={!topic.trim()}
+              disabled={submitting}
               onSubmit={submitMath}
               submitting={submitting}
-              submitLabel={topic.trim() ? "Submit for AI Review" : "Enter Topic to Upload"}
+              submitLabel="Submit for AI Review"
             />
             {error && <p className="mt-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"><XCircle size={14} />{error}</p>}
           </section>

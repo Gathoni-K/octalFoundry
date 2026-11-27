@@ -1,0 +1,1 @@
+import{t as e}from"./react-DYyP5oxX.js";var t=e(e=>({modules:[],setModules:t=>e({modules:t}),updateModule:(t,n)=>e(e=>({modules:e.modules.map(e=>e.id===t?{...e,...n}:e)})),addModule:t=>e(e=>({modules:[t,...e.modules]})),removeModule:t=>e(e=>({modules:e.modules.filter(e=>e.id!==t)}))}));export{t};

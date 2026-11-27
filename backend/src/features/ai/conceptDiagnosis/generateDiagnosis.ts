@@ -55,9 +55,23 @@ export async function generateDiagnosis(
         return object;
     } catch (err) {
         console.error("Diagnosis generation provider error:", err);
-        if (NoObjectGeneratedError.isInstance(err)) {
-        throw new AIProviderError("AI returned an invalid diagnosis structure");
+        // Fallback to fastInstruct if reasoning model call fails
+        try {
+            console.warn("Attempting fallback to fastInstruct for diagnosis generation...");
+            const { object: fallbackObj, usage: fallbackUsage } = await withRetry(() => generateObject({
+                model: models.fastInstruct,
+                schema: diagnosisGenerationSchema,
+                maxOutputTokens: 4096,
+                prompt: `A student is working on this problem:\n${problemStatement}\n\n${milestoneSection}Their submission history (most recent ${recentSubmissions.length} attempts):\n${historyText}\n\n${priorDiagnosesText}\n\nDiagnose the specific conceptual misunderstanding causing their current mistake. Be precise about what they misunderstand relative to the target milestone concept, not just that they're wrong. If prior diagnoses exist, note whether this is a persisting or evolving issue.`,
+            }));
+            await trackAIUsage(userId, "diagnosis", MODEL_IDS.fastInstruct, fallbackUsage);
+            return fallbackObj;
+        } catch (fallbackErr) {
+            console.error("Diagnosis fallback also failed:", fallbackErr);
+            if (NoObjectGeneratedError.isInstance(err) || NoObjectGeneratedError.isInstance(fallbackErr)) {
+                throw new AIProviderError("AI returned an invalid diagnosis structure");
+            }
+            throw new AIProviderError("Diagnosis generation failed");
         }
-        throw new AIProviderError("Diagnosis generation failed");
     }
 }

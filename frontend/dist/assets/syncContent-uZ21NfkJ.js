@@ -1,0 +1,1 @@
+import{n as e}from"./apiClient-CEGCeU6k.js";async function t(){return e.get(`/api/sync-content/today`)}export{t};

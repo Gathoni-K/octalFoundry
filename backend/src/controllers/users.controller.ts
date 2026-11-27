@@ -14,7 +14,7 @@ import { AuthenticatedRequest } from '../middleware/authMiddleware.js';
 export const getMe = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
         const userId = req.user!.id;
-        let result;
+        let result: Awaited<ReturnType<typeof service.getUserById>>;
 
         try {
             result = await service.getUserById(userId);
@@ -34,6 +34,24 @@ export const getMe = async (req: AuthenticatedRequest, res: Response, next: Next
         }
 
         res.status(200).json(result);
+    } catch (error) {
+        next(error);
+    }
+}
+
+export const updateMe = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+        const userId = req.user!.id;
+        const parsed = z.object({
+            displayName: z.string().trim().min(1, 'Display name is required').max(100),
+        }).safeParse(req.body);
+
+        if (!parsed.success) {
+            throw new ValidationError(parsed.error.issues[0]?.message ?? 'Invalid displayName');
+        }
+
+        const updated = await service.updateUser(userId, { displayName: parsed.data.displayName });
+        res.status(200).json(updated);
     } catch (error) {
         next(error);
     }

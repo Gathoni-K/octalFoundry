@@ -65,6 +65,7 @@ export async function getMyTimetableEntriesHandler(
             tx
                 .select({
                     id: timetableSessions.id,
+                    timetableId: timetableSessions.timetableId,
                     legacyEntryId: timetableSessions.legacyEntryId,
                     dayOfWeek: timetableSessions.dayOfWeek,
                     startTime: timetableSessions.startTime,
@@ -92,6 +93,7 @@ export async function getMyTimetableEntriesHandler(
         res.status(200).json(
             rows.map((r) => ({
                 id: r.id,
+                timetableId: r.timetableId,
                 legacyEntryId: r.legacyEntryId,
                 dayOfWeek: r.dayOfWeek,
                 startTime: toHHmm(r.startTime),

@@ -13,6 +13,7 @@ router.get('/email/:email', authMiddleware, requireRole('admin'), controller.get
 router.post('/', authMiddleware, requireRole('admin'), validate(createUserSchema), controller.createUser);
 
 router.get('/me', authMiddleware, trackActivity('view_dashboard'), controller.getMe as any);
+router.patch('/me', authMiddleware, controller.updateMe as any);
 router.get('/me/weaknesses', authMiddleware, controller.getMyWeaknesses as any);
 router.get('/me/calendar-mode', authMiddleware, controller.getMyCalendarMode as any);
 router.patch('/me/calendar-mode', authMiddleware, controller.updateMyCalendarMode as any);

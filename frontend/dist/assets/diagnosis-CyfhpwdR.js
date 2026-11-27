@@ -1,0 +1,1 @@
+import{n as e}from"./apiClient-CEGCeU6k.js";async function t(t,n){return e.post(`/api/diagnosis/diagnoses`,{submissionId:t,problemAttemptId:n})}async function n(){return e.get(`/api/users/me/weaknesses`)}export{n,t};
