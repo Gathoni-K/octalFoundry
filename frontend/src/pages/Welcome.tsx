@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   GraduationCap,
   ArrowRight,
@@ -12,13 +13,50 @@ import {
   Rocket,
   Wifi,
   CheckCircle2,
+  Loader2,
+  Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { ThemeToggle } from '../components/ThemeToggle';
+import { supabase } from '../lib/supabaseClient';
 
 export default function Welcome() {
   const { session } = useAuth();
+  const navigate = useNavigate();
   const isLoggedIn = Boolean(session);
+  const [demoLoading, setDemoLoading] = useState(false);
+  const [demoError, setDemoError] = useState<string | null>(null);
+
+  const handleDemoLogin = async () => {
+    setDemoLoading(true);
+    setDemoError(null);
+    try {
+      const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
+      const res = await fetch(`${baseUrl}/api/auth/demo-login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody?.error || `Demo login failed (${res.status})`);
+      }
+      const { token_hash } = (await res.json()) as { email: string; token_hash: string };
+      const { error } = await supabase.auth.verifyOtp({
+        token_hash,
+        type: 'magiclink',
+      });
+      if (error) {
+        throw error;
+      }
+      navigate('/dashboard');
+    } catch (e) {
+      console.error('Demo login failed:', e);
+      setDemoError('Demo account is currently unavailable.');
+    } finally {
+      setDemoLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[var(--bg-app)] text-[var(--text-app)] flex flex-col selection:bg-primary/20 selection:text-primary">
@@ -79,7 +117,7 @@ export default function Welcome() {
           </h1>
 
           <p className="text-lg sm:text-xl text-[var(--text-app)]/70 max-w-3xl mx-auto mb-10 leading-relaxed font-medium">
-            Octal Foundry is an AI study buddy that reviews your math and code so you can learn faster.
+            OctalFoundry is an AI study buddy that reviews your math and code so you can learn faster.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -93,6 +131,21 @@ export default function Welcome() {
               </Link>
             ) : (
               <>
+                <button
+                  type="button"
+                  disabled={demoLoading}
+                  onClick={handleDemoLogin}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 bg-[var(--card-bg)] hover:bg-primary/10 text-primary border border-primary/50 hover:border-primary text-base sm:text-lg font-bold px-7 py-4 rounded-2xl shadow-[0_0_20px_rgba(230,126,34,0.15)] hover:shadow-[0_0_30px_rgba(230,126,34,0.3)] transition-all hover:-translate-y-0.5 active:translate-y-0 min-h-[52px] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {demoLoading ? (
+                    <Loader2 size={18} className="animate-spin" />
+                  ) : (
+                    <>
+                      <Sparkles size={18} />
+                      <span>Explore Live Demo</span>
+                    </>
+                  )}
+                </button>
                 <Link
                   to="/signup"
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-primary hover:bg-primary/90 text-white text-base sm:text-lg font-bold px-8 py-4 rounded-2xl shadow-xl shadow-primary/25 transition-all hover:-translate-y-0.5 active:translate-y-0 min-h-[52px]"
@@ -109,6 +162,10 @@ export default function Welcome() {
               </>
             )}
           </div>
+
+          {demoError && (
+            <p className="mt-4 text-sm font-medium text-red-500">{demoError}</p>
+          )}
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-6 text-xs sm:text-sm text-[var(--text-app)]/50 font-medium">
             <span className="flex items-center gap-1.5">

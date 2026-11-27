@@ -35,16 +35,19 @@ export async function mapUnitsToIndustry(units: string[], userId?: string): Prom
 A university student is currently taking the following academic units this semester:
 ${cleanedUnits.map((u, i) => `${i + 1}. ${u}`).join("\n")}
 
-Your mission is to build a direct technical bridge from their classroom mathematics and university theory to cutting-edge, high-impact industry applications and engineering specializations.
-Avoid generic or vague career tracks (do NOT output broad, generic titles like "Software Engineer", "Cloud Data Engineer", or "Web Developer"). Instead, identify specific, advanced engineering domains that directly harness the mathematics, algorithms, and theory from these specific units (e.g., "Artificial Intelligence & Neural Architectures", "High-Frequency Quantitative Trading Engines", "Physics Simulations & 3D Graphics Engines", "Compiler Engineering & Runtime Optimization", "Autonomous Robotics & SLAM", "Cryptographic Protocols & Zero-Knowledge Systems").
+STRICT RULES:
+1. You MUST base the industry applications STRICTLY on the provided units above.
+2. Do NOT generate generic software engineering roles, web development, or unrelated tracks (such as Robotics or Compiler Engineering) unless the provided units are explicitly about them.
+3. If the student's units include "Probability" or "Statistics", you MUST generate careers like "Quantitative Analyst", "Actuarial Scientist", "Data Scientist", or "Risk & Decision Engineer".
+4. For each application, \`connectedUnits\` MUST only reference the exact unit names provided above, formatted as "Unit Name → Practical Application" (e.g. "Probability → Risk Modeling", "Statistics → A/B Testing").
 
 Generate 4 to 6 distinct, high-impact industry applications.
 For each application:
-- title: Specific real-world technical application or domain (e.g. 'Computer Vision & Autonomous Systems', 'Quantitative Trading & Risk Engines')
-- category: Broader industry engineering sector (e.g. 'Robotics & Computer Vision', 'FinTech & Quantitative Engineering', 'Systems & Cloud Infrastructure')
-- pitch: 2-3 inspiring sentences explaining the precise mechanism of how their theoretical coursework directly powers production systems in this domain. Be concrete about the math and algorithms (e.g. "Your Numerical Analysis gives you the exact matrix factorization algorithms needed for graphics rendering, while Linear Algebra powers 3D affine transformations.")
-- connectedUnits: Specify the relevant enrolled units and their practical connection, formatted as "Unit Name → Practical Application" (e.g. "Numerical Analysis → Gradient Descent & Root Finding", "Linear Algebra → Matrix Math & Latent Embeddings", "Probability & Statistics → Stochastic Modeling & Bayesian Inference")
-- industryRoles: 2 to 4 representative production engineering job titles in this space.`,
+- title: Specific real-world technical application or domain derived strictly from the provided units
+- category: Broader industry sector (e.g. 'FinTech & Quantitative Engineering', 'Data Science & Statistical Modeling')
+- pitch: 2-3 sentences explaining the precise mechanism of how their provided coursework directly powers production systems in this domain.
+- connectedUnits: List of the exact provided units formatted as "Unit Name → Practical Application".
+- industryRoles: 2 to 4 representative job titles in this space.`,
         }));
 
         await trackAIUsage(userId, "industry_mapping", MODEL_IDS.fastInstruct, usage);

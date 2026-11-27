@@ -192,35 +192,40 @@ export default function Auth({ initialMode }: AuthProps) {
               <h1 className="text-4xl font-extrabold tracking-tight mb-4 leading-tight">
                 {mode === 'login' ? (
                   <>
-                    Welcome Back, <span className="text-primary">Scholar.</span>
+                    Welcome back to <span className="text-primary">OctalFoundry.</span>
                   </>
                 ) : (
                   <>
-                    Join the Next Generation of <span className="text-primary">Scholars.</span>
+                    Bridge the gap between <span className="text-primary">classroom and career.</span>
                   </>
                 )}
               </h1>
 
-              <p className="text-base text-[var(--text-app)]/70 mb-10 leading-relaxed font-medium">
+              <p className="text-base text-[var(--text-app)]/70 mb-8 leading-relaxed font-medium">
                 {mode === 'login'
-                  ? 'Reclaim your focus with high-end tools built for professional-grade productivity and industrial-strength results.'
-                  : 'Get instant, zero-judgment feedback on your math homework and coding projects. Master every concept on your own schedule.'}
+                  ? "Your AI study buddy is ready. Upload your latest math or code to get instant feedback, or check your roadmap to see what's next."
+                  : 'Stop studying blindly. OctalFoundry reads your timetable, diagnoses your specific weaknesses, and turns your university units into real-world tech skills.'}
               </p>
 
-              <div className="grid grid-cols-2 gap-6 pt-6 border-t border-[var(--nav-border)]">
-                <div>
-                  <p className="text-3xl font-black text-[var(--text-app)]">25k+</p>
-                  <p className="text-xs font-semibold text-[var(--text-app)]/50 mt-1 uppercase tracking-wider">
-                    Active Scholars
-                  </p>
-                </div>
-                <div>
-                  <p className="text-3xl font-black text-tertiary">98%</p>
-                  <p className="text-xs font-semibold text-[var(--text-app)]/50 mt-1 uppercase tracking-wider">
-                    Focus Increase
-                  </p>
-                </div>
-              </div>
+              <ul className="space-y-3 pt-6 border-t border-[var(--nav-border)] text-sm font-medium text-[var(--text-app)]/80">
+                {(mode === 'login'
+                  ? [
+                      'Instant AI homework feedback',
+                      'Discover your knowledge gaps',
+                      'Map your classes to tech careers',
+                    ]
+                  : [
+                      'Free for students',
+                      'Personalized to your syllabus',
+                      'Built-in career roadmaps',
+                    ]
+                ).map((item) => (
+                  <li key={item} className="flex items-center gap-2.5">
+                    <span className="text-primary font-bold">✓</span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
 
             {/* Right Column: Unified Form Card */}

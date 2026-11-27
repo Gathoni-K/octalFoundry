@@ -17,6 +17,7 @@ import { atomOneDark } from "react-syntax-highlighter/dist/esm/styles/hljs";
 import { submitSubmission, abandonProblemAttempt, type SupportedLanguage, type SubmitResult } from "../api/submissions";
 import { createDiagnosis, type DiagnosisResult } from "../api/diagnosis";
 import { getActiveRoadmap, getMilestones, type Milestone } from "../api/roadmap";
+import { getMyTimetableEntries } from "../api/timetable";
 import { supabase } from "../lib/supabaseClient";
 import { apiClient } from "../lib/apiClient";
 import ModeToggle, { type FocusMode } from "../components/ModeToggle";
@@ -205,8 +206,8 @@ function ChatPanel({
             </p>
           </div>
         ) : (
-          messages.map((message, index) => (
-            <div key={`${message.role}-${index}`} className={`flex ${message.role === "user" ? "justify-end" : "justify-start gap-1.5"}`}>
+          messages.map((message) => (
+            <div key={`${message.role}-${message.text}`} className={`flex ${message.role === "user" ? "justify-end" : "justify-start gap-1.5"}`}>
               {message.role === "ai" && <OttoAvatar size="sm" className="mt-0.5 self-start" />}
               <div className={`max-w-[80%] rounded-xl px-3 py-2 text-xs leading-relaxed break-words ${message.role === "user" ? "bg-primary text-white" : "border border-[var(--nav-border)] bg-[var(--bg-app)] text-[var(--text-app)]"}`}>
                 {message.text}
@@ -276,43 +277,54 @@ function AIReviewLab() {
   // Roadmap & Milestone state for contextualized math submissions
   const [topic, setTopic] = useState("");
   const [milestones, setMilestones] = useState<Milestone[]>([]);
+  const [timetableUnits, setTimetableUnits] = useState<string[]>([]);
   const [selectedMilestoneId, setSelectedMilestoneId] = useState<string>("");
   const [loadingMilestones, setLoadingMilestones] = useState(false);
   const [roadmapTopic, setRoadmapTopic] = useState<string | null>(null);
 
   useEffect(() => {
-    setError(null);
+    if (mode) {
+      setError(null);
+    }
   }, [mode]);
 
   useEffect(() => {
     setLoadingMilestones(true);
-    getActiveRoadmap("academic", true)
-      .then(async (rm) => {
-        if (!rm) {
+    Promise.all([
+      getMyTimetableEntries().catch(() => []),
+      getActiveRoadmap("academic", true).catch(() => null),
+    ])
+      .then(async ([entries, rm]) => {
+        const distinctUnits = Array.from(
+          new Set(entries.map((e) => e.unitName?.trim()).filter((u): u is string => Boolean(u)))
+        );
+        setTimetableUnits(distinctUnits);
+
+        if (rm) {
+          setRoadmapTopic(rm.topic);
+          const list = rm.milestones && rm.milestones.length > 0
+            ? rm.milestones
+            : await getMilestones(rm.id);
+          setMilestones(list);
+        } else {
           setMilestones([]);
           setRoadmapTopic(null);
-          return;
         }
-        setRoadmapTopic(rm.topic);
-        const list = rm.milestones && rm.milestones.length > 0
-          ? rm.milestones
-          : await getMilestones(rm.id);
-        setMilestones(list);
-        const inProgress = list.find((m) => m.progress === "inProgress") ?? list[0];
-        if (inProgress) {
-          setSelectedMilestoneId(inProgress.id);
-          setTopic(inProgress.title);
+
+        if (distinctUnits.length > 0) {
+          setTopic(distinctUnits[0]);
+        } else {
+          setTopic("General Mathematics");
         }
-      })
-      .catch((err: unknown) => {
-        console.error("Failed to load roadmap milestones:", err);
       })
       .finally(() => setLoadingMilestones(false));
   }, []);
 
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [chatMessages, chatLoading]);
+    if (chatMessages.length > 0 || chatLoading) {
+      chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [chatMessages.length, chatLoading]);
 
   const beginDiagnosis = (submission: SubmitResult) => {
     if (submission.route !== "needs_diagnosis") return;
@@ -485,16 +497,20 @@ function AIReviewLab() {
                   }}
                   className="w-full px-3 py-2.5 text-sm rounded-lg bg-[var(--card-bg)] border border-[var(--nav-border)] text-[var(--text-app)] focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary min-h-[44px] transition"
                 >
-                  {milestones.length > 0 ? (
+                  {timetableUnits.length > 0 ? (
+                    timetableUnits.map((unit) => (
+                      <option key={unit} value={unit}>
+                        {unit}
+                      </option>
+                    ))
+                  ) : milestones.length > 0 ? (
                     milestones.map((m) => (
                       <option key={m.id} value={m.title}>
                         {m.title}
                       </option>
                     ))
                   ) : (
-                    <option value="" disabled>
-                      No milestones found — create an academic roadmap
-                    </option>
+                    <option value="General Mathematics">General Mathematics</option>
                   )}
                 </select>
               </div>
@@ -541,8 +557,9 @@ function AIReviewLab() {
                 {submitting ? "Submitting..." : "Submit Code for Review"}
               </button>
               <div className="flex flex-col gap-2">
-                <label className="text-xs font-bold uppercase tracking-wide text-[var(--text-app)]/50">Problem Statement <span className="font-normal normal-case">(optional)</span></label>
+                <label htmlFor="code-problem-statement" className="text-xs font-bold uppercase tracking-wide text-[var(--text-app)]/50">Problem Statement <span className="font-normal normal-case">(optional)</span></label>
                 <textarea
+                  id="code-problem-statement"
                   value={problemStatement}
                   onChange={(event) => setProblemStatement(event.target.value)}
                   placeholder="Describe the problem you're solving..."
@@ -550,8 +567,9 @@ function AIReviewLab() {
                 />
               </div>
               <div className="mt-3 flex flex-col gap-2">
-                <label className="text-xs font-bold uppercase tracking-wide text-[var(--text-app)]/50">Expected Output <span className="font-normal normal-case">(optional)</span></label>
+                <label htmlFor="code-expected-output" className="text-xs font-bold uppercase tracking-wide text-[var(--text-app)]/50">Expected Output <span className="font-normal normal-case">(optional)</span></label>
                 <input
+                  id="code-expected-output"
                   value={expectedAnswer}
                   onChange={(event) => setExpectedAnswer(event.target.value)}
                   placeholder="What should the correct output be?"
