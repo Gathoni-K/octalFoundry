@@ -11,6 +11,7 @@ interface AuthContextType {
     loading: boolean;
     error: string | null;
     retryConnection: () => void;
+    updateLocalProfile: (profile: UserProfile) => void;
 }
 
 const USER_PROFILE_CACHE_KEY = 'octal_user_profile_cache';
@@ -42,6 +43,7 @@ const AuthContext = createContext<AuthContextType>({
     loading: true,
     error: null,
     retryConnection: () => {},
+    updateLocalProfile: () => {},
 });
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -136,8 +138,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return () => listener.subscription.unsubscribe();
     }, [initAuth]);
 
+    const updateLocalProfile = useCallback((profile: UserProfile) => {
+        setUserProfile(profile);
+        setCachedUserProfile(profile);
+    }, []);
+
     return (
-        <AuthContext.Provider value={{ session, userProfile, loading, error, retryConnection: () => void initAuth() }}>
+        <AuthContext.Provider value={{ session, userProfile, loading, error, retryConnection: () => void initAuth(), updateLocalProfile }}>
             {children}
         </AuthContext.Provider>
     );

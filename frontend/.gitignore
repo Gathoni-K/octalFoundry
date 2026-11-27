@@ -1,29 +1,3 @@
-<<<<<<< HEAD
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-
-node_modules
-dist
-dist-ssr
-*.local
-
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
-.DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-=======
 # ========================
 # Node & Dependencies
 # ========================
@@ -64,4 +38,3 @@ Thumbs.db
 # Drizzle ORM
 # ========================
 .drizzle/
->>>>>>> 54f0a43d8a1bd4d0e8e55a11016e4ed95efd9faa

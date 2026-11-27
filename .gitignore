@@ -22,6 +22,11 @@ yarn-error.log
 backend/dist/
 backend/build/
 
+# Build outputs
+dist/
+frontend/dist/
+
+
 # Frontend (Vite) build
 client/dist/
 client/dist-ssr/

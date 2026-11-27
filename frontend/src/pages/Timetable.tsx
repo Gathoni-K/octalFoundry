@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { useModuleStore } from "../store/StoreGlobleState";
 import { handleUpload as uploadTimetable } from "../features/timetable/uploadTimetable";
+import { getTimetableImageUrl } from "../api/timetable";
+import { apiClient } from "../lib/apiClient";
 import { getTodaysTimetable, getMyTimetableEntries, type TodayEntry } from "../api/timetable";
 import { getTodaysSyncContent, type SyncContentItem } from "../api/syncContent";
 import { ApiError } from "../lib/apiClient";
@@ -76,6 +78,10 @@ const Timetable = () => {
   const [todayDay, setTodayDay] = useState('');
   const [nextSync, setNextSync] = useState<SyncContentItem | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const [lightboxLoading, setLightboxLoading] = useState(false);
+  const [lightboxError, setLightboxError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -462,15 +468,56 @@ const Timetable = () => {
                 <FileText size={24} className="text-tertiary" />
                 Preview Analysis
               </h2>
-              <button
-                type="button"
-                onClick={() => setIsAddModalOpen(true)}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-primary bg-primary/10 hover:bg-primary/20 px-3.5 py-2 rounded-xl transition-all cursor-pointer min-h-[44px]"
-              >
-                <Plus size={16} aria-hidden="true" />
-                <span>Add Class</span>
-              </button>
+              <div className="flex items-center gap-2">
+                {modules.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={lightboxLoading}
+                    onClick={async () => {
+                      setLightboxLoading(true);
+                      setLightboxError(null);
+                      try {
+                        const entries = await apiClient.get<Array<{ timetableId?: string }>>("/api/timetable/entries");
+                        const tId = entries?.[0]?.timetableId;
+                        if (!tId) {
+                          setLightboxError("No original timetable image is linked to this schedule.");
+                          return;
+                        }
+                        const { signedUrl } = await getTimetableImageUrl(tId);
+                        setLightboxUrl(signedUrl);
+                        setLightboxOpen(true);
+                      } catch (err) {
+                        console.error("Failed to load original timetable image:", err);
+                        setLightboxError(
+                          err instanceof Error
+                            ? `Failed to load timetable image: ${err.message}`
+                            : "Failed to load original timetable image."
+                        );
+                      } finally {
+                        setLightboxLoading(false);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--text-app)] bg-[var(--text-app)]/5 hover:bg-[var(--text-app)]/10 px-3.5 py-2 rounded-xl transition-all cursor-pointer min-h-[44px] disabled:opacity-50"
+                  >
+                    <span>{lightboxLoading ? "Loading..." : "View Original Timetable"}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setIsAddModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-primary bg-primary/10 hover:bg-primary/20 px-3.5 py-2 rounded-xl transition-all cursor-pointer min-h-[44px]"
+                >
+                  <Plus size={16} aria-hidden="true" />
+                  <span>Add Class</span>
+                </button>
+              </div>
             </div>
+
+            {lightboxError && (
+              <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
+                {lightboxError}
+              </div>
+            )}
 
             {modules.length === 0 ? (
               <p className="text-sm text-[var(--text-app)]/40 mb-8">
@@ -493,6 +540,39 @@ const Timetable = () => {
             isOpen={isAddModalOpen}
             onClose={() => setIsAddModalOpen(false)}
           />
+
+          {lightboxOpen && lightboxUrl && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              tabIndex={-1}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setLightboxOpen(false);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setLightboxOpen(false);
+              }}
+            >
+              <div
+                className="relative max-w-5xl max-h-[90vh] w-full flex items-center justify-center"
+              >
+                <button
+                  type="button"
+                  onClick={() => setLightboxOpen(false)}
+                  aria-label="Close image viewer"
+                  className="absolute -top-10 right-0 rounded-full bg-white/10 hover:bg-white/20 p-2 text-white cursor-pointer"
+                >
+                  ✕
+                </button>
+                <img
+                  src={lightboxUrl}
+                  alt="Original uploaded timetable"
+                  className="max-h-[85vh] max-w-full rounded-xl object-contain shadow-2xl"
+                />
+              </div>
+            </div>
+          )}
 
 
         </div>

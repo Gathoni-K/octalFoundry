@@ -17,3 +17,7 @@ export async function getMyProfile(): Promise<UserProfile> {
 export async function markOnboarded(): Promise<{ hasOnboarded: boolean }> {
     return apiClient.patch<{ hasOnboarded: boolean }>('/api/users/me/onboarded', {});
 }
+
+export async function updateUsername(displayName: string): Promise<UserProfile> {
+    return apiClient.patch<UserProfile>('/api/users/me', { displayName });
+}

@@ -2,7 +2,8 @@ import { cloudflareProvider } from "./providers.js";
 
 export const MODEL_IDS = {
     fastInstruct: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-    reasoning: "@cf/deepseek-ai/deepseek-r1-distill-qwen-32b",
+    // Reasoning & Math Diagnosis Model: Llama 3.3 70B (replacing deprecated DeepSeek R1 Distill Qwen 32B)
+    reasoning: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     // Downgraded from 70B to 3B for fast, cheap tone guardrail checks
     guardrail: "@cf/meta/llama-3.2-3b-instruct",
     vision: "@cf/meta/llama-3.2-11b-vision-instruct",

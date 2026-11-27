@@ -88,6 +88,24 @@ function repairMathJSON(text: string): string {
     return text;
 }
 
+export function generateFallbackDiagnosis(): MathExtractionGeneration {
+    return {
+        steps: [
+            {
+                stepNumber: 1,
+                content: "Uploaded mathematical work",
+                confidence: "medium",
+            },
+        ],
+        diagnosis: {
+            misconception: "General conceptual review needed — inspect intermediate steps",
+            confidence: "low",
+            evidence: "Generated from fallback rule after AI service timeout or error",
+        },
+        isFallback: true,
+    };
+}
+
 export async function extractMathSubmission(imageUrl: string, userId?: string): Promise<MathExtractionGeneration> {
     const mediaType = imageUrl.toLowerCase().includes(".png") ? "image/png" : "image/jpeg";
     try {
@@ -113,7 +131,7 @@ export async function extractMathSubmission(imageUrl: string, userId?: string): 
         await trackAIUsage(userId, "ocr_math", MODEL_IDS.vision, usage);
         return object;
     } catch (err) {
-        console.error("Math AI extraction provider error:", err);
+        console.error("CRITICAL AI ERROR:", err);
         if (NoObjectGeneratedError.isInstance(err)) {
             console.log("RAW MODEL OUTPUT:", err.text);
             throw new AIProviderError("AI could not extract a valid math step structure from the image");

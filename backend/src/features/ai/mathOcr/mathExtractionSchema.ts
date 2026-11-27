@@ -11,5 +11,6 @@ export const mathExtractionSchema = z.object({
         confidence: z.enum(["low", "medium", "high"]).describe("How certain you are this diagnosis is correct, based on the written steps."),
         evidence: z.string().describe("What specifically in the student's submission supports this diagnosis."),
     }).optional(),
+    isFallback: z.boolean().optional(),
 });
 export type MathExtractionGeneration = z.infer<typeof mathExtractionSchema>;

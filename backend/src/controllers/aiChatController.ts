@@ -26,6 +26,8 @@ export async function aiChatHandler(
         return;
     }
 
+    console.log("Backend received chat:", parsed.data.message);
+
     try {
         const reply = await processAIChat({
             ...parsed.data,
