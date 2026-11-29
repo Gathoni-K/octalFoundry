@@ -181,7 +181,7 @@ export default function Auth({ initialMode }: AuthProps) {
             {/* Left Column: Brand Story / Scholar Perks (Desktop) */}
             <div className="hidden lg:flex flex-col justify-center px-8 py-12">
               <div className="inline-flex items-center gap-2.5 mb-6">
-                <div className="w-11 h-11 bg-primary rounded-xl flex items-center justify-center shadow-lg shadow-primary/20 shrink-0">
+                <div className="w-11 h-11 bg-primary rounded-xl flex items-center justify-center shadow-sm shrink-0">
                   <GraduationCap className="text-white w-7 h-7" />
                 </div>
                 <span className="text-2xl font-bold tracking-tight text-[var(--text-app)]">
@@ -354,7 +354,7 @@ export default function Auth({ initialMode }: AuthProps) {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full mt-2 bg-primary hover:bg-primary/90 text-white font-bold py-3.5 px-4 rounded-xl shadow-md shadow-primary/20 transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed min-h-[48px] flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full mt-2 bg-primary hover:bg-primary-hover text-white font-semibold py-3.5 px-4 rounded-xl shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-[48px] flex items-center justify-center gap-2 cursor-pointer"
                   >
                     {loading ? (
                       <>

@@ -364,7 +364,7 @@ export const TimetableReviewCard: React.FC<Props> = ({ module: item }) => {
                                     onClick={handleQuickConfirm}
                                     disabled={isSaving}
                                     aria-label={`Confirm ${item.unitName}`}
-                                    className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-primary hover:brightness-110 active:scale-95 px-3.5 py-1.5 rounded-lg transition-all cursor-pointer shadow-sm shadow-primary/20 disabled:opacity-50 min-h-[44px]"
+                                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-primary hover:bg-primary-hover px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer shadow-sm disabled:opacity-50 min-h-[44px]"
                                 >
                                     {isSaving ? <Loader2 size={14} className="animate-spin" /> : "Confirm"}
                                 </button>
@@ -587,7 +587,7 @@ export const TimetableReviewCard: React.FC<Props> = ({ module: item }) => {
                         <button
                             type="submit"
                             disabled={isSaving}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-primary hover:brightness-110 active:scale-95 rounded-lg transition-all shadow-md shadow-primary/20 disabled:opacity-50 cursor-pointer min-h-[44px]"
+                            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-primary hover:bg-primary-hover rounded-lg transition-colors shadow-sm disabled:opacity-50 cursor-pointer min-h-[44px]"
                         >
                             {isSaving && <Loader2 size={13} className="animate-spin" />}
                             <span>Save and Confirm</span>

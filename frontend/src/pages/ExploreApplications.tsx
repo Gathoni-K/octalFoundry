@@ -2,8 +2,6 @@ import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Compass,
-  Sparkles,
-  Rocket,
   ArrowRight,
   Briefcase,
   Layers,
@@ -13,7 +11,6 @@ import {
   RefreshCw,
   Loader2,
   Sun,
-  Flame,
 } from 'lucide-react';
 import { createRoadmap } from '../api/roadmap';
 import {
@@ -199,17 +196,17 @@ export default function ExploreApplications() {
           ) : units.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-8 px-4 text-center border border-dashed border-[var(--nav-border)] rounded-xl bg-[var(--bg-app)]/40">
               <BookOpen size={28} className="text-[var(--text-app)]/30 mb-2" />
-              <p className="text-sm font-bold text-[var(--text-app)]">No Semester Units Found</p>
-              <p className="text-xs text-[var(--text-app)]/50 max-w-md mt-1 mb-4 leading-relaxed">
-                Upload your class timetable so our AI can analyze your syllabus and discover industry engineering tracks tailored to your classes.
+              <p className="text-sm font-bold text-[var(--text-app)]">No classes added yet</p>
+              <p className="text-xs text-[var(--text-muted)] max-w-md mt-1 mb-4 leading-relaxed">
+                Upload your timetable to see career tracks matched to your classes.
               </p>
               <button
                 type="button"
                 onClick={() => navigate('/timetable')}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-orange-600 transition-colors shadow-sm cursor-pointer"
+                className="flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-semibold transition-colors shadow-sm cursor-pointer"
               >
-                <Calendar size={14} />
-                Upload Semester Timetable
+                <Calendar size={14} aria-hidden="true" />
+                Upload timetable
               </button>
             </div>
           ) : (
@@ -231,17 +228,17 @@ export default function ExploreApplications() {
 
       {/* HOLIDAY PROMPT BANNER (HOLIDAY MODE ONLY) */}
       {isHoliday && (
-        <div className="rounded-2xl border border-amber-500/20 bg-gradient-to-r from-amber-500/10 via-orange-500/5 to-transparent p-5 sm:p-6 shadow-[var(--card-shadow)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="rounded-xl border border-[var(--nav-border)] bg-[var(--surface-accent)] p-5 shadow-[var(--card-shadow)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start sm:items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 shrink-0">
-              <Flame size={20} />
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
+              <Sun size={18} aria-hidden="true" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-[var(--text-app)]">
-                Holiday Build Mode: Focus On Concrete Projects
+              <h3 className="text-sm font-semibold text-[var(--text-app)]">
+                Holiday projects
               </h3>
-              <p className="text-xs text-[var(--text-app)]/60 mt-0.5 max-w-xl">
-                No classes in session. Pick an ambitious technology stack, follow the phased roadmap, and ship portfolio-ready applications.
+              <p className="text-xs text-[var(--text-muted)] mt-0.5 max-w-xl">
+                Pick a track below to build practical projects based on the units you took this semester.
               </p>
             </div>
           </div>
@@ -249,10 +246,10 @@ export default function ExploreApplications() {
             type="button"
             onClick={() => fetchCurriculumAndRecommendations(true)}
             disabled={loadingRecommendations}
-            className="flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-xl bg-[var(--card-bg)] border border-[var(--nav-border)] text-[var(--text-app)] hover:border-amber-500/50 transition-all cursor-pointer self-start sm:self-center shrink-0 disabled:opacity-40"
+            className="flex items-center gap-1.5 text-xs font-medium px-3.5 py-2 min-h-[44px] rounded-lg bg-[var(--card-bg)] border border-[var(--nav-border)] text-[var(--text-app)] hover:bg-[var(--card-muted)] transition-colors cursor-pointer self-start sm:self-center shrink-0 disabled:opacity-40"
           >
-            <RefreshCw size={13} className={loadingRecommendations ? 'animate-spin text-amber-500' : 'text-amber-500'} />
-            Refresh Project Tracks
+            <RefreshCw size={13} className={loadingRecommendations ? 'animate-spin text-primary' : 'text-primary'} aria-hidden="true" />
+            Refresh tracks
           </button>
         </div>
       )}
@@ -261,31 +258,39 @@ export default function ExploreApplications() {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-bold text-[var(--text-app)] flex items-center gap-2">
-              <Sparkles size={18} className="text-primary" />
-              {isHoliday ? 'Featured Holiday Career Tracks' : 'Recommended Career Specializations'}
+            <h2 className="text-lg font-semibold text-[var(--text-app)]">
+              Recommended career tracks
             </h2>
-            <p className="text-xs text-[var(--text-app)]/55 mt-0.5">
-              Select any track to generate a tailored, multi-tier learning roadmap.
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              Select a track to create a step-by-step project roadmap.
             </p>
           </div>
         </div>
 
         {loadingRecommendations ? (
-          <div className="rounded-2xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-12 text-center shadow-[var(--card-shadow)] flex flex-col items-center justify-center gap-3">
-            <Loader2 size={32} className="animate-spin text-primary" />
-            <p className="text-sm font-bold text-[var(--text-app)]">
-              {isHoliday
-                ? 'Synthesizing High-Impact Holiday Project Tracks...'
-                : 'Mapping Coursework to Tech Careers...'}
+          <div className="rounded-xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-10 text-center shadow-[var(--card-shadow)] flex flex-col items-center justify-center gap-3">
+            <Loader2 size={28} className="animate-spin text-primary" />
+            <p className="text-sm font-semibold text-[var(--text-app)]">
+              Finding career tracks for your units...
             </p>
-            <p className="text-xs text-[var(--text-app)]/50 max-w-sm">
-              Our curriculum AI is structuring modern engineering domains with production tools and hands-on challenges.
+            <p className="text-xs text-[var(--text-muted)] max-w-sm">
+              Matching your semester coursework to real-world roles and projects.
             </p>
           </div>
         ) : recommendations.length === 0 && !isHoliday && units.length > 0 ? (
-          <div className="rounded-2xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-8 text-center text-xs text-[var(--text-app)]/50">
-            No recommendations generated yet. Click &quot;Re-analyze Coursework&quot; above.
+          <div className="rounded-xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-8 text-center flex flex-col items-center gap-3 shadow-[var(--card-shadow)]">
+            <h3 className="text-base font-semibold text-[var(--text-app)]">No career tracks yet</h3>
+            <p className="text-xs text-[var(--text-muted)] max-w-sm">
+              Refresh to see real-world projects and roles matched to your classes.
+            </p>
+            <button
+              type="button"
+              onClick={() => fetchCurriculumAndRecommendations(true)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              <RefreshCw size={14} aria-hidden="true" />
+              <span>Refresh tracks</span>
+            </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -294,7 +299,7 @@ export default function ExploreApplications() {
               return (
                 <div
                   key={`${app.category}-${app.title}`}
-                  className="group flex flex-col justify-between rounded-2xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-6 shadow-[var(--card-shadow)] hover:border-primary/60 hover:-translate-y-1 hover:shadow-primary/20 transition-all duration-300 relative overflow-hidden"
+                  className="group flex flex-col justify-between rounded-xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-5 shadow-[var(--card-shadow)] hover:border-primary/40 transition-colors relative overflow-hidden"
                 >
                   <div className="space-y-4">
                     {/* CATEGORY */}
@@ -370,18 +375,17 @@ export default function ExploreApplications() {
                     type="button"
                     onClick={() => handleGenerateRoadmap(app.title)}
                     disabled={generatingTrack !== null}
-                    className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-2.5 px-4 text-xs font-bold text-white shadow-md shadow-primary/20 hover:bg-orange-600 active:scale-[0.99] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-primary hover:bg-primary-hover py-2.5 px-4 min-h-[44px] text-xs font-medium text-white transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {isGeneratingThis ? (
                       <>
                         <Loader2 size={14} className="animate-spin" />
-                        Synthesizing your roadmap...
+                        <span>Creating roadmap...</span>
                       </>
                     ) : (
                       <>
-                        <Rocket size={14} />
-                        Generate Roadmap
-                        <ArrowRight size={13} />
+                        <span>Create roadmap</span>
+                        <ArrowRight size={13} aria-hidden="true" />
                       </>
                     )}
                   </button>

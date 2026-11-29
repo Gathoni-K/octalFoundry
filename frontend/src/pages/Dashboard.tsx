@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import WeekendSprintCard from '../components/WeekendSprintCard';
 import ConceptMasteryWidget from '../components/ConceptMasteryWidget';
 import MidWeekSyncWidget from '../components/MidWeekSyncWidget';
-import { Home, Rocket, Loader2 } from 'lucide-react';
+import { Home, Compass, Loader2, Calendar, Target } from 'lucide-react';
 import { useModeStore } from '../components/useModeStore';
 import { getTodaysSyncContent } from '../api/syncContent';
 import { getTodaysProbes, getConceptMastery } from '../api/probes';
@@ -217,27 +217,20 @@ const Dashboard: React.FC = () => {
         />
       )}
       <header>
-        <h1 className="text-3xl font-bold text-[var(--text-app)] flex items-center gap-3">
-          {mode === 'Holiday' && <Home size={28} className="text-tertiary" />}
-          {mode === 'Holiday' ? `Turn your break into real builds, ${displayName}!` : `Welcome back, ${displayName}!`}
+        <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text-app)] flex items-center gap-2.5">
+          {mode === 'Holiday' && <Home size={24} className="text-tertiary" aria-hidden="true" />}
+          {mode === 'Holiday' ? `Your break projects, ${displayName}` : `Welcome back, ${displayName}`}
         </h1>
-        <p className="text-[var(--text-app)]/60 mt-2">
+        <p className="text-sm text-[var(--text-muted)] mt-1.5">
           {mode === 'Holiday'
-            ? 'Off campus, master industry tech stacks, explore career specializations, and launch real-world builds.'
-            : "Here's what's happening with your studies today."}
+            ? 'Explore career tracks and work on personal projects between semesters.'
+            : "Here is your study plan and progress for today."}
         </p>
-        <span className={`inline-block mt-2 px-3 py-1 rounded-full text-xs font-bold ${
-          mode === 'Holiday'
-            ? 'bg-tertiary/10 text-tertiary'
-            : 'bg-primary/10 text-primary'
-        }`}>
-          {mode} Mode
-        </span>
       </header>
 
       {/* Waking Up Otto Notice (appears if widgets loading takes > 3s on Render cold start) */}
       {isWakingUp && isAnyWidgetLoading && (
-        <div className="p-4 sm:p-5 rounded-2xl bg-primary/10 border border-primary/25 flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left shadow-lg shadow-primary/5 animate-in fade-in slide-in-from-top-3 duration-500">
+        <div className="p-4 sm:p-5 rounded-2xl bg-[var(--surface-accent)] border border-[var(--nav-border)] flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left shadow-sm">
           <div className="p-2.5 rounded-2xl bg-[var(--card-bg)] border border-primary/30 shrink-0 animate-pulse shadow-sm">
             <OttoAvatar size="md" />
           </div>
@@ -258,36 +251,62 @@ const Dashboard: React.FC = () => {
 
       {mode === 'Semester' && (
         <section>
-          <h2 className="text-xl font-semibold mb-6 flex items-center gap-2 text-[var(--text-app)]">
-            <span className="w-2 h-6 bg-orange-500 rounded-full"></span>
-            Sync & Sprint
+          <h2 className="text-lg font-semibold mb-4 text-[var(--text-app)]">
+            Today's study plan
           </h2>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2">
               {syncLoading ? (
-                <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 animate-pulse h-64" />
+                <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-xl p-6 animate-pulse h-56" />
               ) : syncItems.length > 0 && syncWindow === 'weekend' ? (
                 <WeekendSprintCard
-                  tag="Weekend Foundry Sprint"
+                  tag="Weekend study block"
                   title={syncItems[0].label}
-                  description="Structured deep-dive for your hardest milestone. No distractions."
-                  ctaLabel="Begin Sprint"
+                  description="A focused block for your highest-priority topic this week."
+                  ctaLabel="Start session"
+                  onAction={() => navigate('/focus')}
                 />
               ) : syncItems.length > 0 && syncWindow === 'midweek' ? (
                 <MidWeekSyncWidget items={syncItems} />
               ) : (
-                <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 text-center text-sm text-[var(--text-app)]/40">
-                  No sync items for today, check back tomorrow.
+                <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-xl p-6 shadow-[var(--card-shadow)] flex flex-col items-start justify-between gap-4">
+                  <div className="space-y-1">
+                    <h3 className="text-base font-semibold text-[var(--text-app)]">No study blocks scheduled today</h3>
+                    <p className="text-sm text-[var(--text-muted)]">
+                      Once your timetable is added, your daily study blocks and free gaps will appear here.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/timetable')}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-lg bg-primary hover:bg-primary-hover text-white text-sm font-medium transition-colors cursor-pointer"
+                  >
+                    <Calendar size={16} aria-hidden="true" />
+                    <span>Add your classes</span>
+                  </button>
                 </div>
               )}
             </div>
             {conceptsLoading ? (
-              <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 animate-pulse h-48" />
+              <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-xl p-6 animate-pulse h-48" />
             ) : concepts.length > 0 ? (
               <ConceptMasteryWidget concepts={concepts} />
             ) : (
-              <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 text-center text-sm text-[var(--text-app)]/40">
-                No active concepts to diagnose right now. Great job!
+              <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-xl p-6 shadow-[var(--card-shadow)] flex flex-col items-start justify-between gap-4">
+                <div className="space-y-1">
+                  <h3 className="text-base font-semibold text-[var(--text-app)]">Topic progress</h3>
+                  <p className="text-sm text-[var(--text-muted)]">
+                    Submit a math problem or code snippet to see which concepts need review.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate('/focus')}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-lg border border-[var(--nav-border)] hover:bg-[var(--card-muted)] text-[var(--text-app)] text-sm font-medium transition-colors cursor-pointer"
+                >
+                  <Target size={16} aria-hidden="true" />
+                  <span>Start a session</span>
+                </button>
               </div>
             )}
             <div className={(probesLoading || probeGenerating || probes.length > 0) ? "lg:col-span-2" : "lg:col-span-3"}>
@@ -333,9 +352,9 @@ const Dashboard: React.FC = () => {
             <button 
               type="button"
               onClick={() => navigate('/applications')}
-              className="flex items-center gap-2 px-5 py-2.5 bg-tertiary text-white rounded-xl text-sm font-bold cursor-pointer hover:opacity-90 transition shadow-md shadow-tertiary/20">
-              <Rocket size={16} />
-              Explore Industry Roadmaps
+              className="flex items-center gap-2 px-5 py-2.5 min-h-[44px] bg-tertiary text-white rounded-lg text-sm font-medium cursor-pointer hover:opacity-90 transition-opacity">
+              <Compass size={16} aria-hidden="true" />
+              Explore career tracks
             </button>
           </div>
           <WeaknessProfileWidget weaknesses={weaknesses} loading={weaknessesLoading} />

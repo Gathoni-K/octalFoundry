@@ -29,22 +29,16 @@ function StatusBadge() {
     }
   }
 
-  const showPulse = !toggleSeen
-
   return (
     <div className="flex flex-col items-start gap-1">
-      {/* Segmented pill control */}
+      {/* Segmented control */}
       <div
-        className={`relative inline-flex items-center bg-[var(--bg-app)] p-1 rounded-full border border-[var(--nav-border)] transition-all ${
-          showPulse
-            ? "ring-2 ring-primary/40 ring-offset-1 ring-offset-[var(--nav-bg)] animate-pulse"
-            : ""
-        }`}
+        className="relative inline-flex items-center bg-[var(--bg-app)] p-1 rounded-lg border border-[var(--nav-border)]"
         role="group"
-        aria-label="Learning mode"
+        aria-label="Study mode"
       >
         {saving && (
-          <span className="absolute inset-0 flex items-center justify-center rounded-full z-10 bg-[var(--bg-app)]/60">
+          <span className="absolute inset-0 flex items-center justify-center rounded-lg z-10 bg-[var(--bg-app)]/70">
             <Loader2 size={14} className="animate-spin text-primary" />
           </span>
         )}
@@ -55,10 +49,10 @@ function StatusBadge() {
           disabled={saving}
           onClick={() => void handleSetMode("Semester")}
           aria-pressed={mode === "Semester"}
-          className={`flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer select-none ${
+          className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer select-none ${
             mode === "Semester"
-              ? "bg-tertiary text-white shadow-md"
-              : "text-[var(--text-app)]/60 hover:text-[var(--text-app)]"
+              ? "bg-tertiary text-white"
+              : "text-[var(--text-muted)] hover:text-[var(--text-app)]"
           }`}
         >
           <GraduationCap size={13} aria-hidden="true" />
@@ -71,10 +65,10 @@ function StatusBadge() {
           disabled={saving}
           onClick={() => void handleSetMode("Holiday")}
           aria-pressed={mode === "Holiday"}
-          className={`flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer select-none ${
+          className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer select-none ${
             mode === "Holiday"
-              ? "bg-primary text-white shadow-md"
-              : "text-[var(--text-app)]/60 hover:text-[var(--text-app)]"
+              ? "bg-primary text-white"
+              : "text-[var(--text-muted)] hover:text-[var(--text-app)]"
           }`}
         >
           <Palmtree size={13} aria-hidden="true" />
@@ -84,7 +78,7 @@ function StatusBadge() {
 
       {/* Suggested mode hint */}
       {suggestedMode !== mode && !saving && (
-        <span className="text-[10px] text-[var(--text-app)]/50 pl-1">
+        <span className="text-[11px] text-[var(--text-muted)] pl-1">
           Suggested: {suggestedMode}
         </span>
       )}

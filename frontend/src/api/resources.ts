@@ -19,3 +19,7 @@ export async function uploadResource(title: string, sourceFilePath: string): Pro
         sourceFilePath
     });
 }
+
+export async function getResourceSignedUrl(id: string): Promise<{ signedUrl: string; expiresIn: number }> {
+    return apiClient.get<{ signedUrl: string; expiresIn: number }>(`/api/resources/${id}/url`);
+}

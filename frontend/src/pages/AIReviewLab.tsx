@@ -8,7 +8,6 @@ import {
   Paperclip,
   RefreshCw,
   Send,
-  Sparkles,
   Upload,
   XCircle,
 } from "lucide-react";
@@ -23,6 +22,7 @@ import { apiClient } from "../lib/apiClient";
 import ModeToggle, { type FocusMode } from "../components/ModeToggle";
 import UploadDropzone from "../components/UploadDropzone";
 import OttoAvatar from "../components/OttoAvatar";
+import { useBusyStore } from "../store/useBusyStore";
 
 const LANGUAGES: { value: SupportedLanguage; label: string }[] = [
   { value: "javascript", label: "JavaScript" },
@@ -184,12 +184,8 @@ function ChatPanel({
       <div className="mb-3 flex items-center justify-between border-b border-[var(--nav-border)] pb-3">
         <div className="flex items-center gap-2">
           <OttoAvatar size="sm" aria-hidden="true" />
-          <span className="text-xs font-bold text-[var(--text-app)]">In-Chat OttoAI</span>
+          <span className="text-xs font-bold text-[var(--text-app)]">OttoAI Chat</span>
         </div>
-        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-          <Sparkles size={10} aria-hidden="true" />
-          Live
-        </span>
       </div>
 
       <div className="mb-3 flex max-h-56 flex-col gap-3 overflow-y-auto">
@@ -326,6 +322,20 @@ function AIReviewLab() {
     }
   }, [chatMessages.length, chatLoading]);
 
+  const setBusy = useBusyStore((state) => state.setBusy);
+  const hasActiveFocusWork =
+    submitting ||
+    diagnosing ||
+    chatLoading ||
+    code.trim().length > 0 ||
+    problemStatement.trim().length > 0 ||
+    chatInput.trim().length > 0;
+
+  useEffect(() => {
+    setBusy("focus-session", hasActiveFocusWork);
+    return () => setBusy("focus-session", false);
+  }, [hasActiveFocusWork, setBusy]);
+
   const beginDiagnosis = (submission: SubmitResult) => {
     if (submission.route !== "needs_diagnosis") return;
     setDiagnosing(true);
@@ -431,7 +441,6 @@ function AIReviewLab() {
   const sendChat = async () => {
     if (!chatInput.trim() || chatLoading) return;
     const question = chatInput.trim();
-    console.log("Chat submitted:", question);
     setChatInput("");
     setChatMessages((msgs) => [...msgs, { role: "user", text: question }]);
     setChatLoading(true);
