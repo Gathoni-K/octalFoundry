@@ -11,7 +11,7 @@ interface AuthContextType {
     loading: boolean;
     error: string | null;
     retryConnection: () => void;
-    updateLocalProfile: (profile: UserProfile) => void;
+    updateLocalProfile: (patch: Partial<UserProfile>) => void;
 }
 
 const USER_PROFILE_CACHE_KEY = 'octal_user_profile_cache';
@@ -138,9 +138,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return () => listener.subscription.unsubscribe();
     }, [initAuth]);
 
-    const updateLocalProfile = useCallback((profile: UserProfile) => {
-        setUserProfile(profile);
-        setCachedUserProfile(profile);
+    const updateLocalProfile = useCallback((patch: Partial<UserProfile>) => {
+        setUserProfile((prev) => {
+            if (!prev) return prev;
+            const next = { ...prev, ...patch };
+            setCachedUserProfile(next);
+            return next;
+        });
     }, []);
 
     return (

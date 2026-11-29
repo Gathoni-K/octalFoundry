@@ -4,7 +4,7 @@ import OttoAvatar from './OttoAvatar';
 import { markOnboarded } from '../api/users';
 
 interface OnboardingModalProps {
-  onDismiss: () => void;
+  onComplete: (hasOnboarded: boolean) => void;
 }
 
 interface TourStep {
@@ -45,12 +45,13 @@ const TOUR_STEPS: TourStep[] = [
   },
 ];
 
-export default function OnboardingModal({ onDismiss }: OnboardingModalProps) {
+export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
   const [step, setStep] = useState(0);
   const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
   const [displayedText, setDisplayedText] = useState('');
   const [isTyping, setIsTyping] = useState(true);
   const [finishing, setFinishing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const currentStep = TOUR_STEPS[step];
   const isLast = step === TOUR_STEPS.length - 1;
@@ -119,35 +120,23 @@ export default function OnboardingModal({ onDismiss }: OnboardingModalProps) {
     }
   };
 
-  const handleFinish = async () => {
+  const completeOnboarding = async () => {
+    if (finishing) return;
     setFinishing(true);
+    setError(null);
     try {
-      await markOnboarded();
-      const cached = sessionStorage.getItem('octal_user_profile_cache');
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        parsed.hasOnboarded = true;
-        sessionStorage.setItem('octal_user_profile_cache', JSON.stringify(parsed));
-      }
-    } catch {
-      // non-critical error, dismiss anyway
+      const result = await markOnboarded();
+      onComplete(result.hasOnboarded);
+    } catch (err) {
+      console.error('Failed to mark onboarding complete:', err);
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Could not save your onboarding progress. Please try again.'
+      );
+    } finally {
+      setFinishing(false);
     }
-    onDismiss();
-  };
-
-  const handleSkip = async () => {
-    try {
-      await markOnboarded();
-      const cached = sessionStorage.getItem('octal_user_profile_cache');
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        parsed.hasOnboarded = true;
-        sessionStorage.setItem('octal_user_profile_cache', JSON.stringify(parsed));
-      }
-    } catch {
-      // non-critical error, dismiss anyway
-    }
-    onDismiss();
   };
 
   // Compute dialog card coordinates
@@ -275,8 +264,9 @@ export default function OnboardingModal({ onDismiss }: OnboardingModalProps) {
 
           <button
             type="button"
-            onClick={handleSkip}
-            className="rounded-lg p-1.5 text-[var(--text-app)]/40 hover:text-[var(--text-app)] hover:bg-[var(--nav-border)]/40 transition-colors cursor-pointer"
+            onClick={() => void completeOnboarding()}
+            disabled={finishing}
+            className="rounded-lg p-1.5 text-[var(--text-app)]/40 hover:text-[var(--text-app)] hover:bg-[var(--nav-border)]/40 transition-colors cursor-pointer disabled:opacity-50"
             aria-label="Skip walkthrough"
           >
             <X size={16} />
@@ -309,6 +299,16 @@ export default function OnboardingModal({ onDismiss }: OnboardingModalProps) {
           ))}
         </div>
 
+        {/* Error banner (shown when saving onboarding fails) */}
+        {error && (
+          <div
+            role="alert"
+            className="mb-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-400 font-medium"
+          >
+            {error}
+          </div>
+        )}
+
         {/* Action Buttons */}
         <div className="flex items-center gap-2 pt-2">
           {step > 0 ? (
@@ -323,8 +323,9 @@ export default function OnboardingModal({ onDismiss }: OnboardingModalProps) {
           ) : (
             <button
               type="button"
-              onClick={handleSkip}
-              className="px-3 py-2 text-xs font-medium text-[var(--text-app)]/45 hover:text-[var(--text-app)] transition-colors cursor-pointer"
+              onClick={() => void completeOnboarding()}
+              disabled={finishing}
+              className="px-3 py-2 text-xs font-medium text-[var(--text-app)]/45 hover:text-[var(--text-app)] transition-colors cursor-pointer disabled:opacity-50"
             >
               Skip
             </button>
@@ -335,12 +336,12 @@ export default function OnboardingModal({ onDismiss }: OnboardingModalProps) {
           {isLast ? (
             <button
               type="button"
-              onClick={handleFinish}
+              onClick={() => void completeOnboarding()}
               disabled={finishing}
               className="flex items-center gap-2 px-5 py-2 rounded-xl bg-primary text-white text-xs font-bold shadow-md shadow-primary/25 hover:bg-orange-600 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
             >
               <Rocket size={14} />
-              {finishing ? 'Loading...' : "Let's Go! 🚀"}
+              {finishing ? 'Saving...' : "Let's Go! 🚀"}
             </button>
           ) : (
             <button
@@ -360,8 +361,9 @@ export default function OnboardingModal({ onDismiss }: OnboardingModalProps) {
             Should I show you around or{' '}
             <button
               type="button"
-              onClick={handleSkip}
-              className="text-primary font-semibold hover:underline cursor-pointer"
+              onClick={() => void completeOnboarding()}
+              disabled={finishing}
+              className="text-primary font-semibold hover:underline cursor-pointer disabled:opacity-50"
             >
               you'll find your way?
             </button>

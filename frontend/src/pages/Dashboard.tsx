@@ -52,7 +52,7 @@ const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   const mode = useModeStore((state) => state.mode);
   const initMode = useModeStore((state) => state.initMode);
-  const { userProfile, session } = useAuth();
+  const { userProfile, session, updateLocalProfile } = useAuth();
   
   // Instant User Greeting: Read name directly from local Supabase session or cache without waiting for DB
   const userMeta = session?.user?.user_metadata;
@@ -67,7 +67,7 @@ const Dashboard: React.FC = () => {
 
   const displayName = authName;
   const [onboardingDismissed, setOnboardingDismissed] = useState(false);
-  const showOnboarding = !onboardingDismissed && userProfile?.hasOnboarded === false;
+  const showOnboarding = !onboardingDismissed && Boolean(userProfile && !userProfile.hasOnboarded);
 
   // Initialize with cached sessionStorage data for instantaneous 0ms visual hydration
   const [syncItems, setSyncItems] = useState<SyncWidgetItem[]>(() =>
@@ -209,7 +209,12 @@ const Dashboard: React.FC = () => {
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
       {showOnboarding && (
-        <OnboardingModal onDismiss={() => setOnboardingDismissed(true)} />
+        <OnboardingModal
+          onComplete={(hasOnboarded) => {
+            updateLocalProfile({ hasOnboarded });
+            setOnboardingDismissed(true);
+          }}
+        />
       )}
       <header>
         <h1 className="text-3xl font-bold text-[var(--text-app)] flex items-center gap-3">
