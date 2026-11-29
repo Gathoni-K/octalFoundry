@@ -99,7 +99,7 @@ export const BulkConfirmBanner: React.FC<Props> = ({ modules }) => {
                     type="button"
                     onClick={() => setIsPrompting(true)}
                     disabled={isProcessing}
-                    className="w-full sm:w-auto px-4 py-2 text-xs font-bold text-white bg-primary hover:brightness-110 active:scale-95 rounded-lg transition-all shadow-sm shadow-primary/20 min-h-[44px] cursor-pointer"
+                    className="w-full sm:w-auto px-4 py-2 text-xs font-semibold text-white bg-primary hover:bg-primary-hover rounded-lg transition-colors shadow-sm min-h-[44px] cursor-pointer"
                 >
                     Confirm all high-confidence ({count})
                 </button>

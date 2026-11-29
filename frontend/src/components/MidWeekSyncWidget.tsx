@@ -1,4 +1,4 @@
-import { Sparkles, CheckCircle2, Circle } from 'lucide-react'
+import { Calendar, CheckCircle2, Circle } from 'lucide-react'
 
 interface SyncItem {
   id: number
@@ -13,15 +13,15 @@ interface Props {
 
 function MidWeekSyncWidget({ items }: Props) {
   return (
-    <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 w-full shadow-[var(--card-shadow)] hover:-translate-y-1 hover:shadow-primary/20 transition-all duration-300">
+    <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-xl p-6 w-full shadow-[var(--card-shadow)]">
       <div className="flex items-center gap-2 mb-1">
-        <div className="p-1.5 bg-teal-100 rounded-lg">
-          <Sparkles size={14} className="text-teal-600" />
+        <div className="p-1.5 bg-tertiary/10 rounded-lg">
+          <Calendar size={14} className="text-tertiary" aria-hidden="true" />
         </div>
-        <h3 className="font-bold text-[var(--text-app)] text-sm">Mid-week Sync</h3>
+        <h3 className="font-semibold text-[var(--text-app)] text-sm">Mid-week review</h3>
       </div>
-      <p className="text-xs text-[var(--text-app)]/50 mb-4 ml-9">
-        5-minute high-velocity recall sessions generated from recent timetable scans.
+      <p className="text-xs text-[var(--text-muted)] mb-4 ml-9">
+        Short 5-minute review sessions from your schedule.
       </p>
 
       <div className="space-y-2">

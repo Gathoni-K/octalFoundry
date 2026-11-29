@@ -25,7 +25,7 @@ export default function DashboardSkeleton() {
 
       {/* Waking Up Otto Notice (appears when cold start takes > 3s) */}
       {isWakingUp && (
-        <div className="p-4 sm:p-5 rounded-2xl bg-primary/10 border border-primary/25 flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left shadow-lg shadow-primary/5 animate-in fade-in slide-in-from-top-3 duration-500">
+        <div className="p-4 sm:p-5 rounded-2xl bg-[var(--surface-accent)] border border-[var(--nav-border)] flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left shadow-sm">
           <div className="p-2.5 rounded-2xl bg-[var(--card-bg)] border border-primary/30 shrink-0 animate-pulse shadow-sm">
             <OttoAvatar size="md" />
           </div>

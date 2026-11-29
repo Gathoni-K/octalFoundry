@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Target, CheckCircle2, Send, AlertTriangle, Sparkles, XCircle } from 'lucide-react';
+import { Target, CheckCircle2, Send, AlertTriangle, XCircle } from 'lucide-react';
 import { submitProbeResponse } from '../api/probes';
 import type { Probe } from '../api/probes';
 
@@ -43,20 +43,17 @@ export const DailyProbeWidget: React.FC<Props> = ({ probe, onUpdate }) => {
   };
 
   return (
-    <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 w-full shadow-[var(--card-shadow)] hover:-translate-y-1 hover:shadow-primary/20 transition-all duration-300">
+    <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-xl p-6 w-full shadow-[var(--card-shadow)]">
       <div className="flex items-center gap-2 mb-3">
-        <div className="p-1.5 bg-orange-100 rounded-lg">
-          <Target size={14} className="text-orange-600" />
+        <div className="p-1.5 bg-primary/10 rounded-lg">
+          <Target size={14} className="text-primary" aria-hidden="true" />
         </div>
-        <h3 className="font-bold text-[var(--text-app)] text-sm">Daily Concept Probe</h3>
+        <h3 className="font-semibold text-[var(--text-app)] text-sm">Daily practice question</h3>
       </div>
       
       {probe.misconception && (
-        <div className="mb-3.5 flex items-start gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25">
-          <Sparkles size={13} className="shrink-0 text-amber-500 mt-0.5" />
-          <span>
-            Targeted Practice: Based on recent struggles with <strong className="font-semibold">{probe.misconception}</strong>
-          </span>
+        <div className="mb-3.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
+          Focused on: <strong className="font-semibold">{probe.misconception}</strong>
         </div>
       )}
 

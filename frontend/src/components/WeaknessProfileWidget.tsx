@@ -23,7 +23,7 @@ export const WeaknessProfileWidget: React.FC<Props> = ({ weaknesses = [], loadin
   const displayedWeaknesses = weaknesses.slice(0, 5);
 
   return (
-    <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 w-full shadow-[var(--card-shadow)] hover:-translate-y-1 hover:shadow-primary/20 transition-all duration-300 flex flex-col justify-between">
+    <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 w-full shadow-[var(--card-shadow)] flex flex-col justify-between">
       <div>
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">

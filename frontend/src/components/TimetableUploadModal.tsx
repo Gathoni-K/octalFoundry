@@ -1,15 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import {
   FileText,
   CheckCircle2,
   AlertCircle,
   Loader2,
-  X,
   ArrowRight,
   RefreshCw,
   FolderOpen,
 } from 'lucide-react';
+import ResponsiveDialog from './ResponsiveDialog';
 
 export type UploadPhase = 'idle' | 'uploading' | 'processing' | 'success' | 'error';
 
@@ -121,41 +120,28 @@ export const TimetableUploadModal: React.FC<TimetableUploadModalProps> = ({
 
   const clampedProgress = Math.min(100, Math.max(0, Math.round(progress)));
 
-  return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="upload-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
-    >
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity animate-in fade-in duration-200"
-        onClick={() => {
-          if (phase === 'uploading' || phase === 'processing') {
-            onCancel();
-          }
-        }}
-        aria-hidden="true"
-      />
+  const handleClose = () => {
+    if (phase === 'uploading' || phase === 'processing') {
+      onCancel();
+    } else if (phase === 'error') {
+      onChooseDifferentFile();
+    } else if (phase === 'success') {
+      onViewTimetable();
+    }
+  };
 
-      {/* Modal Dialog Card */}
+  return (
+    <ResponsiveDialog
+      isOpen={isOpen}
+      onClose={handleClose}
+      titleId="upload-modal-title"
+      disableDismiss={phase !== 'uploading' && phase !== 'processing'}
+      hideCloseButton={phase !== 'uploading' && phase !== 'processing'}
+    >
       <div
         onMouseEnter={handleUserInteraction}
         onTouchStart={handleUserInteraction}
-        className="relative z-10 w-full max-w-md bg-[var(--card-bg)] text-[var(--text-app)] border border-[var(--nav-border)] rounded-3xl p-6 sm:p-8 shadow-2xl transition-all animate-in fade-in zoom-in-95 duration-200"
       >
-        {/* Top Close / Cancel Button */}
-        {(phase === 'uploading' || phase === 'processing') && (
-          <button
-            type="button"
-            onClick={onCancel}
-            aria-label="Cancel upload"
-            className="absolute top-5 right-5 p-2 rounded-xl text-[var(--text-app)]/40 hover:text-[var(--text-app)] hover:bg-[var(--text-app)]/5 transition-colors cursor-pointer min-w-[44px] min-h-[44px] flex items-center justify-center"
-          >
-            <X size={20} />
-          </button>
-        )}
 
         {/* ----------------- STATE 1: UPLOADING ----------------- */}
         {phase === 'uploading' && (
@@ -178,7 +164,7 @@ export const TimetableUploadModal: React.FC<TimetableUploadModalProps> = ({
             <div className="space-y-2">
               <div className="w-full bg-[var(--text-app)]/10 rounded-full h-3 overflow-hidden p-0.5 border border-[var(--nav-border)]">
                 <div
-                  className="bg-primary h-full rounded-full transition-all duration-300 ease-out shadow-[0_0_12px_rgba(230,126,34,0.4)]"
+                  className="bg-primary h-full rounded-full transition-all duration-300 ease-out"
                   style={{ width: `${clampedProgress}%` }}
                 />
               </div>
@@ -304,7 +290,7 @@ export const TimetableUploadModal: React.FC<TimetableUploadModalProps> = ({
         {phase === 'success' && (
           <div className="text-center py-2 space-y-6 animate-in fade-in duration-300">
             {/* Animated Checkmark */}
-            <div className="w-20 h-20 rounded-full bg-emerald-500/10 text-emerald-500 flex items-center justify-center mx-auto shadow-lg shadow-emerald-500/10 ring-8 ring-emerald-500/5 animate-in zoom-in-75 duration-300">
+            <div className="w-16 h-16 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
               <CheckCircle2 size={44} className="stroke-[2.5]" />
             </div>
 
@@ -325,7 +311,7 @@ export const TimetableUploadModal: React.FC<TimetableUploadModalProps> = ({
                   handleUserInteraction();
                   onViewTimetable();
                 }}
-                className="w-full inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-white font-bold py-3.5 px-6 rounded-xl shadow-lg shadow-primary/25 transition-all hover:scale-[1.01] active:scale-[0.99] min-h-[48px] cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-white font-semibold py-3.5 px-6 rounded-xl shadow-sm transition-colors min-h-[48px] cursor-pointer"
               >
                 <span>View timetable</span>
                 <ArrowRight size={18} />
@@ -360,7 +346,7 @@ export const TimetableUploadModal: React.FC<TimetableUploadModalProps> = ({
               <button
                 type="button"
                 onClick={onTryAgain}
-                className="flex-1 inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-white text-xs sm:text-sm font-bold py-3 px-4 rounded-xl shadow-md shadow-primary/20 transition-all min-h-[44px] cursor-pointer"
+                className="flex-1 inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-semibold py-3 px-4 rounded-xl shadow-sm transition-colors min-h-[44px] cursor-pointer"
               >
                 <RefreshCw size={16} />
                 <span>Try again</span>
@@ -378,8 +364,7 @@ export const TimetableUploadModal: React.FC<TimetableUploadModalProps> = ({
           </div>
         )}
       </div>
-    </div>,
-    document.body
+    </ResponsiveDialog>
   );
 };
 

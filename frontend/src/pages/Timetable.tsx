@@ -5,14 +5,11 @@ import {
   FileText,
   HelpCircle,
   CheckCircle,
-  Calendar,
-  SlidersHorizontal,
-  MoreVertical,
   Clock,
-  Zap,
   Loader2,
   Plus,
 } from "lucide-react";
+import ResponsiveDialog from "../components/ResponsiveDialog";
 import { useModuleStore } from "../store/StoreGlobleState";
 import { handleUpload as uploadTimetable } from "../features/timetable/uploadTimetable";
 import { getTimetableImageUrl } from "../api/timetable";
@@ -335,7 +332,7 @@ const Timetable = () => {
               <p className="text-sm text-[var(--text-app)]/40 mb-6">Supports PNG, JPEG (max 10MB)</p>
 
               <label htmlFor="timetable-file-input" className="cursor-pointer">
-                <span className="bg-primary text-white px-8 py-3 rounded-xl font-bold hover:brightness-110 transition-all inline-block shadow-lg shadow-primary/20 active:scale-95">
+                <span className="bg-primary text-white px-8 py-3 rounded-xl font-semibold hover:bg-primary-hover transition-colors inline-block shadow-sm">
                   {file ? "Change File" : "Select File"}
                 </span>
                 <input
@@ -381,32 +378,35 @@ const Timetable = () => {
           <div id="today-schedule-section" className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 shadow-[var(--card-shadow)] scroll-mt-24">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-lg font-bold flex items-center gap-2 text-[var(--text-app)]">
-                <Calendar size={20} className="text-primary" />
+                <CalendarDays size={20} className="text-primary" />
                 Today's Schedule
                 {todayDay && (
-                  <span className="text-xs font-normal text-[var(--text-app)]/40 capitalize ml-1">, {todayDay}</span>
+                  <span className="text-xs font-normal text-[var(--text-muted)] capitalize ml-1">, {todayDay}</span>
                 )}
               </h2>
-              <div className="flex items-center gap-1 text-[var(--text-app)]/40">
-                <button type="button" className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:text-[var(--text-app)] transition-colors rounded-lg">
-                  <SlidersHorizontal size={16} />
-                </button>
-                <button type="button" className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:text-[var(--text-app)] transition-colors rounded-lg">
-                  <MoreVertical size={16} />
-                </button>
-              </div>
             </div>
 
             {todayLoading ? (
-              <div className="flex items-center justify-center py-10 gap-2 text-[var(--text-app)]/40">
+              <div className="flex items-center justify-center py-10 gap-2 text-[var(--text-muted)]">
                 <Loader2 size={16} className="animate-spin" />
                 <span className="text-sm">Loading today's classes...</span>
               </div>
             ) : todayEntries.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-10 gap-2 text-center">
-                <Calendar size={32} className="text-[var(--text-app)]/20" />
-                <p className="text-sm font-medium text-[var(--text-app)]/40">No confirmed classes today</p>
-                <p className="text-xs text-[var(--text-app)]/30">Upload a timetable and confirm your entries to see them here.</p>
+              <div className="flex flex-col items-start justify-center py-6 gap-3">
+                <div className="space-y-1">
+                  <h3 className="text-sm font-semibold text-[var(--text-app)]">No classes scheduled today</h3>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Add your classes manually or upload your timetable to see today's schedule here.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsAddModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-medium transition-colors cursor-pointer"
+                >
+                  <Plus size={14} aria-hidden="true" />
+                  <span>Add your first class</span>
+                </button>
               </div>
             ) : (
               <div className="space-y-3">
@@ -445,17 +445,17 @@ const Timetable = () => {
         <div className="space-y-6">
 
           {nextSync && (
-            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 flex items-center justify-between">
+            <div className="bg-[var(--surface-accent)] border border-[var(--nav-border)] rounded-2xl p-5 flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-amber-500 mb-1">Study Next</p>
-                <p className="text-lg font-bold text-amber-900">{nextSync.milestone.title}</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-primary mb-1">Study next</p>
+                <p className="text-lg font-bold text-[var(--text-app)]">{nextSync.milestone.title}</p>
                 <div className="flex items-center gap-1.5 mt-1">
-                  <Clock size={13} className="text-amber-500" />
-                  <p className="text-sm text-amber-600 font-medium">Sync Sprint</p>
+                  <Clock size={13} className="text-[var(--text-muted)]" />
+                  <p className="text-sm text-[var(--text-muted)] font-medium">Review session</p>
                 </div>
               </div>
-              <div className="w-10 h-10 bg-amber-200 rounded-xl flex items-center justify-center">
-                <Zap size={18} className="text-amber-600" />
+              <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center shrink-0">
+                <CalendarDays size={18} className="text-primary" />
               </div>
             </div>
           )}
@@ -465,8 +465,8 @@ const Timetable = () => {
           <div className="bg-[var(--card-bg)] p-8 rounded-2xl border border-[var(--nav-border)] shadow-[var(--card-shadow)]">
             <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
               <h2 className="text-xl font-bold flex items-center gap-3 text-[var(--text-app)]">
-                <FileText size={24} className="text-tertiary" />
-                Preview Analysis
+                <FileText size={22} className="text-primary" />
+                Extracted classes
               </h2>
               <div className="flex items-center gap-2">
                 {modules.length > 0 && (
@@ -541,38 +541,23 @@ const Timetable = () => {
             onClose={() => setIsAddModalOpen(false)}
           />
 
-          {lightboxOpen && lightboxUrl && (
-            <div
-              role="dialog"
-              aria-modal="true"
-              tabIndex={-1}
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4"
-              onClick={(e) => {
-                if (e.target === e.currentTarget) setLightboxOpen(false);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") setLightboxOpen(false);
-              }}
-            >
-              <div
-                className="relative max-w-5xl max-h-[90vh] w-full flex items-center justify-center"
-              >
-                <button
-                  type="button"
-                  onClick={() => setLightboxOpen(false)}
-                  aria-label="Close image viewer"
-                  className="absolute -top-10 right-0 rounded-full bg-white/10 hover:bg-white/20 p-2 text-white cursor-pointer"
-                >
-                  ✕
-                </button>
+          <ResponsiveDialog
+            isOpen={Boolean(lightboxOpen && lightboxUrl)}
+            onClose={() => setLightboxOpen(false)}
+            title="Uploaded timetable"
+            titleId="timetable-lightbox-title"
+            maxWidthClass="md:max-w-4xl"
+          >
+            {lightboxUrl && (
+              <div className="flex items-center justify-center">
                 <img
                   src={lightboxUrl}
                   alt="Original uploaded timetable"
-                  className="max-h-[85vh] max-w-full rounded-xl object-contain shadow-2xl"
+                  className="max-h-[75vh] max-w-full rounded-lg object-contain"
                 />
               </div>
-            </div>
-          )}
+            )}
+          </ResponsiveDialog>
 
 
         </div>

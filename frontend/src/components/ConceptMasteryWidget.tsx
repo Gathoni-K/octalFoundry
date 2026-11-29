@@ -22,8 +22,8 @@ function ConceptMasteryWidget({ concepts, warningText }: Props) {
   const hasWarning = lowest && lowest.mastery < 50
 
   return (
-    <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl p-6 w-full shadow-[var(--card-shadow)] hover:-translate-y-1 hover:shadow-primary/20 transition-all duration-300">
-      <h3 className="text-orange-600 font-bold text-base mb-5">Concept Mastery</h3>
+    <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-xl p-6 w-full shadow-[var(--card-shadow)]">
+      <h3 className="text-primary font-semibold text-base mb-5">Topic progress</h3>
 
       <div className="space-y-4">
         {concepts.map((concept) => (

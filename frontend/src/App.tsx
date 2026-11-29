@@ -2,7 +2,9 @@ import React, { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Sidebar from "./components/Sidebar";
+import MobileBottomNav from "./components/MobileBottomNav";
 import ProtectedRoute from "./components/ProtectedRoute";
+import { UpdatePrompt } from "./components/UpdatePrompt";
 import { AuthProvider } from "./contexts/AuthContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { warmupBackend } from "./lib/apiClient";
@@ -19,6 +21,7 @@ const Analytics = lazy(() => import("./pages/Analytics"));
 const ExploreApplications = lazy(() => import("./pages/ExploreApplications"));
 const MyRoadmaps = lazy(() => import("./pages/MyRoadmaps"));
 const Resources = lazy(() => import("./pages/Resources"));
+const Profile = lazy(() => import("./pages/Profile"));
 
 function PageLoader() {
   return (
@@ -43,6 +46,7 @@ function AppLayout({ children }: { children: React.ReactNode }) {
         <Sidebar />
         <div className="content">{children}</div>
       </div>
+      <MobileBottomNav />
     </div>
   );
 }
@@ -137,8 +141,17 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route
+                path="/profile"
+                element={
+                  <ProtectedRoute>
+                    <AppLayout><Profile /></AppLayout>
+                  </ProtectedRoute>
+                }
+              />
             </Routes>
           </Suspense>
+          <UpdatePrompt />
         </BrowserRouter>
       </AuthProvider>
     </ThemeProvider>

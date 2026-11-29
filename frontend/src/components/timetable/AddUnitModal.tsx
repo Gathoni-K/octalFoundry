@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { X, Plus, Loader2, Info, RotateCcw } from "lucide-react";
+import { Loader2, Info, RotateCcw } from "lucide-react";
+import ResponsiveDialog from "../ResponsiveDialog";
 import type { DayOfWeek, ModuleType } from "../../store/StoreGlobleState";
 import { useModuleStore } from "../../store/StoreGlobleState";
 import { createManualSession } from "../../api/timetable";
@@ -122,31 +123,14 @@ export const AddUnitModal: React.FC<Props> = ({ isOpen, onClose }) => {
     };
 
     return (
-        <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="add-unit-modal-title"
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
+        <ResponsiveDialog
+            isOpen={isOpen}
+            onClose={onClose}
+            title="Add class manually"
+            titleId="add-unit-modal-title"
+            maxWidthClass="md:max-w-lg"
+            disableDismiss={isSubmitting}
         >
-            <div className="bg-[var(--card-bg)] border border-[var(--nav-border)] w-full max-w-lg rounded-2xl p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
-                <div className="flex items-center justify-between pb-4 border-b border-[var(--nav-border)] mb-5">
-                    <h2
-                        id="add-unit-modal-title"
-                        className="text-lg font-bold text-[var(--text-app)] flex items-center gap-2"
-                    >
-                        <Plus size={20} className="text-primary" aria-hidden="true" />
-                        Add Class Manually
-                    </h2>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        aria-label="Close add class modal"
-                        className="text-[var(--text-app)]/50 hover:text-[var(--text-app)] p-1.5 rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer transition-colors"
-                    >
-                        <X size={18} />
-                    </button>
-                </div>
-
                 <form onSubmit={handleSubmit} className="space-y-4">
                     {/* Unit Name */}
                     <div className="space-y-1">
@@ -324,15 +308,14 @@ export const AddUnitModal: React.FC<Props> = ({ isOpen, onClose }) => {
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-bold text-white bg-primary hover:brightness-110 active:scale-95 rounded-lg transition-all shadow-md shadow-primary/20 disabled:opacity-50 cursor-pointer min-h-[44px]"
+                            className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold text-white bg-primary hover:bg-primary-hover rounded-lg transition-colors disabled:opacity-50 cursor-pointer min-h-[44px]"
                         >
                             {isSubmitting && <Loader2 size={13} className="animate-spin" />}
-                            <span>Add Class</span>
+                            <span>Add class</span>
                         </button>
                     </div>
                 </form>
-            </div>
-        </div>
+        </ResponsiveDialog>
     );
 };
 

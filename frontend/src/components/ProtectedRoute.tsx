@@ -28,7 +28,7 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
                 <button
                     type="button"
                     onClick={retryConnection}
-                    className="px-5 py-2.5 bg-primary text-white rounded-xl text-xs sm:text-sm font-bold shadow-md shadow-primary/20 hover:bg-orange-600 active:scale-[0.98] transition-all cursor-pointer"
+                    className="px-5 py-2.5 bg-primary text-white rounded-xl text-xs sm:text-sm font-semibold shadow-sm hover:bg-primary-hover transition-colors cursor-pointer min-h-[44px]"
                 >
                     Retry Connection
                 </button>

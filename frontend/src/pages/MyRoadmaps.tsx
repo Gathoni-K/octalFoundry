@@ -2,8 +2,6 @@ import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Layers,
-  Sparkles,
-  Rocket,
   CheckCircle2,
   Circle,
   Loader2,
@@ -14,6 +12,7 @@ import {
   Compass,
   ArrowRight,
   Sun,
+  Wrench,
 } from 'lucide-react';
 import {
   getAllActiveRoadmaps,
@@ -225,7 +224,7 @@ export default function MyRoadmaps() {
               onClick={() => setSelectedRoadmapId(r.id)}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border flex items-center gap-1.5 ${
                 selectedRoadmapId === r.id
-                  ? 'bg-primary text-white border-primary shadow-sm shadow-primary/30'
+                  ? 'bg-primary text-white border-primary shadow-sm'
                   : 'bg-[var(--bg-app)] text-[var(--text-app)] border-[var(--nav-border)] hover:border-primary/50'
               }`}
             >
@@ -257,18 +256,18 @@ export default function MyRoadmaps() {
       ) : !activeRoadmap ? (
         /* EMPTY STATE: NO ACTIVE ROADMAPS */
         <div className="rounded-2xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-8 sm:p-12 text-center shadow-[var(--card-shadow)] space-y-6">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-            <Rocket size={28} />
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--card-muted)] text-[var(--text-muted)]">
+            <Layers size={24} aria-hidden="true" />
           </div>
 
           <div className="space-y-2 max-w-md mx-auto">
             <h3 className="text-lg font-bold text-[var(--text-app)]">
-              {isHoliday ? 'No Active Holiday Roadmaps' : 'No Active Learning Roadmaps'}
+              {isHoliday ? 'No holiday projects yet' : 'No learning roadmaps yet'}
             </h3>
-            <p className="text-xs text-[var(--text-app)]/60 leading-relaxed">
+            <p className="text-xs text-[var(--text-muted)] leading-relaxed">
               {isHoliday
-                ? 'Generate a custom project roadmap below or explore curated industry applications to kickstart your holiday building.'
-                : 'Select an application from your semester coursework, or enter a custom technical track to begin.'}
+                ? 'Enter a topic below to build a step-by-step project plan, or pick a career track in Explore.'
+                : 'Enter a topic below to build a study plan, or pick a career track matched to your classes.'}
             </p>
           </div>
 
@@ -391,7 +390,7 @@ export default function MyRoadmaps() {
                       return (
                         <div
                           key={milestone.id}
-                          className={`relative flex flex-col justify-between rounded-2xl border bg-[var(--card-bg)] p-5 shadow-[var(--card-shadow)] gap-4 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-primary/20 ${
+                          className={`relative flex flex-col justify-between rounded-2xl border bg-[var(--card-bg)] p-5 shadow-[var(--card-shadow)] gap-4 transition-colors ${
                             isCheckpoint
                               ? 'border-orange-500 ring-2 ring-orange-500/20'
                               : 'border-[var(--nav-border)]'
@@ -461,7 +460,7 @@ export default function MyRoadmaps() {
                           {milestone.projectIdea && (
                             <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3.5 space-y-1 text-xs">
                               <div className="flex items-center gap-1.5 font-bold text-amber-700 dark:text-amber-400 text-[11px]">
-                                <Rocket size={13} className="text-amber-500 shrink-0" />
+                                <Wrench size={13} className="text-primary shrink-0" aria-hidden="true" />
                                 <span>Hands-on Project Challenge</span>
                               </div>
                               <p className="text-[11px] text-[var(--text-app)]/75 leading-relaxed pl-4">
@@ -502,7 +501,7 @@ export default function MyRoadmaps() {
           <div className="rounded-2xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-6 shadow-[var(--card-shadow)] flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
               <h4 className="text-sm font-bold text-[var(--text-app)] flex items-center gap-2">
-                <Sparkles size={16} className="text-primary" />
+                <Layers size={16} className="text-primary" aria-hidden="true" />
                 Want to build another track?
               </h4>
               <p className="text-xs text-[var(--text-app)]/55 mt-0.5">

@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import { ArrowRight, ArrowLeft, Rocket, X, Sparkles } from 'lucide-react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { ArrowRight, ArrowLeft, X } from 'lucide-react';
 import OttoAvatar from './OttoAvatar';
 import { markOnboarded } from '../api/users';
 
@@ -18,29 +18,29 @@ interface TourStep {
 const TOUR_STEPS: TourStep[] = [
   {
     id: 'timetable',
-    title: 'Upload Your Timetable',
-    text: "Hi, I'm OttoAI ε First, head to Timetable to upload a photo of your schedule. I'll read it and find your free study gaps.",
+    title: 'Upload your timetable',
+    text: "Hi, I'm Otto. First, open Timetable to upload a photo of your schedule or add your classes. I'll find your free study gaps.",
     selectors: ['[data-tour="timetable"]', '[data-tour="timetable-nav"]'],
     placement: 'side',
   },
   {
     id: 'focus-sessions',
-    title: 'Instant AI Feedback',
-    text: "Next, go to Focus Sessions. Upload your math or code here, and I'll give you instant feedback on your mistakes.",
+    title: 'Check your work',
+    text: "Next, go to Focus Sessions. Upload your math or paste your code, and I'll point out where you got stuck.",
     selectors: ['[data-tour="focus-sessions"]', '[data-tour="focus-sessions-nav"]'],
     placement: 'side',
   },
   {
     id: 'mode-toggle',
-    title: 'Semester vs Holiday Mode',
-    text: "When the semester is over, flip this switch to Holiday Mode. I'll help you map the units you just passed to real-world tech careers ε",
+    title: 'Semester vs. Holiday mode',
+    text: "When the semester ends, switch to Holiday mode to see how your courses connect to real-world tech roles and project plans.",
     selectors: ['[data-tour="mode-toggle"]', '[data-tour="mode-toggle-sidebar"]'],
     placement: 'bottom',
   },
   {
     id: 'finish',
-    title: 'Ready to Build!',
-    text: "That's it! You're ready to dive in. Click 'Let's Go!' to start building.",
+    title: 'You are ready',
+    text: "That's the tour. Click 'Get started' whenever you're ready.",
     placement: 'center',
   },
 ];
@@ -52,13 +52,21 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
   const [isTyping, setIsTyping] = useState(true);
   const [finishing, setFinishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+  const touchStartYRef = useRef<number | null>(null);
+  const [dragOffsetY, setDragOffsetY] = useState(0);
 
   const currentStep = TOUR_STEPS[step];
   const isLast = step === TOUR_STEPS.length - 1;
 
   // Measure target element position
   const updateTargetRect = useCallback(() => {
-    if (!currentStep.selectors || currentStep.placement === 'center') {
+    const mobile = typeof window !== 'undefined' && window.innerWidth < 768;
+    setIsMobile(mobile);
+
+    if (mobile || !currentStep.selectors || currentStep.placement === 'center') {
       setTargetRect(null);
       return;
     }
@@ -139,11 +147,20 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
     }
   };
 
-  // Compute dialog card coordinates
+  // Compute dialog card coordinates (desktop only; mobile uses bottom sheet)
   const cardStyle = useMemo<React.CSSProperties>(() => {
-    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+    if (isMobile) {
+      return {
+        position: 'fixed',
+        left: 0,
+        right: 0,
+        bottom: 0,
+        transform: dragOffsetY > 0 ? `translateY(${dragOffsetY}px)` : undefined,
+        transition: dragOffsetY > 0 ? 'none' : undefined,
+      };
+    }
 
-    if (!targetRect || currentStep.placement === 'center' || isMobile) {
+    if (!targetRect || currentStep.placement === 'center') {
       return {
         position: 'fixed',
         left: '50%',
@@ -182,12 +199,14 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
       transform: 'translate(-50%, -50%)',
       width: 'min(92vw, 420px)',
     };
-  }, [targetRect, currentStep.placement]);
+  }, [targetRect, currentStep.placement, isMobile, dragOffsetY]);
 
   return (
     <section
       className="fixed inset-0 z-50 overflow-hidden"
-      aria-label="OttoAI Interactive Onboarding Walkthrough"
+      aria-label="Onboarding walkthrough"
+      role="dialog"
+      aria-modal="true"
     >
       {/* SVG Spotlight Cutout Overlay */}
       <svg
@@ -204,7 +223,7 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
                 y={targetRect.top - 6}
                 width={targetRect.width + 12}
                 height={targetRect.height + 12}
-                rx={14}
+                rx={12}
                 fill="black"
               />
             )}
@@ -215,15 +234,15 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
           y="0"
           width="100%"
           height="100%"
-          fill="rgba(0, 0, 0, 0.72)"
+          fill="rgba(0, 0, 0, 0.55)"
           mask="url(#otto-spotlight-mask)"
         />
       </svg>
 
-      {/* Pulsing Beacon Ring over highlighted element */}
+      {/* Highlight ring over target element (desktop) */}
       {targetRect && (
         <div
-          className="fixed pointer-events-none rounded-2xl border-2 border-primary shadow-[0_0_24px_rgba(249,115,22,0.5)] ring-4 ring-primary/20 animate-pulse transition-all duration-300"
+          className="fixed pointer-events-none rounded-xl border-2 border-primary transition-all duration-300"
           style={{
             zIndex: 51,
             left: `${targetRect.left - 6}px`,
@@ -234,31 +253,52 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
         />
       )}
 
-      {/* Floating Walkthrough Card */}
+      {/* Bottom Sheet (mobile) / Floating Card (desktop) */}
       <div
-        className="rounded-3xl border border-[var(--nav-border)] bg-[var(--card-bg)] p-5 sm:p-6 shadow-2xl shadow-black/40 animate-in fade-in zoom-in-95 duration-300"
+        onTouchStart={(e) => {
+          if (!isMobile || finishing) return;
+          touchStartYRef.current = e.touches[0].clientY;
+        }}
+        onTouchMove={(e) => {
+          if (!isMobile || touchStartYRef.current === null || finishing) return;
+          const delta = e.touches[0].clientY - touchStartYRef.current;
+          if (delta > 0) setDragOffsetY(delta);
+        }}
+        onTouchEnd={() => {
+          if (!isMobile || touchStartYRef.current === null || finishing) return;
+          if (dragOffsetY > 90) {
+            setDragOffsetY(0);
+            touchStartYRef.current = null;
+            void completeOnboarding();
+            return;
+          }
+          setDragOffsetY(0);
+          touchStartYRef.current = null;
+        }}
+        className="rounded-t-2xl md:rounded-2xl border-t md:border border-[var(--nav-border)] bg-[var(--card-bg)] p-5 sm:p-6 shadow-lg max-h-[90dvh] overflow-y-auto"
         style={{
           zIndex: 52,
+          paddingBottom: isMobile ? 'calc(1.25rem + env(safe-area-inset-bottom, 0px))' : undefined,
           ...cardStyle,
         }}
       >
+        {/* Mobile drag handle */}
+        <div className="md:hidden flex justify-center pb-3 -mt-2" aria-hidden="true">
+          <div className="w-10 h-1 rounded-full bg-[var(--nav-border)]" />
+        </div>
+
         {/* Header: Otto Avatar + Step Indicator + Skip */}
-        <div className="flex items-center justify-between pb-3 border-b border-[var(--nav-border)]/70">
+        <div className="flex items-center justify-between pb-3 border-b border-[var(--nav-border)]">
           <div className="flex items-center gap-3">
-            <div className="relative">
-              <OttoAvatar size="md" />
-              <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-[10px] text-white">
-                <Sparkles size={9} />
-              </span>
-            </div>
+            <OttoAvatar size="md" />
             <div>
-              <h3 className="text-sm font-bold text-[var(--text-app)] flex items-center gap-1.5">
-                OttoAI
-                <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-primary/10 text-primary font-extrabold border border-primary/20">
+              <h3 className="text-sm font-semibold text-[var(--text-app)] flex items-center gap-2">
+                <span>Otto</span>
+                <span className="text-xs font-medium text-[var(--text-muted)]">
                   Step {step + 1} of {TOUR_STEPS.length}
                 </span>
               </h3>
-              <p className="text-[11px] font-semibold text-primary mt-0.5">{currentStep.title}</p>
+              <p className="text-xs font-medium text-primary mt-0.5">{currentStep.title}</p>
             </div>
           </div>
 
@@ -266,7 +306,7 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
             type="button"
             onClick={() => void completeOnboarding()}
             disabled={finishing}
-            className="rounded-lg p-1.5 text-[var(--text-app)]/40 hover:text-[var(--text-app)] hover:bg-[var(--nav-border)]/40 transition-colors cursor-pointer disabled:opacity-50"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-app)] hover:bg-[var(--card-muted)] transition-colors cursor-pointer disabled:opacity-50"
             aria-label="Skip walkthrough"
           >
             <X size={16} />
@@ -290,7 +330,7 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
               key={s.id}
               className={`inline-block rounded-full transition-all duration-300 ${
                 i === step
-                  ? 'w-6 h-2 bg-primary shadow-xs shadow-primary/30'
+                  ? 'w-6 h-2 bg-primary'
                   : i < step
                   ? 'w-2 h-2 bg-primary/40'
                   : 'w-2 h-2 bg-[var(--nav-border)]'
@@ -338,18 +378,17 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
               type="button"
               onClick={() => void completeOnboarding()}
               disabled={finishing}
-              className="flex items-center gap-2 px-5 py-2 rounded-xl bg-primary text-white text-xs font-bold shadow-md shadow-primary/25 hover:bg-orange-600 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
+              className="flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
             >
-              <Rocket size={14} />
-              {finishing ? 'Saving...' : "Let's Go! 🚀"}
+              {finishing ? 'Saving...' : 'Get started'}
             </button>
           ) : (
             <button
               type="button"
               onClick={handleNext}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold shadow-md shadow-primary/25 hover:bg-orange-600 active:scale-[0.98] transition-all cursor-pointer"
+              className="flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-semibold transition-colors cursor-pointer"
             >
-              {isTyping ? 'Skip Typing' : 'Next'}
+              {isTyping ? 'Show text' : 'Next'}
               {!isTyping && <ArrowRight size={13} />}
             </button>
           )}

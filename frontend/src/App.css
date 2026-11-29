@@ -3,40 +3,53 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 @theme {
-  --color-primary: #E67E22;
-  --color-secondary: #1A252F;
-  --color-tertiary: #16A085;
-  --color-neutral: #ECF0F1;
+  --color-primary: #B85014;
+  --color-primary-hover: #9E430F;
+  --color-secondary: #1E293B;
+  --color-tertiary: #2A6F68;
+  --color-neutral: #F4F4F5;
 }
 
 :root {
-  --bg-app: #FFFFFF;
-  --text-app: #1A252F;
-  --nav-bg: rgba(255, 255, 255, 0.85);
-  --nav-border: rgba(0, 0, 0, 0.05);
+  --bg-app: #FAFAFA;
+  --text-app: #18181B;
+  --text-muted: #52525B;
+  --nav-bg: #FFFFFF;
+  --nav-border: #E4E4E7;
   --card-bg: #FFFFFF;
-  --card-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-  --sprint-overlay: rgba(255, 255, 255, 0.08);
-  --sprint-border: rgba(0, 0, 0, 0.1);
-  --sprint-grad: linear-gradient(135deg, #2b2d42 0%, #3d3d5c 40%, #6b4226 75%, #2b2d42 100%);
+  --card-muted: #F4F4F5;
+  --card-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --surface-accent: #F4EFEA;
+  --surface-accent-border: #E6DDD3;
+  --color-success: #15803D;
+  --color-warning: #B45309;
+  --color-danger: #B91C1C;
 }
 
 [data-theme='dark'] {
-  --bg-app: #0F172A;
-  --text-app: #ECF0F1;
-  --nav-bg: rgba(26, 37, 47, 0.85);
-  --nav-border: rgba(255, 255, 255, 0.05);
-  --card-bg: #1A252F;
-  --card-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.3);
-  --sprint-overlay: rgba(255, 255, 255, 0.03);
-  --sprint-border: rgba(255, 255, 255, 0.1);
-  --sprint-grad: linear-gradient(135deg, #1a1a2e 0%, #16213e 40%, #2d1b14 75%, #1a1a2e 100%);
+  --bg-app: #111318;
+  --text-app: #F4F4F5;
+  --text-muted: #A1A1AA;
+  --nav-bg: #181A20;
+  --nav-border: #27272A;
+  --card-bg: #181A20;
+  --card-muted: #22252E;
+  --card-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.25);
+  --surface-accent: #1F1B18;
+  --surface-accent-border: #332B24;
+  --color-success: #4ADE80;
+  --color-warning: #FBBF24;
+  --color-danger: #F87171;
+}
+
+[data-theme='dark'] .text-primary {
+  color: #E07A38;
 }
 
 body {
   background-color: var(--bg-app);
   color: var(--text-app);
-  transition: background-color 0.3s ease, color 0.3s ease;
+  transition: background-color 0.2s ease, color 0.2s ease;
   min-height: 100vh;
   margin: 0;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
@@ -62,11 +75,13 @@ body {
   flex: 1;
   min-width: 0;
   padding: 1rem;
+  padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
   background-color: var(--bg-app);
 }
 
 @media (min-width: 768px) {
   .content {
     padding: 2rem;
+    padding-bottom: 2rem;
   }
 }

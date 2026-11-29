@@ -8,17 +8,23 @@ import {
   Upload, 
   List, 
   Grid, 
-  Search, 
-  Download, 
-  X
+  Search,
+  RefreshCw,
+  ExternalLink,
+  Loader2,
 } from 'lucide-react';
-import { getResources, uploadResource } from '../api/resources';
+import { getResources, uploadResource, getResourceSignedUrl } from '../api/resources';
 import type { ResourceDocument } from '../api/resources';
 import { supabase } from '../lib/supabaseClient';
+import ResponsiveDialog from '../components/ResponsiveDialog';
 
 const Resources: React.FC = () => {
   const [files, setFiles] = useState<ResourceDocument[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [openingFileId, setOpeningFileId] = useState<string | null>(null);
+  const [openError, setOpenError] = useState<string | null>(null);
   
   // Filtering & Search
   const [searchQuery, setSearchQuery] = useState('');
@@ -40,11 +46,13 @@ const Resources: React.FC = () => {
 
   const fetchResources = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const data = await getResources();
       setFiles(data);
     } catch (error) {
       console.error("Failed to fetch resources", error);
+      setLoadError("Could not load your resources. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -55,6 +63,7 @@ const Resources: React.FC = () => {
     if (!newFileName.trim() || !selectedFile) return;
 
     setIsUploading(true);
+    setUploadError(null);
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error('You must be logged in to upload a resource.');
@@ -75,9 +84,23 @@ const Resources: React.FC = () => {
     } catch (error) {
       console.error("Failed to upload resource", error);
       const message = error instanceof Error ? error.message : 'Unknown upload error';
-      alert(`Failed to upload resource: ${message}`);
+      setUploadError(message);
     } finally {
       setIsUploading(false);
+    }
+  };
+
+  const handleOpenFile = async (id: string) => {
+    setOpeningFileId(id);
+    setOpenError(null);
+    try {
+      const { signedUrl } = await getResourceSignedUrl(id);
+      window.open(signedUrl, '_blank', 'noopener,noreferrer');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Could not open this file. Please try again.';
+      setOpenError(message);
+    } finally {
+      setOpeningFileId(null);
     }
   };
 
@@ -113,28 +136,29 @@ const Resources: React.FC = () => {
 
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-700">
+    <div className="space-y-6">
       
       {/* HEADER SECTION */}
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-tertiary/10 text-tertiary tracking-wider uppercase">
-            Library & Archives
-          </span>
-          <h1 className="text-4xl font-extrabold italic tracking-tight text-[var(--text-app)] mt-2">
-            Resource Management
+          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text-app)]">
+            Resources
           </h1>
-          <p className="text-[var(--text-app)]/60 mt-1 max-w-2xl text-sm leading-relaxed">
-            Centralized forge for your academic assets. Every document, note, and research paper organized for peak performance.
+          <p className="text-sm text-[var(--text-muted)] mt-1 max-w-2xl">
+            Keep your lecture notes, syllabi, and past papers in one place.
           </p>
         </div>
         <div className="flex items-center gap-3 self-start md:self-center">
           <button 
-            onClick={() => setIsUploadModalOpen(true)}
-            className="flex items-center gap-2 px-5 py-2.5 bg-primary text-white rounded-xl text-sm font-semibold shadow-lg shadow-primary/20 hover:translate-y-[-1px] hover:shadow-xl hover:shadow-primary/30 active:scale-95 transition-all cursor-pointer"
+            type="button"
+            onClick={() => {
+              setUploadError(null);
+              setIsUploadModalOpen(true);
+            }}
+            className="flex items-center gap-2 px-4 py-2.5 min-h-[44px] bg-primary hover:bg-primary-hover text-white rounded-lg text-sm font-medium transition-colors cursor-pointer"
           >
-            <Upload size={16} />
-            Upload Resource
+            <Upload size={16} aria-hidden="true" />
+            <span>Upload file</span>
           </button>
         </div>
       </header>
@@ -179,30 +203,58 @@ const Resources: React.FC = () => {
             </div>
           </div>
 
+          {openError && (
+            <div role="alert" className="mb-4 rounded-xl border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/30 px-4 py-3 text-xs text-red-700 dark:text-red-300 flex items-center justify-between gap-3">
+              <span>{openError}</span>
+              <button
+                type="button"
+                onClick={() => setOpenError(null)}
+                className="text-xs font-medium underline shrink-0 cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+
           {loading ? (
-            <div className="text-center py-12 bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-2xl animate-pulse">
-               <div className="h-10 bg-[var(--bg-app)] rounded-xl w-3/4 mx-auto mb-4"></div>
-               <div className="h-10 bg-[var(--bg-app)] rounded-xl w-3/4 mx-auto"></div>
+            <div className="text-center py-12 bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-xl animate-pulse">
+               <div className="h-10 bg-[var(--card-muted)] rounded-lg w-3/4 mx-auto mb-4"></div>
+               <div className="h-10 bg-[var(--card-muted)] rounded-lg w-3/4 mx-auto"></div>
+            </div>
+          ) : loadError ? (
+            <div role="alert" className="flex flex-col items-center justify-center gap-4 py-12 px-6 bg-[var(--card-bg)] border border-red-300 dark:border-red-800 rounded-xl text-center">
+              <p className="text-sm text-red-700 dark:text-red-300">{loadError}</p>
+              <button
+                type="button"
+                onClick={() => void fetchResources()}
+                className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-lg border border-[var(--nav-border)] text-sm font-medium text-[var(--text-app)] hover:bg-[var(--card-muted)] cursor-pointer"
+              >
+                <RefreshCw size={14} aria-hidden="true" />
+                <span>Retry</span>
+              </button>
             </div>
           ) : files.length === 0 ? (
             /* TRUE EMPTY STATE — no uploads at all */
-            <div className="flex flex-col items-center justify-center gap-5 py-16 px-6 bg-[var(--card-bg)] border-2 border-dashed border-[var(--nav-border)] rounded-2xl text-center">
-              <div className="p-4 bg-tertiary/10 rounded-2xl">
-                <FileText size={36} className="text-tertiary" />
+            <div className="flex flex-col items-center justify-center gap-4 py-14 px-6 bg-[var(--card-bg)] border border-[var(--nav-border)] rounded-xl text-center shadow-[var(--card-shadow)]">
+              <div className="p-3 bg-[var(--card-muted)] rounded-xl">
+                <FileText size={28} className="text-[var(--text-muted)]" aria-hidden="true" />
               </div>
-              <div className="space-y-1.5">
-                <p className="text-base font-bold text-[var(--text-app)]">No resources uploaded yet</p>
-                <p className="text-sm text-[var(--text-app)]/55 max-w-sm leading-relaxed">
-                  Upload your syllabus, lecture notes, or past papers to get personalised practice questions powered by AI.
+              <div className="space-y-1">
+                <h3 className="text-base font-semibold text-[var(--text-app)]">Your study library is empty</h3>
+                <p className="text-sm text-[var(--text-muted)] max-w-sm">
+                  Upload your syllabus, lecture notes, or past papers here so you can reference them while studying.
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setIsUploadModalOpen(true)}
-                className="flex items-center gap-2 px-5 py-2.5 bg-primary text-white rounded-xl text-sm font-semibold shadow-lg shadow-primary/20 hover:-translate-y-[1px] hover:shadow-primary/30 active:scale-95 transition-all"
+                onClick={() => {
+                  setUploadError(null);
+                  setIsUploadModalOpen(true);
+                }}
+                className="flex items-center gap-2 px-4 py-2.5 min-h-[44px] bg-primary hover:bg-primary-hover text-white rounded-lg text-sm font-medium transition-colors cursor-pointer"
               >
-                <Upload size={15} />
-                Upload Your First Resource
+                <Upload size={15} aria-hidden="true" />
+                <span>Upload your first file</span>
               </button>
             </div>
           ) : filteredRecentFiles.length === 0 ? (
@@ -220,30 +272,33 @@ const Resources: React.FC = () => {
                   key={file.id}
                   className={`bg-[var(--card-bg)] p-4 rounded-xl border border-[var(--nav-border)] border-l-[4px] border-l-primary shadow-[var(--card-shadow)] flex items-center justify-between hover:translate-x-1 transition-all duration-200`}
                 >
-                  <div className="flex items-center gap-4">
-                    <div className="p-2.5 bg-[var(--text-app)]/5 rounded-xl">
+                  <div className="flex items-center gap-4 min-w-0">
+                    <div className="p-2.5 bg-[var(--card-muted)] rounded-xl shrink-0">
                       {getFileIcon(file.title)}
                     </div>
-                    <div>
-                      <h4 className="font-bold text-sm text-[var(--text-app)] hover:text-primary transition-colors cursor-pointer">
+                    <div className="min-w-0">
+                      <h4 className="font-semibold text-sm text-[var(--text-app)] truncate">
                         {file.title}
                       </h4>
-                      <p className="text-[10px] text-[var(--text-app)]/50 mt-0.5 font-semibold uppercase">
-                        Status: <span className={file.status === 'ready' ? 'text-green-500' : 'text-orange-500'}>{file.status}</span> • Uploaded {new Date(file.createdAt).toLocaleDateString()}
+                      <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                        <span className={file.status === 'ready' ? 'text-green-600 dark:text-green-400' : 'text-amber-600 dark:text-amber-400'}>{file.status}</span> · Uploaded {new Date(file.createdAt).toLocaleDateString()}
                       </p>
                     </div>
                   </div>
-
-                  <div className="flex items-center gap-2">
-                    <a 
-                      href="#"
-                      onClick={(e) => e.preventDefault()}
-                      className="p-2 text-[var(--text-app)]/30 hover:text-primary rounded-lg hover:bg-[var(--text-app)]/5 transition-all cursor-pointer"
-                      title="Download File"
-                    >
-                      <Download size={15} />
-                    </a>
-                  </div>
+                  <button
+                    type="button"
+                    disabled={openingFileId === file.id}
+                    onClick={() => void handleOpenFile(file.id)}
+                    aria-label={`Open ${file.title}`}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-lg border border-[var(--nav-border)] text-xs font-medium text-[var(--text-app)] hover:bg-[var(--card-muted)] transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                  >
+                    {openingFileId === file.id ? (
+                      <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                    ) : (
+                      <ExternalLink size={14} aria-hidden="true" />
+                    )}
+                    <span>{openingFileId === file.id ? 'Opening...' : 'Open'}</span>
+                  </button>
                 </div>
               ))}
             </div>
@@ -255,10 +310,24 @@ const Resources: React.FC = () => {
                   key={file.id}
                   className={`bg-[var(--card-bg)] p-4 rounded-xl border border-[var(--nav-border)] border-l-[4px] border-l-primary shadow-[var(--card-shadow)] flex flex-col justify-between gap-4 hover:translate-y-[-2px] hover:shadow-md transition-all duration-200`}
                 >
-                  <div className="flex items-start justify-between">
+                  <div className="flex items-start justify-between gap-2">
                     <div className="p-2.5 bg-[var(--text-app)]/5 rounded-xl">
                       {getFileIcon(file.title)}
                     </div>
+                    <button
+                      type="button"
+                      disabled={openingFileId === file.id}
+                      onClick={() => void handleOpenFile(file.id)}
+                      aria-label={`Open ${file.title}`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg border border-[var(--nav-border)] text-xs font-medium text-[var(--text-app)] hover:bg-[var(--card-muted)] transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                    >
+                      {openingFileId === file.id ? (
+                        <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                      ) : (
+                        <ExternalLink size={14} aria-hidden="true" />
+                      )}
+                      <span>{openingFileId === file.id ? 'Opening...' : 'Open'}</span>
+                    </button>
                   </div>
 
                   <div>
@@ -280,34 +349,26 @@ const Resources: React.FC = () => {
 
 
 
-      {/* UPLOAD FILE MODAL */}
-      {isUploadModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[var(--card-bg)] w-full max-w-md rounded-2xl border border-[var(--nav-border)] shadow-2xl p-6 relative animate-in zoom-in-95 duration-200">
-            <button 
-              onClick={() => setIsUploadModalOpen(false)}
-              className="absolute top-4 right-4 text-[var(--text-app)]/40 hover:text-[var(--text-app)] p-1 rounded-lg hover:bg-[var(--text-app)]/5 cursor-pointer animate-none"
-            >
-              <X size={18} />
-            </button>
-            
-            <h3 className="text-lg font-bold text-[var(--text-app)] mb-4 flex items-center gap-2">
-              <Upload className="text-primary" size={20} />
-              Upload Academic Asset
-            </h3>
-
+      <ResponsiveDialog
+        isOpen={isUploadModalOpen}
+        onClose={() => setIsUploadModalOpen(false)}
+        title="Upload file"
+        titleId="upload-resource-title"
+        disableDismiss={isUploading}
+      >
             <form onSubmit={handleUploadFileSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-[var(--text-app)]/60 uppercase tracking-wider mb-1.5">
-                  File Title
+                <label htmlFor="resource-title-input" className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">
+                  File title
                 </label>
                 <input 
+                  id="resource-title-input"
                   type="text" 
                   required
-                  placeholder="e.g. Fluid_Dynamics_Review.pdf"
+                  placeholder="e.g. Probability_Notes.pdf"
                   value={newFileName}
                   onChange={(e) => setNewFileName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[var(--bg-app)] border border-[var(--nav-border)] text-sm text-[var(--text-app)] focus:outline-none focus:border-primary/50"
+                  className="w-full px-3 py-2.5 min-h-[44px] rounded-lg bg-[var(--bg-app)] border border-[var(--nav-border)] text-sm text-[var(--text-app)] focus:outline-none focus:ring-2 focus:ring-primary/40"
                 />
               </div>
 
@@ -319,7 +380,7 @@ const Resources: React.FC = () => {
                 }}
                 onDragLeave={() => setIsDragging(false)}
                 onDrop={handleDrop}
-                className={`border-2 border-dashed border-[var(--nav-border)] rounded-2xl p-6 flex flex-col items-center justify-center gap-2 hover:bg-[var(--text-app)]/[0.02] transition-colors cursor-pointer ${isDragging ? 'bg-[var(--text-app)]/[0.05]' : ''}`}
+                className={`border-2 border-dashed border-[var(--nav-border)] rounded-xl p-6 flex flex-col items-center justify-center gap-2 hover:bg-[var(--card-muted)] transition-colors cursor-pointer ${isDragging ? 'bg-[var(--card-muted)]' : ''}`}
               >
                 <input
                   ref={fileInputRef}
@@ -327,16 +388,22 @@ const Resources: React.FC = () => {
                   hidden
                   onChange={(e) => handleFileSelection(e.target.files?.[0])}
                 />
-                <Upload className="w-8 h-8 text-[var(--text-app)]/30 animate-bounce" />
-                <span className="text-xs font-semibold text-[var(--text-app)]/70 text-center">{selectedFile?.name ?? 'Drag and drop file here or click to select'}</span>
-                <span className="text-[10px] text-[var(--text-app)]/40">Max file size: 100MB</span>
+                <Upload className="w-7 h-7 text-[var(--text-muted)]" aria-hidden="true" />
+                <span className="text-xs font-medium text-[var(--text-app)] text-center">{selectedFile?.name ?? 'Click or drag a file here'}</span>
+                <span className="text-xs text-[var(--text-muted)]">Max file size: 100 MB</span>
               </div>
 
-              <div className="flex gap-3 pt-4 border-t border-[var(--nav-border)]/50 justify-end">
+              {uploadError && (
+                <p role="alert" className="text-xs text-red-600 dark:text-red-400">
+                  {uploadError}
+                </p>
+              )}
+
+              <div className="flex gap-2 pt-2 border-t border-[var(--nav-border)] justify-end">
                 <button 
                   type="button"
                   onClick={() => setIsUploadModalOpen(false)}
-                  className="px-4 py-2 border border-[var(--nav-border)] rounded-xl text-xs font-bold hover:bg-[var(--text-app)]/5 cursor-pointer"
+                  className="px-4 py-2 min-h-[44px] border border-[var(--nav-border)] rounded-lg text-sm font-medium text-[var(--text-muted)] hover:bg-[var(--card-muted)] cursor-pointer"
                   disabled={isUploading}
                 >
                   Cancel
@@ -344,15 +411,13 @@ const Resources: React.FC = () => {
                 <button 
                   type="submit"
                   disabled={isUploading}
-                  className="px-5 py-2 bg-primary text-white rounded-xl text-xs font-bold shadow-lg shadow-primary/20 hover:shadow-primary/30 cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 min-h-[44px] bg-primary hover:bg-primary-hover text-white rounded-lg text-sm font-medium cursor-pointer disabled:opacity-50"
                 >
-                  {isUploading ? 'Uploading...' : 'Upload Asset'}
+                  {isUploading ? 'Uploading...' : 'Upload'}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </ResponsiveDialog>
 
     </div>
   );
