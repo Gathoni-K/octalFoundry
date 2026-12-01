@@ -6,6 +6,8 @@ export interface ResourceDocument {
     title: string;
     sourceFilePath: string;
     status: "processing" | "ready" | "failed";
+    errorCode?: string | null;
+    errorMessage?: string | null;
     createdAt: string;
 }
 

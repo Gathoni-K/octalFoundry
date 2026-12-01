@@ -2,11 +2,13 @@ import { Response, NextFunction } from "express";
 import { AuthenticatedRequest } from "../middleware/authMiddleware.js";
 import { db } from "../db/client.js";
 import { resourceDocuments } from "../db/schema/resources/schema.js";
-import { eq } from "drizzle-orm";
+import { eq, and, lt } from "drizzle-orm";
 import { processResourceDocument } from "../features/ai/resources/processResourceDocument.js";
+import { getResourceErrorMessage } from "../features/ai/resources/resourceErrors.js";
 import { supabaseAdmin } from "../lib/supabaseAdmin.js";
 
 const SIGNED_URL_EXPIRY_SECONDS = 60;
+const PROCESSING_TIMEOUT_MS = 10 * 60 * 1000;
 
 export async function getResourcesHandler(
     req: AuthenticatedRequest,
@@ -15,6 +17,21 @@ export async function getResourcesHandler(
 ): Promise<void> {
     const userId = req.user!.id;
     try {
+        const timeoutCutoff = new Date(Date.now() - PROCESSING_TIMEOUT_MS);
+        await db.update(resourceDocuments)
+            .set({
+                status: "failed",
+                errorCode: "PROCESSING_TIMEOUT",
+                errorMessage: getResourceErrorMessage("PROCESSING_TIMEOUT"),
+            })
+            .where(
+                and(
+                    eq(resourceDocuments.userId, userId),
+                    eq(resourceDocuments.status, "processing"),
+                    lt(resourceDocuments.createdAt, timeoutCutoff)
+                )
+            );
+
         const docs = await db.select()
             .from(resourceDocuments)
             .where(eq(resourceDocuments.userId, userId));
