@@ -57,6 +57,13 @@
       "when": 1792091522369,
       "tag": "0007_lovely_screwball",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796117356678,
+      "tag": "0008_worried_giant_girl",
+      "breakpoints": true
     }
   ]
 }

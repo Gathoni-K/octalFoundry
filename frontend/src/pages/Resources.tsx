@@ -15,8 +15,66 @@ import {
 } from 'lucide-react';
 import { getResources, uploadResource, getResourceSignedUrl } from '../api/resources';
 import type { ResourceDocument } from '../api/resources';
+import { ApiError } from '../lib/apiClient';
 import { supabase } from '../lib/supabaseClient';
 import ResponsiveDialog from '../components/ResponsiveDialog';
+
+const MAX_FILE_SIZE_MB = 50;
+const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
+
+function isPdfFile(file: File): boolean {
+  return file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+}
+
+function formatUploadError(error: unknown): string {
+  if (error instanceof ApiError && error.code) {
+    if (error.code === 'UNKNOWN_ERROR' || error.code === 'INTERNAL_ERROR') {
+      return 'The connection was interrupted or the server had a problem. Your file may still be processing. Check the list in a minute before uploading again.';
+    }
+    return error.message;
+  }
+
+  const rawMessage =
+    error instanceof Error
+      ? error.message
+      : typeof error === 'object' &&
+          error !== null &&
+          'message' in error &&
+          typeof (error as { message?: unknown }).message === 'string'
+        ? (error as { message: string }).message
+        : '';
+
+  const lower = rawMessage.toLowerCase();
+  if (
+    lower.includes('maximum allowed size') ||
+    lower.includes('payload too large') ||
+    lower.includes('file size') ||
+    lower.includes('too large') ||
+    lower.includes('413')
+  ) {
+    return `File is too large. Maximum file size is ${MAX_FILE_SIZE_MB}MB.`;
+  }
+  if (
+    lower.includes('failed to fetch') ||
+    lower.includes('network') ||
+    lower.includes('load failed') ||
+    lower.includes('timeout') ||
+    lower.includes('timed out') ||
+    lower.includes('aborted')
+  ) {
+    return 'The connection was interrupted. Your file may still be processing. Check the list in a minute before uploading again.';
+  }
+  if (
+    lower.includes('unauthorized') ||
+    lower.includes('401') ||
+    lower.includes('403') ||
+    lower.includes('jwt') ||
+    lower.includes('row-level security')
+  ) {
+    return 'Your session expired or you do not have permission to upload. Please sign in again.';
+  }
+  return rawMessage || 'Upload failed. Please try again.';
+}
 
 const Resources: React.FC = () => {
   const [files, setFiles] = useState<ResourceDocument[]>([]);
@@ -62,6 +120,16 @@ const Resources: React.FC = () => {
     e.preventDefault();
     if (!newFileName.trim() || !selectedFile) return;
 
+    if (!isPdfFile(selectedFile)) {
+      setUploadError('Only PDF files are supported.');
+      return;
+    }
+
+    if (selectedFile.size > MAX_FILE_SIZE_BYTES) {
+      setUploadError(`File exceeds the ${MAX_FILE_SIZE_MB}MB limit.`);
+      return;
+    }
+
     setIsUploading(true);
     setUploadError(null);
     try {
@@ -76,17 +144,16 @@ const Resources: React.FC = () => {
 
       if (uploadError) throw uploadError;
 
-      const doc = await uploadResource(newFileName, filePath);
-      setFiles([doc, ...files]);
+      await uploadResource(newFileName, filePath);
       setNewFileName('');
       setSelectedFile(null);
       setIsUploadModalOpen(false);
     } catch (error) {
-      console.error("Failed to upload resource", error);
-      const message = error instanceof Error ? error.message : 'Unknown upload error';
-      setUploadError(message);
+      console.error("Upload error:", error);
+      setUploadError(formatUploadError(error));
     } finally {
       setIsUploading(false);
+      void fetchResources();
     }
   };
 
@@ -281,8 +348,13 @@ const Resources: React.FC = () => {
                         {file.title}
                       </h4>
                       <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                        <span className={file.status === 'ready' ? 'text-green-600 dark:text-green-400' : 'text-amber-600 dark:text-amber-400'}>{file.status}</span> · Uploaded {new Date(file.createdAt).toLocaleDateString()}
+                        <span className={file.status === 'ready' ? 'text-green-600 dark:text-green-400' : file.status === 'failed' ? 'text-red-600 dark:text-red-400 font-medium' : 'text-amber-600 dark:text-amber-400'}>{file.status === 'failed' ? 'Failed' : file.status}</span> · Uploaded {new Date(file.createdAt).toLocaleDateString()}
                       </p>
+                      {file.status === 'failed' && file.errorMessage && (
+                        <p className="text-xs text-red-600 dark:text-red-400 mt-1">
+                          {file.errorMessage}
+                        </p>
+                      )}
                     </div>
                   </div>
                   <button
@@ -335,8 +407,13 @@ const Resources: React.FC = () => {
                       {file.title}
                     </h4>
                     <p className="text-[10px] text-[var(--text-app)]/40 mt-1 font-bold uppercase">
-                       <span className={file.status === 'ready' ? 'text-green-500' : 'text-orange-500'}>{file.status}</span>
+                       <span className={file.status === 'ready' ? 'text-green-500' : file.status === 'failed' ? 'text-red-600 dark:text-red-400' : 'text-orange-500'}>{file.status === 'failed' ? 'Failed' : file.status}</span>
                     </p>
+                    {file.status === 'failed' && file.errorMessage && (
+                      <p className="text-xs text-red-600 dark:text-red-400 mt-1">
+                        {file.errorMessage}
+                      </p>
+                    )}
                     <div className="flex justify-between items-center mt-3 pt-2 border-t border-[var(--nav-border)]/50 text-[9px] text-[var(--text-app)]/50 font-medium">
                       <span>{new Date(file.createdAt).toLocaleDateString()}</span>
                     </div>
@@ -385,13 +462,21 @@ const Resources: React.FC = () => {
                 <input
                   ref={fileInputRef}
                   type="file"
+                  accept="application/pdf,.pdf"
                   hidden
                   onChange={(e) => handleFileSelection(e.target.files?.[0])}
                 />
                 <Upload className="w-7 h-7 text-[var(--text-muted)]" aria-hidden="true" />
                 <span className="text-xs font-medium text-[var(--text-app)] text-center">{selectedFile?.name ?? 'Click or drag a file here'}</span>
-                <span className="text-xs text-[var(--text-muted)]">Max file size: 100 MB</span>
+                <span className="text-xs text-[var(--text-muted)]">Maximum file size: {MAX_FILE_SIZE_MB}MB. PDFs only.</span>
               </div>
+
+              {isUploading && (
+                <p className="text-xs text-[var(--text-muted)] flex items-center gap-2">
+                  <Loader2 size={14} className="animate-spin shrink-0" aria-hidden="true" />
+                  <span>Uploading and processing. This can take up to a minute for large files.</span>
+                </p>
+              )}
 
               {uploadError && (
                 <p role="alert" className="text-xs text-red-600 dark:text-red-400">

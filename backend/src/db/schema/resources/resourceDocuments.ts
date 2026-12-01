@@ -10,6 +10,8 @@ export const resourceDocuments = pgTable("resource_documents", {
     title: text("title").notNull(),
     sourceFilePath: text("source_file_path").notNull(),
     status: resourceStatusEnum("status").notNull().default("processing"),
+    errorCode: text("error_code"),
+    errorMessage: text("error_message"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [
     pgPolicy("users can insert their own documents", {
