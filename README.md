@@ -3,12 +3,12 @@
 > A smart study partner that spots where you get stuck, pulls hints from your own class notes, and gives you quick daily practice until you truly master it.
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
-![Express](https://img.shields.io/badge/Express-5.2-000000?logo=express&logoColor=white)
-![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
-![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?logo=typescript&logoColor=white)
+![Express](https://img.shields.io/badge/Express-000000?logo=express&logoColor=white)
+![React](https://img.shields.io/badge/React-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15%2B-4169E1?logo=postgresql&logoColor=white)
 ![pgvector](https://img.shields.io/badge/pgvector-HNSW-336791?logo=postgresql&logoColor=white)
-![Drizzle ORM](https://img.shields.io/badge/Drizzle_ORM-0.45-C5F74F?logo=drizzle&logoColor=black)
+![Drizzle ORM](https://img.shields.io/badge/Drizzle_ORM-C5F74F?logo=drizzle&logoColor=black)
 ![License](https://img.shields.io/badge/License-ISC-blue.svg)
 
 ---
@@ -44,77 +44,141 @@ Octal Foundry replaces passive cramming with an autonomous, schedule-aware close
 
 ---
 
+## What's New in This Release
+
+- **One-Click Demo Login**: `POST /api/auth/demo-login` generates a Supabase magic-link `token_hash` that the frontend exchanges via `supabase.auth.verifyOtp` for instant exploration.
+- **4-Step Onboarding Tour**: `OnboardingModal.tsx` guides first-time users through the workspace, gated on `GET /api/users/me` (`hasOnboarded`).
+- **Semester / Holiday Mode Toggle**: Switch the dashboard between active-semester study plans and off-campus project/career mode.
+- **Career Explorer (`ExploreApplications.tsx`)**: Maps extracted timetable units to real-world engineering tracks via `mapUnitsToIndustry.ts`, cached in `industry_recommendation_cache`.
+- **My Roadmaps (`MyRoadmaps.tsx`)**: Multi-track academic and industry roadmaps backed by `roadmap`, `milestones`, `milestone_dependencies`, and `pace_checkpoints`.
+- **Study Resources Library (`Resources.tsx`)**: PDFs (`<= 50MB`) are parsed with `pdf-parse` v2, chunked (1,000 characters), embedded via `embedMany` into `resource_chunks`, guarded by a 10-minute `PROCESSING_TIMEOUT`, surfaced with structured `error_code` / `error_message` fields, and opened via 60-second signed URLs (`GET /api/resources/:id/url`).
+- **Daily Probes & Weakness Profile Widgets**: Dashboard widgets (`DailyProbeWidget`, `WeaknessProfileWidget`, `ConceptMasteryWidget`) for daily targeted practice and misconception tracking.
+- **Analytics & Profile Pages**: Dedicated `/analytics` and `/profile` views with display name editing, theme/mode toggles, app version display, and a single Sign out action.
+- **Mobile Bottom Navigation**: Fixed 5-tab mobile bar (`Dashboard`, `Timetable`, `Focus`, `Resources`, `Profile`) replacing the mobile drawer.
+- **PWA Update Safety**: Prompt-mode service worker with 45-minute checks, `visibilitychange` and `online` triggers, `GET /api/health` `minClientVersion` (3-second fail-safe), and a `useBusyStore` guard to prevent reloads during active focus sessions or open dialogs.
+
+---
+
+## User Journey
+
+1. **Landing & Auth (`Welcome.tsx`, `Auth.tsx`, `AuthCallback.tsx`)**: Visitors land on `/`, sign up or log in via email/OAuth, or click **Explore Live Demo** to sign in via `POST /api/auth/demo-login`.
+2. **Onboarding (`OnboardingModal.tsx`)**: New users (and demo sessions) see a 4-step walkthrough that marks `hasOnboarded` via `GET /api/users/me` / onboarding completion.
+3. **Timetable Upload (`Timetable.tsx`)**: Students upload a timetable photo (OCR-parsed into `timetables`, `timetable_entries`, `units`, and `timetable_sessions`) or add classes manually.
+4. **Dashboard Sprints (`Dashboard.tsx`)**: In Semester mode, students see Today's Study Plan (`WeekendSprintCard` / `MidWeekSyncWidget`), Topic Progress, Daily Practice Questions, and Focus Areas. In Holiday mode, the dashboard switches to off-campus project mode.
+5. **Focus Submissions (`AIReviewLab.tsx`)**: Students submit code or math work tagged to a milestone or unit for structured hints (`toneGuardrail.ts`) and optional Piston code execution.
+6. **Diagnosis & OttoAI Chat (`AIReviewLab.tsx`)**: When a submission needs deeper help, `createDiagnosis.ts` logs conceptual gaps to `student_misconceptions`, and students can ask follow-up questions in OttoAI Chat.
+7. **Daily Probes (`Dashboard.tsx`)**: Students answer 2-minute targeted questions generated from their active misconceptions and uploaded resources.
+8. **Resources (`Resources.tsx`)**: Students upload course PDFs (`<= 50MB`), track processing status (`processing`, `ready`, `failed`), and open files via 60-second signed URLs.
+9. **Career Explorer & Roadmaps (`ExploreApplications.tsx`, `MyRoadmaps.tsx`)**: Students map their classes to industry career tracks and track step-by-step milestones and pace checkpoints.
+10. **Analytics & Profile (`Analytics.tsx`, `Profile.tsx`)**: Students review study metrics on `/analytics` and manage their display name, study mode, theme, PWA install, and sign-out on `/profile`.
+
+---
+
+## Demo Login
+
+For judges and reviewers, the landing page (`Welcome.tsx`) includes a one-click **Explore Live Demo** button:
+
+1. Frontend calls `POST /api/auth/demo-login`.
+2. Backend uses the Supabase Admin SDK to generate a magic-link `token_hash` for the configured demo account (`DEMO_EMAIL`, e.g. `demo@example.com`).
+3. Frontend exchanges the `token_hash` via `supabase.auth.verifyOtp` and navigates to `/dashboard`.
+4. The demo account always sees the onboarding tour on dashboard visits without permanently mutating `hasOnboarded` in the database.
+
+---
+
+## Route Map & API Surface
+
+### Frontend Routes
+
+| Route | Page File | Purpose |
+|---|---|---|
+| `/` | `Welcome.tsx` | Public landing page and Demo Login |
+| `/auth`, `/login`, `/signup` | `Auth.tsx` | Email/password and Google OAuth authentication |
+| `/auth/callback` | `AuthCallback.tsx` | Supabase OAuth callback handler |
+| `/dashboard` | `Dashboard.tsx` | Semester/Holiday dashboard, study plan, probes, and focus areas |
+| `/timetable` | `Timetable.tsx` | Timetable image upload, OCR review, and Today's Schedule |
+| `/focus` | `AIReviewLab.tsx` | Code/math submissions, diagnosis, and OttoAI chat |
+| `/resources` | `Resources.tsx` | PDF study library upload, status tracking, and signed-URL open |
+| `/applications` | `ExploreApplications.tsx` | Unit-to-industry career track explorer |
+| `/roadmaps` | `MyRoadmaps.tsx` | Academic and industry milestone roadmaps |
+| `/analytics` | `Analytics.tsx` | Study activity and progress metrics |
+| `/profile` | `Profile.tsx` | Account settings, mode/theme toggles, version info, and sign out |
+
+### Backend API Surface
+
+| Endpoint Group | Purpose |
+|---|---|
+| `GET /api/health` | Health check and `minClientVersion` compatibility check |
+| `POST /api/auth/demo-login` | Public endpoint returning a Supabase `token_hash` for the demo account |
+| `GET /api/users/me` | Current user profile and `hasOnboarded` status |
+| `/api/timetable`, `/api/calendar` | Timetable image upload, OCR extraction, unit/session management, and schedule |
+| `/api/submission` | Code and math work submissions |
+| `/api/diagnosis`, `/api/diagnosis/chat`, `/api/ai` | Concept diagnosis and OttoAI contextual chat |
+| `/api/sync-content`, `/api/probes` | Daily study plan blocks and targeted concept probes |
+| `/api/curriculum` | Unit-to-industry career mapping |
+| `/api/roadmap`, `/api/pace-checkpoint` | Roadmap generation, milestones, and pace checkpoints |
+| `/api/resources`, `GET /api/resources/:id/url` | PDF resource ingestion, status listing, and 60-second signed URLs |
+| `/api/analytics` | Study activity and submission analytics |
+
+---
+
 ## Technical Architecture
 
-### End-to-End Request Lifecycle
+### System Sequence Diagram
 
-```mermaid
-flowchart TD
-    subgraph S1["1. Contextual Submission"]
-        Student["Student"] -->|"Uploads Handwritten Math / Code + Milestone"| Submissions["AI Review Lab<br/><code>AIReviewLab.tsx</code>"]
-        Submissions -->|"Store Proof Image"| Storage[("Supabase Storage<br/><code>math-submissions</code>")]
-        Submissions -->|"Evaluate & Route"| Engine["Routing Engine<br/><code>submitForRouting.ts</code>"]
-    end
-
-    subgraph S2["2. OCR & Deep Diagnosis"]
-        Engine -->|"Needs Review"| OCR["Math OCR / Step Extraction<br/><code>extractMathSubmission.ts</code>"]
-        OCR --> Diagnosis["Reasoning Diagnosis Engine<br/><code>generateDiagnosis.ts</code>"]
-        Diagnosis -->|"Milestone Syllabus Context"| Milestones[("Milestones Table<br/><code>milestones</code>")]
-        Diagnosis -->|"Upsert Misconception"| WeaknessDB[("Mastery Profile<br/><code>student_misconceptions</code>")]
-    end
-
-    subgraph S3["3. RAG Retrieval & Probing Question Generation"]
-        Syllabus["Course PDFs & Syllabi"] -->|"Chunk & Embed"| VectorDB[("pgvector Embeddings<br/><code>resource_chunks</code>")]
-        WeaknessDB -->|"Active Misconceptions"| SyncEngine["Sync Sprint Engine<br/><code>getTodaysSyncContent.ts</code>"]
-        SyncEngine -->|"Cosine Distance Query"| RAGService["RAG Service<br/><code>rag.service.ts</code>"]
-        VectorDB -->|"Relevant Excerpts"| RAGService
-        RAGService -->|"Context + Misconception"| ProbeGen["Probing Generator<br/><code>generateProbingQuestion.ts</code>"]
-        ProbeGen --> StoreProbe[("Concept Probes Table<br/><code>concept_probes</code>")]
-    end
-
-    subgraph S4["4. Targeted Practice & Mastery Resolution"]
-        StoreProbe --> DailyWidget["Daily Probe Widget<br/><code>DailyProbeWidget.tsx</code>"]
-        DailyWidget -->|"Submit Explanation"| EvalService["Probe Evaluator<br/><code>evaluateProbeResponse.ts</code>"]
-        EvalService -->|"Solid: Resolve"| Resolved["Mark Misconception<br/><code>status: 'resolved'</code>"]
-        EvalService -->|"Weak: Increment"| Increment["Increment Frequency<br/><code>frequency + 1</code>"]
-        Resolved --> WeaknessDB
-        Increment --> WeaknessDB
-    end
-
-    WeaknessDB -.->|"Academic Roadmap Context"| Milestones
-
-    subgraph S5["5. Industry Mapping & Career Roadmap Generation"]
-        Timetable["Timetable Photo<br/>(Vision OCR)"] -->|"Extract Enrolled Units"| Units[("Units Table<br/><code>units</code>")]
-        Units -->|"Unit Names"| CurriculumAI["Curriculum Strategist AI<br/><code>mapUnitsToIndustry.ts</code>"]
-        CurriculumAI -->|"Check Cache"| RecommCache[("Recommendation Cache<br/><code>industry_recommendation_cache</code>")]
-        RecommCache -->|"Cache Hit / Miss"| IndustryCards["Industry Explorer UI<br/><code>LearningPath.tsx</code>"]
-        IndustryCards -->|"Student Selects Career Track"| RoadmapGen["DeepSeek R1<br/><code>createRoadmap.ts</code>"]
-        RoadmapGen -->|"Grouped Phases · Tech Badges · Projects"| IndustryRoadmap[("Roadmap Table<br/><code>type: 'industry'</code>")]
-        IndustryRoadmap --> RoadmapRenderer["Roadmap.sh-Style Renderer<br/>Interactive Milestones & Pace Checkpoints"]
-    end
+```
+Browser (React PWA)
+   │
+   ├──► Supabase Auth (JWT / verifyOtp)
+   │
+   ├──► Supabase Storage (timetable-images, math-submissions, resource-documents)
+   │       ▲
+   │       │ (60s signed URLs)
+   └──► Express API (JWT middleware + Zod)
+           │
+           ├──► Drizzle ORM ──► PostgreSQL + pgvector
+           │
+           ├──► Cloudflare Workers AI (generateObject / embedMany)
+           │
+           └──► Piston Code Execution (with Llama 3.3 70B simulation fallback)
 ```
 
 ### Stack Breakdown
 
 | Layer | Technology | Role & Notes |
 |---|---|---|
-| **Frontend** | React 19, Vite 8, TypeScript 6 | Single-page application with dark/light theming, reactive stores, and interactive AI review chat. |
-| **Styling** | Tailwind CSS v4 | Uses `@custom-variant dark` linked to `[data-theme='dark']` for WCAG AA compliance. |
-| **Backend API** | Node.js 20+ (ESM), Express 5 | RESTful API with route-scoped rate limiting and Zod schema validations. |
-| **Database & ORM** | PostgreSQL 15+, Drizzle ORM 0.45 | Strongly typed schemas with migrations managed through Drizzle Kit and raw SQL down migrations. |
+| **Frontend** | React, Vite, TypeScript, Zustand | Single-page application with dark/light theming, reactive stores, and interactive AI review chat. |
+| **Styling** | Tailwind CSS | Uses `@custom-variant dark` linked to `[data-theme='dark']` for WCAG AA compliance. |
+| **Backend API** | Node.js (ESM), Express | RESTful API with route-scoped rate limiting and Zod schema validations. |
+| **Database & ORM** | PostgreSQL, Drizzle ORM | Strongly typed schemas with migrations managed through Drizzle Kit. |
 | **Vector Search** | pgvector (`HNSW`) | 768-dimensional embeddings indexed using `vector_cosine_ops` with HNSW (`m = 16, ef_construction = 64`). |
 | **Authentication** | Supabase Auth | JWT Bearer token validation with automated token refresh in API client handlers. |
 | **Object Storage** | Supabase Storage | Isolated buckets for `timetable-images`, `math-submissions`, and `resource-documents`. |
-| **AI Orchestration** | Vercel AI SDK 7 | Standardized `generateObject`, `generateText`, and `embedMany` pipelines across models. |
+| **AI Orchestration** | Vercel AI SDK | Standardized `generateObject`, `generateText`, and `embedMany` pipelines across models. |
 | **Inference Models** | Cloudflare Workers AI | • Reasoning: `@cf/deepseek-ai/deepseek-r1-distill-qwen-32b`<br>• Instruct & Guardrails: `@cf/meta/llama-3.3-70b-instruct-fp8-fast`<br>• Vision OCR: `@cf/meta/llama-3.2-11b-vision-instruct`<br>• Embeddings: `@cf/baai/bge-base-en-v1.5` |
-| **Testing** | Vitest 4 | Unit and integration suites for routing, RAG retrieval, probe evaluation, and OCR repair. |
+| **Testing** | Vitest | Unit and integration suites for routing, RAG retrieval, probe evaluation, and OCR repair. |
+
+*Exact versions are pinned in `backend/package.json` and `frontend/package.json`.*
 
 ---
 
-### Key Architectural Decisions
+## Data Model
+
+Core tables defined in `backend/src/db/schema/`:
+
+- **Users**: `users` (includes `hasOnboarded`)
+- **Timetable & Schedule**: `timetables`, `timetable_entries`, `units`, `timetable_sessions`, `session_overrides`, `correction_logs`, `session_history`, `academic_terms`
+- **Submissions & Diagnosis**: `submissions`, `problem_attempts`, `math_submission_steps`, `diagnoses`, `student_misconceptions`, `review_comments`
+- **Probes**: `concept_probes`
+- **Career & Roadmaps**: `industry_recommendation_cache`, `roadmap`, `milestones`, `milestone_dependencies`, `pace_checkpoints`
+- **Resources & RAG**: `resource_documents` (`status`, `error_code`, `error_message`), `resource_chunks`
+- **Telemetry**: `ai_usage_logs`, `user_activity_logs`
+
+---
+
+## Key Architectural Decisions
 
 1. **pgvector for RAG Over Student Resources** ([`backend/src/services/rag.service.ts`](./backend/src/services/rag.service.ts)):
-   Uploaded course materials (syllabi, lecture notes, formula sheets) are parsed into 500-token chunks and converted into 768-dimensional vector embeddings stored in `resource_chunks`. When a student struggles with a specific concept, `retrieveRelevantContext` executes a cosine distance search (`<->`) using pgvector HNSW indexes to pull syllabus excerpts into the probe generation prompt.
+   Uploaded course materials (syllabi, lecture notes, formula sheets) are parsed into 1,000-character chunks and converted into 768-dimensional vector embeddings stored in `resource_chunks`. When a student struggles with a specific concept, `retrieveRelevantContext` executes a cosine distance search (`<->`) using pgvector HNSW indexes to pull syllabus excerpts into the probe generation prompt.
 2. **Persistent Student Mastery Profile** ([`backend/src/db/schema/conceptDiagnosis/studentMastery.ts`](./backend/src/db/schema/conceptDiagnosis/studentMastery.ts)):
    Instead of keeping AI diagnoses isolated per problem attempt, [`createDiagnosis.ts`](./backend/src/features/ai/conceptDiagnosis/createDiagnosis.ts) upserts identified conceptual gaps into `student_misconceptions`. A composite unique constraint `(user_id, milestone_id, misconception)` ensures recurring weaknesses increment in frequency rather than creating duplicate records.
 3. **Contextualized Multimodal Submissions** ([`frontend/src/pages/AIReviewLab.tsx`](./frontend/src/pages/AIReviewLab.tsx)):
@@ -124,29 +188,21 @@ flowchart TD
 5. **Interactive Review Lab Chat** ([`backend/src/features/ai/chat/aiChat.ts`](./backend/src/features/ai/chat/aiChat.ts)):
    Replaced static feedback placeholders with a real-time conversational mentor ("OttoAI") grounded in the active problem statement, previous submission code/math OCR, and diagnostic findings.
 6. **Cached Industry Recommendations & Multi-Track Roadmaps** ([`backend/src/db/schema/curriculum/industryRecommendationCache.ts`](./backend/src/db/schema/curriculum/industryRecommendationCache.ts)):
-   To eliminate expensive, redundant inference calls, the `industry_recommendation_cache` table stores AI curriculum analyses keyed by a deterministic `unit_signature` (sorted, comma-delimited active unit names). Returning students experience instant cache hits unless course enrollments change or an explicit `forceRefresh: true` is triggered. Multi-roadmap tenancy enables students to actively pursue multiple distinct industry tracks alongside their academic degree roadmap.
+   To eliminate expensive, redundant inference calls, the `industry_recommendation_cache` table stores AI curriculum analyses keyed by a deterministic `unit_signature` (sorted, comma-delimited active unit names). Multi-roadmap tenancy enables students to pursue multiple distinct industry tracks alongside their academic degree roadmap.
+7. **Resilient PDF Resource Pipeline** ([`backend/src/features/ai/resources/processResourceDocument.ts`](./backend/src/features/ai/resources/processResourceDocument.ts)):
+   Validates PDFs (`<= 50MB`) client-side, logs stage timing and RSS memory on the backend, maps failures to user-safe `error_code` / `error_message` values in `resourceErrors.ts`, and marks `processing` rows older than 10 minutes as `PROCESSING_TIMEOUT` on list reads.
+8. **Safe PWA Update Lifecycle** ([`frontend/src/components/UpdatePrompt.tsx`](./frontend/src/components/UpdatePrompt.tsx)):
+   Uses `registerType: 'prompt'` with a shared `useBusyStore` flag so updates never reload over an active focus session or open dialog.
+9. **One-Click Demo Login** ([`backend/src/routes/authRoutes.ts`](./backend/src/routes/authRoutes.ts)):
+   Generates a server-side Supabase magic-link `token_hash` so judges and visitors can explore the authenticated app without creating an account.
 
 ---
 
-### From Classroom to Career (Industry Mapping)
+## PWA & Update Behavior
 
-Octal Foundry bridges the gap between university coursework and high-impact software, AI, and engineering careers.
-
-#### 1. OCR Schedule Ingestion
-When a student uploads an image of their class schedule or curriculum registration, our Llama 3.2 Vision OCR pipeline automatically extracts enrolled unit codes and course titles (e.g. `MATH201 — Linear Algebra`, `CS204 — Data Structures & Algorithms`, `STAT301 — Probability Theory`).
-
-#### 2. Curriculum-to-Career Strategist AI ([`backend/src/features/ai/curriculumMapping/mapUnitsToIndustry.ts`](./backend/src/features/ai/curriculumMapping/mapUnitsToIndustry.ts))
-Our curriculum mapping engine analyzes prerequisite dependencies and synthesizes **4 to 6 compelling industry career tracks** powered directly by the student's active subjects. Each career track provides:
-- **Domain Specialization**: Recognizable tech sectors (e.g. *Artificial Intelligence*, *FinTech*, *Distributed Systems*, *Cybersecurity*).
-- **Coursework Connection**: Explains how abstract classroom theorems (like eigenvalues, Markov chains, or graph traversal) directly power production systems.
-- **Target Job Roles**: Real-world titles (e.g. *Machine Learning Engineer*, *Quantitative Developer*, *Platform Reliability Engineer*).
-
-#### 3. Roadmap.sh-Style Sequential Renderer ([`frontend/src/pages/LearningPath.tsx`](./frontend/src/pages/LearningPath.tsx))
-Selecting an industry track commands DeepSeek R1 to generate a structured, tiered career roadmap:
-- **Grouped Progression**: Organized into sequential phases (*Foundations*, *Core Concepts*, *Production Tools & Projects*).
-- **Production Tech Badges**: Explicitly specifies modern frameworks and tools (`PyTorch`, `Kafka`, `Docker`, `Rust`, `Kubernetes`).
-- **Hands-on Project Challenges**: Real-world project briefs integrated directly into milestone cards.
-- **Multi-Roadmap Switching**: Students can create and switch between multiple industry paths simultaneously (e.g., toggling between an *NLP Specialist Track* and a *Quantitative Finance Track*).
+- **Update Checks**: `UpdatePrompt.tsx` calls `registration.update()` every 45 minutes, when the app returns to the foreground (`visibilitychange` to `visible`), and on `online` events.
+- **Minimum Client Version**: Checks `GET /api/health` (`minClientVersion`) with a 3-second `AbortController` timeout; fails safe if offline or unreachable.
+- **Busy Guard**: `useBusyStore` tracks active focus work (`AIReviewLab.tsx`) and open dialogs (`ResponsiveDialog.tsx`). Waiting updates only auto-apply on cold start or when backgrounded (`hidden`) while not busy, and manual **Update** asks for confirmation if busy.
 
 ---
 
@@ -156,29 +212,24 @@ Selecting an industry track commands DeepSeek R1 to generate a structured, tiere
 octalFoundry/
 ├── backend/
 │   ├── src/
-│   │   ├── config/              # Server configuration and rate limits
-│   │   ├── controllers/         # Express controllers (probes, submissions, chat, sync, curriculum, roadmap)
+│   │   ├── config/              # Server configuration, demo config, and rate limits
+│   │   ├── controllers/         # Express controllers (probes, submissions, chat, sync, curriculum, roadmap, resources)
 │   │   ├── db/
 │   │   │   ├── client.ts        # Postgres connection pool (postgres.js)
-│   │   │   └── schema/
-│   │   │       ├── conceptDiagnosis/ # studentMastery.ts, diagnoses.ts, submission.ts
-│   │   │       ├── curriculum/       # industryRecommendationCache.ts
-│   │   │       ├── resources/        # resourceDocuments.ts, resourceChunks.ts (pgvector)
-│   │   │       ├── roadmap/          # roadmap.ts, milestones.ts, paceCheckpoint.ts
-│   │   │       ├── syncProbe/        # conceptProbes.ts
-│   │   │       └── ocrGenerator/     # timetable.ts, units.ts, timetableSessions.ts
+│   │   │   └── schema/          # Drizzle schemas (users, roadmap, conceptDiagnosis, ocrGenerator, resources, etc.)
 │   │   ├── features/ai/
 │   │   │   ├── chat/            # aiChat.ts (OttoAI in-chat mentor)
 │   │   │   ├── conceptDiagnosis/# generateDiagnosis.ts, createDiagnosis.ts
 │   │   │   ├── curriculumMapping/# mapUnitsToIndustry.ts
-│   │   │   ├── hintGeneration/  # toneGuardrail.ts, createMathReview.ts
+│   │   │   ├── hintGeneration/  # toneGuardrail.ts, createMathReview.ts, createCodeReview.ts
 │   │   │   ├── mathOcr/         # extractMathSubmission.ts
 │   │   │   ├── ocrGenerator/    # extractTimetable.ts (Vision OCR)
+│   │   │   ├── resources/       # processResourceDocument.ts, extractDocumentContent.ts, resourceErrors.ts
 │   │   │   ├── roadmap/         # createRoadmap.ts, generateRoadmap.ts (DeepSeek R1)
 │   │   │   ├── syncProbe/       # generateAndStoreProbe.ts, evaluateProbeResponse.ts
 │   │   │   └── syncSprint/      # getTodaysSyncContent.ts
-│   │   ├── migrations/          # 0000 to 0015 Drizzle SQL migrations + rollbacks
-│   │   ├── routes/              # Express route groups (/api/curriculum, /api/roadmap, /api/sync-probe, etc.)
+│   │   ├── migrations/          # Drizzle SQL migrations
+│   │   ├── routes/              # Express route groups (/api/auth, /api/curriculum, /api/roadmap, /api/resources, etc.)
 │   │   ├── routing/             # Code execution & math expression routing
 │   │   └── services/            # rag.service.ts, studentMastery.service.ts
 │   ├── package.json
@@ -186,15 +237,17 @@ octalFoundry/
 ├── frontend/
 │   ├── src/
 │   │   ├── api/                 # Typed API functions (curriculum, roadmap, probes, diagnosis, resources)
-│   │   ├── components/          # DailyProbeWidget, WeaknessProfileWidget, ChatPanel
-│   │   ├── contexts/            # Supabase AuthContext
-│   │   ├── pages/               # LearningPath, AIReviewLab, Dashboard, Resources, Timetable
+│   │   ├── components/          # MobileBottomNav, ResponsiveDialog, UpdatePrompt, DailyProbeWidget, WeaknessProfileWidget
+│   │   ├── contexts/            # Supabase AuthContext, ThemeContext
+│   │   ├── pages/               # Welcome, Auth, Dashboard, Timetable, AIReviewLab, Resources, ExploreApplications, MyRoadmaps, Analytics, Profile
+│   │   ├── store/               # Zustand stores (useBusyStore, StoreGlobleState)
 │   │   └── lib/                 # apiClient.ts, supabaseClient.ts
 │   ├── package.json
+│   ├── vercel.json              # SPA rewrites + Cache-Control headers
 │   ├── vite.config.ts
 │   └── tsconfig.json
-├── DEV.MD
-└── README.MD
+├── vercel.json                  # Root Vercel rewrites
+└── README.md
 ```
 
 ---
@@ -206,9 +259,7 @@ octalFoundry/
 - **Node.js**: `v20.0.0` or higher
 - **npm**: `v10.0.0` or higher
 - **PostgreSQL 15+** with the `vector` extension enabled (available natively on [Supabase](https://supabase.com) and [Neon](https://neon.tech))
-- **Cloudflare Account**: [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/) credentials (or alternative OpenAI/DeepSeek keys)
-
----
+- **Cloudflare Account**: [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/) credentials
 
 ### 1. Clone the Repository
 
@@ -216,8 +267,6 @@ octalFoundry/
 git clone <repository-url>
 cd octalFoundry
 ```
-
----
 
 ### 2. Configure Environment Variables
 
@@ -237,8 +286,12 @@ SUPABASE_SERVICE_ROLE_KEY="your-supabase-service-role-key"
 CLOUDFLARE_ACCOUNT_ID="your-cloudflare-account-id"
 CLOUDFLARE_API_TOKEN="your-cloudflare-api-token"
 
-# Optional: Remote Sandbox Code Execution
+# Demo Account
+DEMO_EMAIL="demo@example.com"
+
+# Optional: Remote Sandbox Code Execution & Client Compatibility
 PISTON_URL="https://emkc.org/api/v2/piston/execute"
+MIN_CLIENT_VERSION="0.0.0"
 PORT=5000
 ```
 
@@ -250,8 +303,6 @@ VITE_SUPABASE_ANON_KEY="your-supabase-anon-key"
 VITE_API_BASE_URL="http://localhost:5000"
 ```
 
----
-
 ### 3. Provision Supabase Storage Buckets
 
 Create the following storage buckets in your Supabase dashboard with authenticated RLS policies:
@@ -259,37 +310,28 @@ Create the following storage buckets in your Supabase dashboard with authenticat
 2. `math-submissions` (private) — Handwritten math proofs and equation photos.
 3. `resource-documents` (private) — Course syllabi, lecture slides, and past papers.
 
----
-
 ### 4. Install Dependencies
 
 ```bash
-# Backend dependencies
 cd backend && npm install
-
-# Frontend dependencies
 cd ../frontend && npm install
 ```
 
----
+### 5. Database Setup
 
-### 5. Apply Database Migrations & Indexes
-
-Run Drizzle migrations to initialize all tables, foreign keys, RLS policies, and HNSW vector indexes:
+For a fresh database, push the Drizzle schema:
 
 ```bash
 cd backend
 npm run db:push
 ```
 
-To run individual SQL migrations manually:
+For an existing database, `resource_documents.error_code` and `resource_documents.error_message` are **not** in the automated Drizzle migration path and must be applied manually on Supabase Postgres before deploying:
 
-```bash
-# Applies all numbered migrations including 0013_performance_indexes.sql
-npm run db:migrate
+```sql
+ALTER TABLE resource_documents ADD COLUMN IF NOT EXISTS error_code text;
+ALTER TABLE resource_documents ADD COLUMN IF NOT EXISTS error_message text;
 ```
-
----
 
 ### 6. Start the Development Servers
 
@@ -303,24 +345,42 @@ cd frontend
 npm run dev
 ```
 
----
-
 ### 7. Run Test Suites
-
-Run the backend test suite covering the RAG pipeline, diagnostic schemas, and probe evaluation:
 
 ```bash
 cd backend
 npm test -- --run
-```
 
-Run frontend typechecking and linting:
-
-```bash
-cd frontend
+cd ../frontend
 npm run build
 npm run lint
 ```
+
+---
+
+## Deployment
+
+### Frontend (Vercel)
+
+The repository contains two Vercel configuration files:
+- `vercel.json` (repo root): SPA `rewrites` only.
+- `frontend/vercel.json`: SPA `rewrites` **plus** `Cache-Control` headers (`no-cache` for `sw.js`, `registerSW.js`, `workbox-*.js`, `index.html`, and `manifest.webmanifest`; `public, max-age=31536000, immutable` for `/assets/*`).
+
+When deploying to Vercel, set the project **Root Directory** to `frontend/` so `frontend/vercel.json` is used, **or** copy its `headers` block into the root `vercel.json`.
+
+---
+
+## Roadmap
+
+- Offline-first sync for focus sessions and resource chunks
+- Local / edge model fallback for review and diagnosis
+- Scoped, revocable demo sessions to replace the single demo account
+
+---
+
+## Contributing
+
+Contributions are welcome! Please open an issue or submit a pull request with a clear description of your changes and test results.
 
 ---
 
